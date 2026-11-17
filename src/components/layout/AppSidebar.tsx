@@ -119,7 +119,6 @@ export function AppSidebar(props: AppSidebarProps) {
     { path: "/connect", label: "Connect AI", icon: Plug },
   ], [props.alertUnreadCount]);
 
-
   const dataItems: NavItem[] = useMemo(() => [
     { path: "/debtors", label: "Accounts", icon: Users },
     { path: "/data-center", label: "Data Center", icon: Database },
@@ -200,7 +199,6 @@ export function AppSidebar(props: AppSidebarProps) {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-
 
         <SidebarGroup>
           <SidebarGroupLabel>Data</SidebarGroupLabel>
