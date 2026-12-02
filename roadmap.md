@@ -12,3 +12,4 @@
 - [x] Verify backend flows, run unit tests, and visually inspect desktop + mobile marketing and signed-in app pages via Playwright.
 - [x] Add explicitly confirmed Stripe/customer email linking, including existing same-email duplicates.
 - [x] Reduce repeated alert loads and account-wide invoice payloads; verify signed-in page performance.
+- [x] Fix only selected field-definition and document-read policies; verify authorized access and anonymous denial.

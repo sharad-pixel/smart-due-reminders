@@ -50,6 +50,13 @@
       "when": 1796247647015,
       "tag": "0006_compact_account_receivables_summary",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796248298210,
+      "tag": "0007_restrict_field_definitions_and_document_reads",
+      "breakpoints": true
     }
   ]
 }
