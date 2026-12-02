@@ -4,6 +4,7 @@ import {
   Handshake, Receipt, AlertTriangle, LayoutList, GitBranch, ShieldCheck, BarChart3, Bot,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PLATFORM_AUDIENCES, type PlatformAudience } from "./platformAudience";
 
 export const CUSTOM_APPS_HREF = "/o2c-transformation#custom-applications";
 export const USE_CASE_HREF = "/o2c-transformation#assessment";
@@ -13,12 +14,13 @@ const H2 = ({ children, className = "" }: { children: React.ReactNode; className
 );
 
 /* ---------- Three ways to use Recouply ---------- */
-export function ThreeWaysSection() {
+export function ThreeWaysSection({ audience = "small-business" }: { audience?: PlatformAudience }) {
+  const profile = PLATFORM_AUDIENCES[audience];
   const cards = [
     {
-      icon: Layers, tag: "Small Business Platform (PaaS)", title: "Offer Credit Terms & Automate Receivables",
-      text: "Grow small-business revenue by extending customer credit terms while Recouply.ai manages collections, risk scoring, and direct Stripe & QuickBooks sync.",
-      items: ["Direct Stripe & QuickBooks integration", "Offer Net 30/60 credit terms safely", "End-to-end automated collections", "AI credit & collectability risk scoring", "Branded customer payment portal", "Inbound reply AI & promise tracking", "Aging, DSO & cash-flow visibility", "Self-serve setup in minutes"],
+      icon: Layers, tag: "Recouply.ai Platform", title: profile.sectionTitle,
+      text: profile.summary,
+      items: [...profile.features, "Inbound reply AI & promise tracking", "Aging, DSO & cash-flow visibility"],
       cta: "Start Free", href: "/signup", featured: true,
     },
     {

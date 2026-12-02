@@ -11,3 +11,4 @@
 - Share subscription sync requests through account-and-user-keyed QueryClient entries and expose alerts through singleton providers; this prevents duplicate billing checks and realtime subscriptions across workspace widgets.
 - Route confirmed Stripe email connections through the service-only atomic consolidation function after checking the Stripe customer and caller write access; this preserves associations and prevents unvalidated or cross-account matching.
 - Compute aging and currency summaries in a security-invoker aggregate shared by Accounts and Dashboard, and load account contacts only for visible rows; this reduces invoice payloads while retaining existing RLS and financial formulas.
+- Keep homepage business-audience selection in Home and audience copy in one shared configuration; this synchronizes hero, platform details, and offering summaries without separate state.

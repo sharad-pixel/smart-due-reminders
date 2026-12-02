@@ -1,9 +1,10 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import MarketingLayout from "@/components/layout/MarketingLayout";
 import { O2CHomeHero, O2CFinalCTA } from "@/components/marketing/o2c/O2CLandingSections";
 import { SmallBusinessPlatformSection } from "@/components/marketing/o2c/SmallBusinessPlatformSection";
 import { ThreeWaysSection, AppExamplesSection } from "@/components/marketing/o2c/CustomAppSections";
 import SEOHead from "@/components/seo/SEOHead";
+import type { PlatformAudience } from "@/components/marketing/o2c/platformAudience";
 import { generateFAQSchema } from "@/lib/seoConfig";
 
 const RevenueJourney = lazy(() => import("@/components/marketing/enterprise/RevenueJourney"));
@@ -14,6 +15,7 @@ const IntegrationsShowcase = lazy(() => import("@/components/marketing/enterpris
 const FAQAccordion = lazy(() => import("@/components/marketing/FAQAccordion"));
 
 const Home = () => {
+  const [audience, setAudience] = useState<PlatformAudience>("small-business");
   const homeFaqs = [
     { question: "How does Recouply.ai help small businesses grow revenue with credit terms?", answer: "Offering Net 15, Net 30, or Net 60 credit terms helps small businesses win larger B2B customers who cannot pay upfront by card. Recouply.ai connects directly to Stripe and QuickBooks to manage your entire collections workflow, monitor customer credit risk, and reconcile payments automatically so you stay in control of your receivables." },
     { question: "What is Recouply's Revenue Intelligence Platform?", answer: "Recouply is an AI-powered Revenue Intelligence Platform that unifies Contract Intelligence and Collection Intelligence — transforming every commercial agreement into structured revenue data and every customer interaction into predictable cash flow." },
@@ -34,11 +36,11 @@ const Home = () => {
         canonical="https://recouply.ai"
         structuredData={generateFAQSchema(homeFaqs)}
       />
-      <O2CHomeHero />
-      <SmallBusinessPlatformSection />
+      <O2CHomeHero audience={audience} onAudienceChange={setAudience} />
+      <SmallBusinessPlatformSection audience={audience} onAudienceChange={setAudience} />
       <Suspense fallback={null}>
         <RevenueJourney />
-        <ThreeWaysSection />
+        <ThreeWaysSection audience={audience} />
         <CollectionIntelligenceSection />
         <ContractIntelligenceSection />
         <ExecutiveDashboardSection />

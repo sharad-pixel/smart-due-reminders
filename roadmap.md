@@ -13,3 +13,5 @@
 - [x] Add explicitly confirmed Stripe/customer email linking, including existing same-email duplicates.
 - [x] Reduce repeated alert loads and account-wide invoice payloads; verify signed-in page performance.
 - [x] Fix only selected field-definition and document-read policies; verify authorized access and anonymous denial.
+- [x] Rename platform offering and synchronize Small Business / Mid-Size / Enterprise content.
+- [x] Slow hero rotation, add manual playback controls, and verify desktop/mobile interactions.

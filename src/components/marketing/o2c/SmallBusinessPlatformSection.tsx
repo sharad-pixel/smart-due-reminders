@@ -10,6 +10,8 @@ import {
 import { Button } from "@/components/ui/button";
 import StripeLogo from "@/components/brand/StripeLogo";
 import QuickBooksLogo from "@/components/brand/QuickBooksLogo";
+import { PlatformAudienceSelector } from "./PlatformAudienceSelector";
+import { PLATFORM_AUDIENCES, type PlatformAudience } from "./platformAudience";
 
 const VALUE_PILLARS = [
   {
@@ -27,7 +29,7 @@ const VALUE_PILLARS = [
     icon: ShieldCheck,
     title: "End-to-End Collections & Risk on Autopilot",
     description:
-      "Recouply.ai runs your entire receivables operation — from polite pre-due reminders to risk alerts and inbound reply handling — without hiring a collections team.",
+      "Recouply.ai runs your entire receivables operation — from polite pre-due reminders to risk alerts and inbound reply handling — with shared visibility for your finance team.",
     bullets: [
       "Continuous collectability & credit-risk scoring per customer",
       "Automated, on-brand follow-ups across every aging bucket",
@@ -40,7 +42,7 @@ const VALUE_PILLARS = [
     description:
       "Connect Stripe and QuickBooks directly in minutes. Every invoice, balance, credit, and payment stays synchronized so you always see what is owed and what is at risk.",
     bullets: [
-      "Bidirectional Stripe & QuickBooks invoice and payment sync",
+      "Stripe & QuickBooks invoice and payment visibility",
       "Automatic reconciliation — follow-ups stop the moment an invoice is paid",
       "Full visibility across open AR, aging buckets, and expected cash flow",
     ],
@@ -65,24 +67,30 @@ const FLOW_STEPS = [
   },
 ];
 
-export function SmallBusinessPlatformSection() {
+export function SmallBusinessPlatformSection({ audience, onAudienceChange }: {
+  audience: PlatformAudience;
+  onAudienceChange: (audience: PlatformAudience) => void;
+}) {
+  const profile = PLATFORM_AUDIENCES[audience];
   return (
-    <section className="border-b border-border/80 bg-muted/25">
+    <section id="recouply-platform" aria-label="Recouply.ai Platform details" className="border-b border-border/80 bg-muted/25 scroll-mt-24">
       <div className="container mx-auto px-4 sm:px-6 py-14 lg:py-16">
         <div className="mx-auto max-w-3xl text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/5 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
             <Zap className="h-3.5 w-3.5" />
-            Recouply.ai Platform-as-a-Service for Small Business
+            Recouply.ai Platform
           </div>
           <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-[42px] leading-[1.1]">
-            Increase Revenue by Offering Credit Terms —{" "}
-            <span className="text-primary">We Handle the Collections &amp; Risk</span>
+            {profile.sectionTitle}
           </h2>
           <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Small businesses shouldn&apos;t have to choose between turning away credit buyers or spending
-            hours chasing unpaid invoices. Recouply.ai plugs straight into Stripe and QuickBooks so you
-            can extend terms, protect cash flow, and stay in complete control of your receivables.
+            {profile.sectionSummary}
           </p>
+        </div>
+
+        <div className="mt-6">
+          <PlatformAudienceSelector value={audience} onChange={onAudienceChange} label="Platform details business size" />
+          <p className="mx-auto mt-3 max-w-2xl text-center text-sm text-muted-foreground">{profile.focus}</p>
         </div>
 
         {/* Direct Stripe + QuickBooks control bar */}
@@ -106,7 +114,11 @@ export function SmallBusinessPlatformSection() {
           </div>
 
           <div className="mt-6 grid gap-4 border-t border-border/70 pt-6 md:grid-cols-3">
-            {FLOW_STEPS.map((item) => (
+            {(audience === "small-business" ? FLOW_STEPS : [
+              { step: "01", label: "Connect Your Revenue Data", detail: "Bring customers, invoices, contracts, and payments into shared account context." },
+              { step: "02", label: "Coordinate Workflows & Ownership", detail: "Align team tasks, outreach approvals, and follow-ups around customer risk." },
+              { step: "03", label: "Monitor Revenue & Cash Flow", detail: "Track aging, payment activity, and revenue exposure from one operating view." },
+            ]).map((item) => (
               <div key={item.step} className="flex items-start gap-3">
                 <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 font-mono text-xs font-semibold text-primary">
                   {item.step}
@@ -120,7 +132,11 @@ export function SmallBusinessPlatformSection() {
           </div>
         </div>
 
-        {/* Three core SMB pillars */}
+        <ul className="mt-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {profile.features.map(feature => <li key={feature} className="flex items-center gap-2 text-sm font-medium text-foreground"><CheckCircle2 className="h-4 w-4 shrink-0 text-success" />{feature}</li>)}
+        </ul>
+
+        {/* Shared platform capabilities */}
         <div className="mt-7 grid gap-5 lg:grid-cols-3">
           {VALUE_PILLARS.map((pillar) => (
             <div key={pillar.title} className="enterprise-card flex flex-col p-7">
@@ -160,7 +176,7 @@ export function SmallBusinessPlatformSection() {
               </Link>
             </Button>
             <Button asChild size="default" variant="outline">
-              <Link to="/solutions/small-businesses">Small Business Overview</Link>
+              <Link to={audience === "small-business" ? "/solutions/small-businesses" : "/o2c-transformation#assessment"}>{audience === "small-business" ? "Small Business Overview" : "Talk to Us"}</Link>
             </Button>
             <Button asChild size="default" variant="ghost">
               <Link to="/pricing">View Pricing</Link>

@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, LogIn, MessageSquare, Layers, Workflow, CheckCircle2, Sparkles, Boxes } from "lucide-react";
+import { ArrowRight, LogIn, MessageSquare, Layers, Workflow, CheckCircle2, Sparkles, Boxes, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import StripeLogo from "@/components/brand/StripeLogo";
 import QuickBooksLogo from "@/components/brand/QuickBooksLogo";
+import { PlatformAudienceSelector } from "./PlatformAudienceSelector";
+import { PLATFORM_AUDIENCES, HERO_ROTATION_MS, nextOffering, type PlatformAudience } from "./platformAudience";
 
 export const O2C_DOMAINS = [
   "Quote-to-Cash", "Deal Desk", "Contracts", "Order Management", "Billing",
@@ -14,7 +16,7 @@ export const O2C_DOMAINS = [
 const HOME_OFFERINGS = [
   {
     id: "platform",
-    label: "Small Business Platform",
+    label: "Recouply.ai Platform",
     eyebrow: "The Order to Cash Operating Model · Platform-as-a-Service",
     title: "Offer Credit Terms. Grow Revenue. Let AI Manage Collections & Risk.",
     highlight: "Grow Revenue.",
@@ -73,21 +75,52 @@ const HOME_OFFERINGS = [
 
 const SHORT_LABELS = ["Platform", "O2C", "Apps"];
 
-export function O2CHomeHero() {
+export function O2CHomeHero({ audience, onAudienceChange }: {
+  audience: PlatformAudience;
+  onAudienceChange: (audience: PlatformAudience) => void;
+}) {
   const [activeOffering, setActiveOffering] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
+  const [isVisible, setIsVisible] = useState(true);
+  const [isInView, setIsInView] = useState(true);
+  const sectionRef = useRef<HTMLElement>(null);
   const prefersReducedMotion = useReducedMotion();
-  const offering = HOME_OFFERINGS[activeOffering];
+  const profile = PLATFORM_AUDIENCES[audience];
+  const baseOffering = HOME_OFFERINGS[activeOffering];
+  const offering = baseOffering.id === "platform"
+    ? { ...baseOffering, title: profile.title, highlight: profile.highlight, summary: profile.summary, chips: profile.features }
+    : baseOffering;
 
   useEffect(() => {
-    if (isPaused || prefersReducedMotion) return;
+    const updateVisibility = () => setIsVisible(!document.hidden);
+    updateVisibility();
+    document.addEventListener("visibilitychange", updateVisibility);
+    const observer = new IntersectionObserver(([entry]) => setIsInView(entry.isIntersecting), { threshold: 0.15 });
+    if (sectionRef.current) observer.observe(sectionRef.current);
+    return () => {
+      document.removeEventListener("visibilitychange", updateVisibility);
+      observer.disconnect();
+    };
+  }, []);
 
-    const interval = window.setInterval(() => {
-      setActiveOffering((current) => (current + 1) % HOME_OFFERINGS.length);
-    }, 6500);
+  useEffect(() => {
+    if (!isPlaying || isHovered || isFocused || !isVisible || !isInView || prefersReducedMotion) return;
+    const timeout = window.setTimeout(() => {
+      setActiveOffering(current => nextOffering(current, 1, HOME_OFFERINGS.length));
+    }, HERO_ROTATION_MS);
+    return () => window.clearTimeout(timeout);
+  }, [activeOffering, audience, isPlaying, isHovered, isFocused, isVisible, isInView, prefersReducedMotion]);
 
-    return () => window.clearInterval(interval);
-  }, [isPaused, prefersReducedMotion]);
+  const selectOffering = (index: number) => {
+    setIsPlaying(false);
+    setActiveOffering(index);
+  };
+  const selectAudience = (value: PlatformAudience) => {
+    setIsPlaying(false);
+    onAudienceChange(value);
+  };
 
   const highlightStart = offering.title.indexOf(offering.highlight);
   const titleStart = offering.title.slice(0, highlightStart);
@@ -95,12 +128,14 @@ export function O2CHomeHero() {
 
   return (
     <section
+      ref={sectionRef}
+      aria-label="Recouply.ai offerings"
       className="relative overflow-hidden border-b border-border/80 bg-card"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
-      onFocusCapture={() => setIsPaused(true)}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      onFocusCapture={() => setIsFocused(true)}
       onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setIsPaused(false);
+        if (!event.currentTarget.contains(event.relatedTarget)) setIsFocused(false);
       }}
     >
       <div className="pointer-events-none absolute inset-0">
@@ -108,7 +143,15 @@ export function O2CHomeHero() {
         <div className="absolute inset-0 bg-grid-pattern opacity-[0.35] [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" />
       </div>
       <div className="container relative mx-auto px-4 py-12 text-center sm:px-6 sm:py-16 lg:py-20">
-        <div className="mx-auto mb-6 inline-flex rounded-lg border border-border bg-muted/70 p-1" role="tablist" aria-label="Recouply offerings">
+        <div className="mx-auto mb-6 inline-flex rounded-lg border border-border bg-muted/70 p-1" role="tablist" aria-label="Recouply offerings"
+          onKeyDown={(event) => {
+            if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+            event.preventDefault();
+            const index = event.key === "Home" ? 0 : event.key === "End" ? HOME_OFFERINGS.length - 1
+              : nextOffering(activeOffering, event.key === "ArrowRight" ? 1 : -1, HOME_OFFERINGS.length);
+            selectOffering(index);
+            event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[index]?.focus();
+          }}>
           {HOME_OFFERINGS.map((item, index) => {
             const Icon = item.icon;
             return (
@@ -116,6 +159,10 @@ export function O2CHomeHero() {
                 key={item.id}
                 type="button"
                 role="tab"
+                id={`offering-tab-${item.id}`}
+                aria-label={item.label}
+                aria-controls="offering-panel"
+                tabIndex={activeOffering === index ? 0 : -1}
                 aria-selected={activeOffering === index}
                 variant="ghost"
                 size="sm"
@@ -124,7 +171,7 @@ export function O2CHomeHero() {
                     ? "bg-card text-foreground shadow-sm border border-border/70 hover:bg-card"
                     : "text-muted-foreground hover:text-foreground hover:bg-transparent"
                 }`}
-                onClick={() => setActiveOffering(index)}
+                onClick={() => selectOffering(index)}
               >
                 <Icon className={`h-3.5 w-3.5 ${activeOffering === index ? "text-primary" : ""}`} />
                 <span className="hidden sm:inline">{item.label}</span>
@@ -134,10 +181,16 @@ export function O2CHomeHero() {
           })}
         </div>
 
-        <div className="relative mx-auto min-h-[330px] max-w-4xl sm:min-h-[320px]" aria-live="polite">
+        <div id="offering-panel" role="tabpanel" aria-labelledby={`offering-tab-${offering.id}`}
+          className="relative mx-auto min-h-[460px] max-w-4xl sm:min-h-[470px]" aria-live={isPlaying ? "off" : "polite"}>
+          {offering.id === "platform" && (
+            <div className="mb-5">
+              <PlatformAudienceSelector value={audience} onChange={selectAudience} label="Platform business size" />
+            </div>
+          )}
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
-              key={offering.id}
+              key={`${offering.id}-${audience}`}
               initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
@@ -166,9 +219,7 @@ export function O2CHomeHero() {
                     <QuickBooksLogo className="h-4 w-4 text-success" />
                     <span>QuickBooks</span>
                   </span>
-                  <span className="text-xs text-muted-foreground">
-                    · Set up in minutes
-                  </span>
+
                 </div>
               )}
               {"chips" in offering && (
@@ -200,13 +251,21 @@ export function O2CHomeHero() {
           </AnimatePresence>
         </div>
 
-        <div className="mt-6 flex justify-center gap-2" aria-hidden="true">
-          {HOME_OFFERINGS.map((item, index) => (
-            <span
-              key={item.id}
-              className={`h-1 rounded-full transition-[width,background-color] duration-300 ${activeOffering === index ? "w-8 bg-primary" : "w-2 bg-border"}`}
-            />
-          ))}
+        <div className="mt-6 flex items-center justify-center gap-3" aria-label="Offering playback">
+          <Button type="button" variant="ghost" size="icon" aria-label="Previous offering" title="Previous offering"
+            onClick={() => selectOffering(nextOffering(activeOffering, -1, HOME_OFFERINGS.length))}>
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+          <span className="w-12 text-sm tabular-nums text-muted-foreground">{activeOffering + 1} / {HOME_OFFERINGS.length}</span>
+          <Button type="button" variant="ghost" size="icon" aria-label="Next offering" title="Next offering"
+            onClick={() => selectOffering(nextOffering(activeOffering, 1, HOME_OFFERINGS.length))}>
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+          <Button type="button" variant="outline" size="icon" aria-label={isPlaying && !prefersReducedMotion ? "Pause slideshow" : "Play slideshow"}
+            title={prefersReducedMotion ? "Automatic playback disabled by reduced motion preference" : isPlaying ? "Pause slideshow" : "Play slideshow"}
+            disabled={Boolean(prefersReducedMotion)} onClick={() => setIsPlaying(current => !current)}>
+            {isPlaying && !prefersReducedMotion ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+          </Button>
         </div>
       </div>
     </section>
