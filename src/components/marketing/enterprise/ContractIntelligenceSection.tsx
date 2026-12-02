@@ -12,7 +12,7 @@ const features = [
 
 export default function ContractIntelligenceSection() {
   return (
-    <section className="relative bg-secondary/40 py-28">
+    <section className="relative bg-secondary/40 py-14 sm:py-16">
       <div className="container mx-auto px-6">
         <div className="grid gap-14 lg:grid-cols-[1fr_1.15fr] lg:gap-16 items-center">
           <div>

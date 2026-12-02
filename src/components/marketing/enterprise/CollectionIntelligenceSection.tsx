@@ -11,7 +11,7 @@ const stages = ["Healthy", "At Risk", "Overdue", "Escalation", "Recovered"];
 
 export default function CollectionIntelligenceSection() {
   return (
-    <section className="relative bg-background py-28">
+    <section className="relative bg-background py-14 sm:py-16">
       <div className="container mx-auto px-6">
         <div className="mx-auto max-w-3xl text-center">
           <div className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Collection Intelligence</div>

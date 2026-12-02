@@ -1,20 +1,16 @@
 import { lazy, Suspense } from "react";
 import MarketingLayout from "@/components/layout/MarketingLayout";
-import { O2CHomeHero, PlatformReminder, O2CFinalCTA } from "@/components/marketing/o2c/O2CLandingSections";
+import { O2CHomeHero, O2CFinalCTA } from "@/components/marketing/o2c/O2CLandingSections";
 import { SmallBusinessPlatformSection } from "@/components/marketing/o2c/SmallBusinessPlatformSection";
-import { ThreeWaysSection, CustomAppsIntroSection, AppExamplesSection, BuildVsBuySection, TechAndSecuritySection, UseCaseCTA } from "@/components/marketing/o2c/CustomAppSections";
+import { ThreeWaysSection, AppExamplesSection } from "@/components/marketing/o2c/CustomAppSections";
 import SEOHead from "@/components/seo/SEOHead";
 import { generateFAQSchema } from "@/lib/seoConfig";
 
 const RevenueJourney = lazy(() => import("@/components/marketing/enterprise/RevenueJourney"));
 const ContractIntelligenceSection = lazy(() => import("@/components/marketing/enterprise/ContractIntelligenceSection"));
 const CollectionIntelligenceSection = lazy(() => import("@/components/marketing/enterprise/CollectionIntelligenceSection"));
-const CollectabilityAssuranceSection = lazy(() => import("@/components/marketing/enterprise/CollectabilityAssuranceSection"));
 const ExecutiveDashboardSection = lazy(() => import("@/components/marketing/enterprise/ExecutiveDashboardSection"));
-const AIRecommendationsSection = lazy(() => import("@/components/marketing/enterprise/AIRecommendationsSection"));
-const EnterpriseFeaturesSection = lazy(() => import("@/components/marketing/enterprise/EnterpriseFeaturesSection"));
 const IntegrationsShowcase = lazy(() => import("@/components/marketing/enterprise/IntegrationsShowcase"));
-const CustomerResultsMetrics = lazy(() => import("@/components/marketing/enterprise/CustomerResultsMetrics"));
 const FAQAccordion = lazy(() => import("@/components/marketing/FAQAccordion"));
 
 const Home = () => {
@@ -40,23 +36,14 @@ const Home = () => {
       />
       <O2CHomeHero />
       <SmallBusinessPlatformSection />
-      <ThreeWaysSection />
       <Suspense fallback={null}>
         <RevenueJourney />
-        <ContractIntelligenceSection />
-        <CollectabilityAssuranceSection />
+        <ThreeWaysSection />
         <CollectionIntelligenceSection />
-        <CustomAppsIntroSection id="custom-applications" />
-        <AppExamplesSection />
-        <BuildVsBuySection />
-        <TechAndSecuritySection />
+        <ContractIntelligenceSection />
         <ExecutiveDashboardSection />
-        <AIRecommendationsSection />
-        <EnterpriseFeaturesSection />
         <IntegrationsShowcase />
-        <CustomerResultsMetrics />
-        <UseCaseCTA />
-        <PlatformReminder />
+        <AppExamplesSection />
         <FAQAccordion />
         <O2CFinalCTA />
       </Suspense>

@@ -107,8 +107,8 @@ export function O2CHomeHero() {
         <div className="absolute -top-48 left-1/2 h-[460px] w-[820px] -translate-x-1/2 rounded-full bg-primary/[0.07] blur-[120px]" />
         <div className="absolute inset-0 bg-grid-pattern opacity-[0.35] [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" />
       </div>
-      <div className="container relative mx-auto px-4 py-16 text-center sm:px-6 sm:py-24 lg:py-28">
-        <div className="mx-auto mb-8 inline-flex rounded-lg border border-border bg-muted/70 p-1" role="tablist" aria-label="Recouply offerings">
+      <div className="container relative mx-auto px-4 py-12 text-center sm:px-6 sm:py-16 lg:py-20">
+        <div className="mx-auto mb-6 inline-flex rounded-lg border border-border bg-muted/70 p-1" role="tablist" aria-label="Recouply offerings">
           {HOME_OFFERINGS.map((item, index) => {
             const Icon = item.icon;
             return (
@@ -134,7 +134,7 @@ export function O2CHomeHero() {
           })}
         </div>
 
-        <div className="relative mx-auto min-h-[380px] max-w-4xl sm:min-h-[360px]" aria-live="polite">
+        <div className="relative mx-auto min-h-[330px] max-w-4xl sm:min-h-[320px]" aria-live="polite">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={offering.id}
@@ -286,7 +286,7 @@ export function O2CFinalCTA() {
   return (
     <section className="dark relative overflow-hidden bg-background text-foreground">
       <div className="pointer-events-none absolute -top-40 left-1/2 h-[600px] w-[900px] -translate-x-1/2 rounded-full bg-primary/25 blur-[160px]" />
-      <div className="container relative mx-auto px-6 py-28 text-center">
+      <div className="container relative mx-auto px-6 py-16 sm:py-20 text-center">
         <h2 className="mx-auto max-w-4xl text-4xl sm:text-6xl font-semibold tracking-tight leading-[1.05]">
           Offer Credit Terms With Confidence.{" "}
           <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">Grow Your Business Faster.</span>

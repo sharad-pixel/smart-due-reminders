@@ -35,7 +35,7 @@ export function ThreeWaysSection() {
     },
   ];
   return (
-    <section className="container mx-auto px-4 sm:px-6 py-20">
+    <section className="container mx-auto px-4 sm:px-6 py-14 sm:py-16">
       <H2 className="text-center mx-auto max-w-3xl">One Platform. Multiple Ways to Transform Finance Operations.</H2>
       <p className="mx-auto mt-4 max-w-2xl text-center text-muted-foreground">
         Your workflows. Your data. Your controls. Your applications.
@@ -126,7 +126,7 @@ export function AppExamplesSection() {
     { icon: Bot, name: "AI Workflow Application", text: "Ask questions like “What is preventing invoices from being generated?” or “Which approvals are waiting on Finance?”" },
   ];
   return (
-    <section className="container mx-auto px-4 sm:px-6 py-20">
+    <section id="custom-applications" className="container mx-auto px-4 sm:px-6 py-14 sm:py-16 scroll-mt-20">
       <H2 className="text-center">Purpose-Built Applications for Real Business Problems</H2>
       <p className="mx-auto mt-4 max-w-2xl text-center text-muted-foreground">From spreadsheet to workflow. From manual process to business application.</p>
       <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

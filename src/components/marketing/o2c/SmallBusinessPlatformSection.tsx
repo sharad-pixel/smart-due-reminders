@@ -68,7 +68,7 @@ const FLOW_STEPS = [
 export function SmallBusinessPlatformSection() {
   return (
     <section className="border-b border-border/80 bg-muted/25">
-      <div className="container mx-auto px-4 sm:px-6 py-20 lg:py-24">
+      <div className="container mx-auto px-4 sm:px-6 py-14 lg:py-16">
         <div className="mx-auto max-w-3xl text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/5 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
             <Zap className="h-3.5 w-3.5" />
@@ -86,7 +86,7 @@ export function SmallBusinessPlatformSection() {
         </div>
 
         {/* Direct Stripe + QuickBooks control bar */}
-        <div className="mx-auto mt-10 max-w-5xl rounded-2xl border border-primary/25 bg-card p-6 sm:p-8 shadow-sm">
+        <div className="mx-auto mt-8 max-w-5xl rounded-2xl border border-primary/25 bg-card p-5 sm:p-6 shadow-sm">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-wrap items-center gap-3">
               <div className="inline-flex items-center gap-2.5 rounded-xl border border-border bg-background px-4 py-2.5">
@@ -121,7 +121,7 @@ export function SmallBusinessPlatformSection() {
         </div>
 
         {/* Three core SMB pillars */}
-        <div className="mt-10 grid gap-6 lg:grid-cols-3">
+        <div className="mt-7 grid gap-5 lg:grid-cols-3">
           {VALUE_PILLARS.map((pillar) => (
             <div key={pillar.title} className="enterprise-card flex flex-col p-7">
               <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
@@ -144,7 +144,7 @@ export function SmallBusinessPlatformSection() {
         </div>
 
         {/* Self-serve SaaS CTA bar */}
-        <div className="mt-10 flex flex-col items-center justify-between gap-4 rounded-xl border border-border bg-card px-6 py-5 sm:flex-row">
+        <div className="mt-7 flex flex-col items-center justify-between gap-4 rounded-xl border border-border bg-card px-6 py-4 sm:flex-row">
           <div className="text-center sm:text-left">
             <div className="text-sm font-semibold text-foreground">
               Self-serve Platform-as-a-Service — live in minutes, built to scale with your business.

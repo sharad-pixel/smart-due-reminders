@@ -27,7 +27,7 @@ const integrations: Integration[] = [
 
 export default function IntegrationsShowcase() {
   return (
-    <section className="relative bg-secondary/40 py-28">
+    <section className="relative bg-secondary/40 py-14 sm:py-16">
       <div className="container mx-auto px-6">
         <div className="mx-auto max-w-3xl text-center">
           <div className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Integrations</div>

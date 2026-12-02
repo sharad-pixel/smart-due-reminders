@@ -58,7 +58,7 @@ export default function ExecutiveDashboardSection() {
   const inView = useInView(ref, { once: true, margin: "-100px" });
 
   return (
-    <section className="dark relative overflow-hidden bg-background py-28 text-foreground">
+    <section className="dark relative overflow-hidden bg-background py-14 sm:py-16 text-foreground">
       <div className="pointer-events-none absolute inset-0">
         <div className="absolute top-0 left-1/3 h-[500px] w-[700px] rounded-full bg-primary/15 blur-[140px]" />
         <div className="absolute inset-0 bg-grid-pattern opacity-[0.05]" />
