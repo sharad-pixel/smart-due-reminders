@@ -16,3 +16,4 @@
 - [x] Rename platform offering and synchronize Small Business / Mid-Size / Enterprise content.
 - [x] Slow hero rotation, add manual playback controls, and verify desktop/mobile interactions.
 - [x] Make hero transitions exclusively user-controlled and add matching operating design views; verify desktop and mobile.
+- [x] Add subtle offering-tab motion: sliding tab indicator, staggered panel cascade, stage-by-stage diagram entry.

@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, LogIn, MessageSquare, Layers, Workflow, CheckCircle2, Sparkles, Boxes, ChevronLeft, ChevronRight } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion, type Variants } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import StripeLogo from "@/components/brand/StripeLogo";
 import QuickBooksLogo from "@/components/brand/QuickBooksLogo";
@@ -82,6 +82,18 @@ export function O2CHomeHero({ audience, onAudienceChange }: {
 }) {
   const [activeOffering, setActiveOffering] = useState(0);
   const prefersReducedMotion = useReducedMotion();
+  const still = prefersReducedMotion === true;
+  const tabIndicatorId = useId();
+  const panelVariants: Variants = {
+    initial: { opacity: 0, y: still ? 0 : 12 },
+    animate: { opacity: 1, y: 0, transition: { duration: still ? 0.01 : 0.32, ease: "easeOut", staggerChildren: still ? 0 : 0.055, delayChildren: still ? 0 : 0.04 } },
+    exit: { opacity: 0, y: still ? 0 : -10, transition: { duration: still ? 0.01 : 0.22, staggerChildren: 0, delayChildren: 0 } },
+  };
+  const itemVariants: Variants = {
+    initial: { opacity: 0, y: still ? 0 : 10 },
+    animate: { opacity: 1, y: 0, transition: { duration: still ? 0.01 : 0.32, ease: "easeOut" } },
+    exit: { opacity: 0, transition: { duration: still ? 0.01 : 0.15 } },
+  };
   const profile = PLATFORM_AUDIENCES[audience];
   const baseOffering = HOME_OFFERINGS[activeOffering];
   const offering = baseOffering.id === "platform"
@@ -128,16 +140,26 @@ export function O2CHomeHero({ audience, onAudienceChange }: {
                 aria-selected={activeOffering === index}
                 variant="ghost"
                 size="sm"
-                className={`gap-2 rounded-md px-3 sm:px-4 text-xs sm:text-sm font-medium transition-all ${
+                className={`relative rounded-md px-3 sm:px-4 text-xs sm:text-sm font-medium transition-colors ${
                   activeOffering === index
-                    ? "bg-card text-foreground shadow-sm border border-border/70 hover:bg-card"
+                    ? "text-foreground"
                     : "text-muted-foreground hover:text-foreground hover:bg-transparent"
                 }`}
                 onClick={() => selectOffering(index)}
               >
-                <Icon className={`h-3.5 w-3.5 ${activeOffering === index ? "text-primary" : ""}`} />
-                <span className="hidden sm:inline">{item.label}</span>
-                <span className="sm:hidden">{SHORT_LABELS[index]}</span>
+                {activeOffering === index && (
+                  <motion.span
+                    aria-hidden="true"
+                    layoutId={tabIndicatorId}
+                    className="absolute inset-0 rounded-md border border-border/70 bg-card shadow-sm"
+                    transition={still ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 34, mass: 0.7 }}
+                  />
+                )}
+                <span className="relative z-10 inline-flex items-center gap-2">
+                  <Icon className={`h-3.5 w-3.5 ${activeOffering === index ? "text-primary" : ""}`} />
+                  <span className="hidden sm:inline">{item.label}</span>
+                  <span className="sm:hidden">{SHORT_LABELS[index]}</span>
+                </span>
               </Button>
             );
           })}
@@ -153,24 +175,24 @@ export function O2CHomeHero({ audience, onAudienceChange }: {
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={`${offering.id}-${audience}`}
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
-              transition={{ duration: prefersReducedMotion ? 0.01 : 0.35, ease: "easeOut" }}
+              variants={panelVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
             >
-              <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+              <motion.div variants={itemVariants} className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
                 {offering.eyebrow}
-              </div>
-              <h1 className="mx-auto mt-4 max-w-4xl font-display text-4xl font-bold tracking-tight leading-[1.06] text-foreground sm:text-5xl lg:text-[56px]">
+              </motion.div>
+              <motion.h1 variants={itemVariants} className="mx-auto mt-4 max-w-4xl font-display text-4xl font-bold tracking-tight leading-[1.06] text-foreground sm:text-5xl lg:text-[56px]">
                 {titleStart}
                 <span className="text-primary">{offering.highlight}</span>
                 {titleEnd}
-              </h1>
-              <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+              </motion.h1>
+              <motion.p variants={itemVariants} className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
                 {offering.summary}
-              </p>
+              </motion.p>
               {"showDirectIntegrations" in offering && offering.showDirectIntegrations && (
-                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                <motion.div variants={itemVariants} className="mt-6 flex flex-wrap items-center justify-center gap-3">
                   <span className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
                     Direct integration with
                   </span>
@@ -182,9 +204,9 @@ export function O2CHomeHero({ audience, onAudienceChange }: {
                     <span>QuickBooks</span>
                   </span>
 
-                </div>
+                </motion.div>
               )}
-              <div className="mt-6 flex flex-col flex-wrap justify-center gap-3 sm:flex-row">
+              <motion.div variants={itemVariants} className="mt-6 flex flex-col flex-wrap justify-center gap-3 sm:flex-row">
                 <Button asChild size="lg" className="px-7 text-sm font-semibold shadow-sm">
                   <Link to={offering.primaryHref}>{offering.primaryLabel} <ArrowRight className="ml-2 h-4 w-4" /></Link>
                 </Button>
@@ -199,7 +221,7 @@ export function O2CHomeHero({ audience, onAudienceChange }: {
                     {offering.tertiaryLabel}
                   </Link>
                 </Button>
-              </div>
+              </motion.div>
               <OfferingDesignView offering={offering.id} audience={audience} />
             </motion.div>
           </AnimatePresence>

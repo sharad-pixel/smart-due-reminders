@@ -173,6 +173,17 @@ All colors MUST be HSL.
   animation-play-state: paused;
 }
 
+/* Offering diagram stages: a light lift only where hover exists and motion is welcome */
+.offering-stage-icon {
+  transition: transform 0.3s ease-out;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .offering-stage:hover .offering-stage-icon {
+    transform: translateY(-2px);
+  }
+}
+
 /* Perspective for 3D transforms */
 .perspective-1000 {
   perspective: 1000px;
