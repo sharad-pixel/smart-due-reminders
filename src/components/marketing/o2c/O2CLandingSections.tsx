@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { ArrowRight, LogIn, MessageSquare, Layers, Workflow, CheckCircle2, Sparkles, Boxes } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
+import StripeLogo from "@/components/brand/StripeLogo";
+import QuickBooksLogo from "@/components/brand/QuickBooksLogo";
 
 export const O2C_DOMAINS = [
   "Quote-to-Cash", "Deal Desk", "Contracts", "Order Management", "Billing",
@@ -12,26 +14,27 @@ export const O2C_DOMAINS = [
 const HOME_OFFERINGS = [
   {
     id: "platform",
-    label: "Recouply Platform",
-    eyebrow: "The Order to Cash Operating Model",
-    title: "AI-Driven Revenue Intelligence and Collections",
-    highlight: "Revenue Intelligence",
-    summary: "More than collections: Recouply combines automated receivables workflows with revenue intelligence — risk and ECL scoring, cash-flow forecasting, a customer payment portal, and deep ERP, CRM, and billing integrations — so finance teams see and manage every dollar outstanding.",
+    label: "Small Business Platform",
+    eyebrow: "The Order to Cash Operating Model · Platform-as-a-Service",
+    title: "Offer Credit Terms. Grow Revenue. Let AI Manage Collections & Risk.",
+    highlight: "Grow Revenue.",
+    summary: "Increase your small business revenue by offering customer credit terms without the risk or manual chasing. Recouply.ai manages your entire collections and credit-risk operation — directly integrated with Stripe and QuickBooks for seamless control over your receivables.",
     primaryLabel: "Start Free",
     primaryHref: "/signup",
-    secondaryLabel: "Explore the Platform",
-    secondaryHref: "/solutions",
+    secondaryLabel: "View Plans & Pricing",
+    secondaryHref: "/pricing",
     tertiaryLabel: "Sign In",
     tertiaryHref: "/login",
     tertiaryIcon: "login",
     icon: Sparkles,
+    showDirectIntegrations: true,
     chips: [
+      "Offer Credit Terms Safely",
+      "Direct Stripe & QuickBooks Sync",
+      "Automated Collections",
+      "AI Credit & Risk Control",
       "Revenue Intelligence",
-      "Collections Automation",
-      "Risk & ECL Scoring",
-      "Cash-Flow Forecasting",
-      "Payment Portal",
-      "ERP & CRM Integrations",
+      "Customer Payment Portal",
     ],
   },
   {
@@ -151,6 +154,23 @@ export function O2CHomeHero() {
               <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
                 {offering.summary}
               </p>
+              {"showDirectIntegrations" in offering && offering.showDirectIntegrations && (
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                  <span className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
+                    Direct integration with
+                  </span>
+                  <span className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-3.5 py-1.5 text-xs font-semibold text-foreground shadow-sm">
+                    <StripeLogo className="h-4 w-auto text-primary" />
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3.5 py-1.5 text-xs font-semibold text-foreground shadow-sm">
+                    <QuickBooksLogo className="h-4 w-4 text-success" />
+                    <span>QuickBooks</span>
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    · Set up in minutes
+                  </span>
+                </div>
+              )}
               {"chips" in offering && (
                 <div className="mt-7 flex flex-wrap justify-center gap-2">
                   {offering.chips.map((chip) => (
@@ -247,13 +267,14 @@ export function PlatformReminder() {
   return (
     <section className="container mx-auto px-4 sm:px-6 py-16">
       <div className="rounded-2xl border border-border bg-card p-8 sm:p-12 text-center">
-        <h2 className="text-3xl font-semibold tracking-tight">Not Ready for a Full Transformation?</h2>
+        <h2 className="text-3xl font-semibold tracking-tight">Ready to Take Seamless Control of Your Receivables?</h2>
         <p className="mx-auto mt-4 max-w-2xl text-muted-foreground">
-          Start with the Recouply Platform today. Revenue intelligence, collections automation, customer payment
-          portals, and integration with your ERP, CRM, and billing systems — all in one place, ready to grow with you.
+          Start with the Recouply.ai Platform-as-a-Service today. Offer customer credit terms to grow revenue,
+          connect Stripe or QuickBooks in minutes, and let AI manage your collections, risk scoring, and payment portal.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Button asChild size="lg"><Link to="/signup">Create Your Account</Link></Button>
+          <Button asChild size="lg"><Link to="/signup">Start Free Trial</Link></Button>
+          <Button asChild size="lg" variant="outline"><Link to="/pricing">View Pricing</Link></Button>
           <Button asChild size="lg" variant="outline"><Link to="/login">Login</Link></Button>
         </div>
       </div>
@@ -267,10 +288,10 @@ export function O2CFinalCTA() {
       <div className="pointer-events-none absolute -top-40 left-1/2 h-[600px] w-[900px] -translate-x-1/2 rounded-full bg-primary/25 blur-[160px]" />
       <div className="container relative mx-auto px-6 py-28 text-center">
         <h2 className="mx-auto max-w-4xl text-4xl sm:text-6xl font-semibold tracking-tight leading-[1.05]">
-          Start With Collections.{" "}
-          <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">Transform How Your Business Operates.</span>
+          Offer Credit Terms With Confidence.{" "}
+          <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">Grow Your Business Faster.</span>
         </h2>
-        <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">Your workflows. Your data. Your controls. Your applications.</p>
+        <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">Direct Stripe &amp; QuickBooks integration · AI Collections &amp; Risk Intelligence · Built for Small Business and Enterprise O2C.</p>
         <div className="mt-10 flex flex-wrap justify-center gap-3">
           <Button asChild size="lg"><Link to="/signup">Start Free <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
           <Button asChild size="lg" variant="outline"><Link to="/o2c-transformation#assessment">Discuss O2C Transformation</Link></Button>

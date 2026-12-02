@@ -16,16 +16,16 @@ const H2 = ({ children, className = "" }: { children: React.ReactNode; className
 export function ThreeWaysSection() {
   const cards = [
     {
-      icon: Layers, tag: "Revenue Intelligence", title: "Accelerate Receivables Today",
-      text: "Use Recouply.ai to manage receivables, aging, customer communication, risk scoring, cash forecasting, and team workflows.",
-      items: ["Revenue & risk intelligence", "Automated outreach workflows", "Aging & DSO management", "Invoice & payment visibility", "Customer payment portal", "Team assignments & tasks", "Inbound reply AI", "ERP & CRM integrations"],
-      cta: "Start Free", href: "/signup", featured: false,
+      icon: Layers, tag: "Small Business Platform (PaaS)", title: "Offer Credit Terms & Automate Receivables",
+      text: "Grow small-business revenue by extending customer credit terms while Recouply.ai manages collections, risk scoring, and direct Stripe & QuickBooks sync.",
+      items: ["Direct Stripe & QuickBooks integration", "Offer Net 30/60 credit terms safely", "End-to-end automated collections", "AI credit & collectability risk scoring", "Branded customer payment portal", "Inbound reply AI & promise tracking", "Aging, DSO & cash-flow visibility", "Self-serve setup in minutes"],
+      cta: "Start Free", href: "/signup", featured: true,
     },
     {
       icon: Workflow, tag: "O2C Transformation", title: "Transform the Revenue Lifecycle",
       text: "Redesign fragmented Order-to-Cash processes across people, systems, data, controls, and workflows.",
       items: ["Quote-to-Cash", "Deal Desk", "Contract Operations", "Billing", "Collections", "Cash Application", "Revenue Operations", "Renewals", "Finance Systems"],
-      cta: "Explore O2C Transformation", href: "/o2c-transformation", featured: true,
+      cta: "Explore O2C Transformation", href: "/o2c-transformation", featured: false,
     },
     {
       icon: Boxes, tag: "Custom Business Applications", title: "Build What Your Business Actually Needs",
