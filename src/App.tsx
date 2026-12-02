@@ -13,6 +13,7 @@ import { SessionSecurityProvider } from "./components/security/SessionSecurityPr
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { NotificationsProvider } from "./hooks/useNotifications";
 import { UserAlertsProvider } from "./hooks/useUserAlerts";
+import { EffectiveAccountProvider } from "./hooks/useEffectiveAccount";
 
 // Handle chunk load errors (stale deployments) by reloading
 const handleChunkError = () => {
@@ -242,6 +243,7 @@ const App = () => (
   <ErrorBoundary>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
+        <EffectiveAccountProvider>
         <AccessProvider>
           <NotificationsProvider>
           <UserAlertsProvider>
@@ -492,6 +494,7 @@ const App = () => (
           </UserAlertsProvider>
           </NotificationsProvider>
         </AccessProvider>
+        </EffectiveAccountProvider>
       </BrowserRouter>
     </QueryClientProvider>
   </ErrorBoundary>

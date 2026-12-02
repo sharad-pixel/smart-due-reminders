@@ -13,3 +13,5 @@
 - Compute aging and currency summaries in a security-invoker aggregate shared by Accounts and Dashboard, and load account contacts only for visible rows; this reduces invoice payloads while retaining existing RLS and financial formulas.
 - Keep homepage business-audience selection in Home and audience copy in one shared configuration; this synchronizes hero, platform details, and offering summaries without separate state.
 - Render offering-specific operating diagrams separately from hero copy; this keeps illustrative visuals distinct from live customer data and preserves shared navigation.
+- Resolve effective-account presentation once through its app-level provider; this avoids repeated organization, branding, and subscription waterfalls across workspace widgets.
+- Batch and deduplicate task assignee profile reads through the shared team-profile loader; this keeps team size from multiplying page-load requests.

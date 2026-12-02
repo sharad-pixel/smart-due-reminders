@@ -1,3 +1,4 @@
+import { loadTeamProfiles } from "@/lib/teamProfiles";
 import { useState, useEffect } from "react";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { supabase } from "@/integrations/supabase/client";
@@ -222,23 +223,18 @@ export default function CollectionTasks() {
           }
         });
 
-        const usersWithProfiles = await Promise.all(
-          Array.from(uniqueByUserId.values()).map(async (au) => {
-            const { data: profile } = await supabase
-              .from('profiles_team_safe')
-              .select('name, email')
-              .eq('id', au.user_id)
-              .maybeSingle();
-
-            return {
-              id: au.id,
-              user_id: au.user_id,
-              name: profile?.name || profile?.email || au.email || 'Unknown',
-              email: profile?.email || au.email || '',
-              role: au.role,
-            };
-          })
-        );
+        const members = Array.from(uniqueByUserId.values());
+        const profiles = await loadTeamProfiles(members.map(au => au.user_id));
+        const usersWithProfiles = members.map(au => {
+          const profile = profiles.get(au.user_id);
+          return {
+            id: au.id,
+            user_id: au.user_id,
+            name: profile?.name || profile?.email || au.email || 'Unknown',
+            email: profile?.email || au.email || '',
+            role: au.role,
+          };
+        });
         setAccountUsers(usersWithProfiles.filter((u) => u.id && u.id.trim() !== ''));
       }
     } catch (error) {
@@ -283,24 +279,13 @@ export default function CollectionTasks() {
 
       if (error) throw error;
       
-      const tasksWithUserNames = await Promise.all(
-        (data || []).map(async (task: any) => {
-          if (task.assigned_to) {
-            const { data: profile } = await supabase
-              .from('profiles_team_safe')
-              .select('name, email')
-              .eq('id', task.assigned_to)
-              .maybeSingle();
+      const assigneeIds = (data || []).flatMap(task => task.assigned_to ? [task.assigned_to] : []);
+      const profiles = await loadTeamProfiles(assigneeIds);
+      const tasksWithUserNames = (data || []).map(task => {
+        const profile = task.assigned_to ? profiles.get(task.assigned_to) : undefined;
+        return { ...task, assigned_user_name: profile?.name || profile?.email || null } as TaskWithRelations;
+      });
 
-            return {
-              ...task,
-              assigned_user_name: profile?.name || profile?.email || null,
-            } as TaskWithRelations;
-          }
-          return { ...task, assigned_user_name: null } as TaskWithRelations;
-        })
-      );
-      
       setTasks(tasksWithUserNames);
     } catch (error) {
       console.error("Error fetching tasks:", error);

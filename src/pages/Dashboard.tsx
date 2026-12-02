@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { usePageTitle } from "@/hooks/usePageTitle";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -26,6 +26,7 @@ import { CollectionTask } from "@/hooks/useCollectionTasks";
 import { CollectionIntelligenceCard } from "@/components/ai/CollectionIntelligenceCard";
 import { CollectionIntelligenceDashboard } from "@/components/ai/CollectionIntelligenceDashboard";
 import { useEffectiveAccount } from "@/hooks/useEffectiveAccount";
+import { getEffectiveAccountId } from "@/hooks/useAccountId";
 import { useOrgAvgDPD } from "@/hooks/useAvgDPD";
 import { useOnboardingCompletion } from "@/hooks/useOnboardingCompletion";
 import { Progress } from "@/components/ui/progress";
@@ -184,7 +185,7 @@ const Dashboard = () => {
   const onboardingCompletion = useOnboardingCompletion();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [_invoices, setInvoices] = useState<Invoice[]>([]);
+  const dashboardRequest = useRef<Promise<void> | null>(null);
   const [pendingTasks, setPendingTasks] = useState<DashboardTask[]>([]);
   const [selectedTask, setSelectedTask] = useState<CollectionTask | null>(null);
   const [taskModalOpen, setTaskModalOpen] = useState(false);
@@ -215,6 +216,8 @@ const Dashboard = () => {
   const [tasksAssignedToMeOnly, setTasksAssignedToMeOnly] = useState(false);
   const [currencyFilter, setCurrencyFilter] = useState<string>("all");
   const [availableCurrencies, setAvailableCurrencies] = useState<string[]>([]);
+  const dashboardFilters = useRef({ currencyFilter, statusFilters });
+  dashboardFilters.current = { currencyFilter, statusFilters };
 
   // Saved views
   const {
@@ -255,9 +258,9 @@ const Dashboard = () => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
         setUser(session?.user ?? null);
-        if (session?.user) {
-          fetchDashboardData();
-        } else if (event === 'SIGNED_OUT' || !session) {
+        if (session?.user && event !== "INITIAL_SESSION") {
+          window.setTimeout(() => { void fetchDashboardData(); }, 0);
+        } else if (event === 'SIGNED_OUT') {
           navigate("/login");
         }
         setLoading(false);
@@ -299,7 +302,18 @@ const Dashboard = () => {
   };
 
   const fetchDashboardData = async () => {
+    if (dashboardRequest.current) return dashboardRequest.current;
+    const request = loadDashboardData();
+    dashboardRequest.current = request;
+    try { await request; } finally { dashboardRequest.current = null; }
+  };
+
+  const loadDashboardData = async () => {
     try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user) return;
+      const accountId = await getEffectiveAccountId();
+      if (!accountId) return;
       // Fetch all invoices with pagination to bypass 1000-row limit
       const allInvoices: any[] = [];
       let from = 0;
@@ -307,7 +321,9 @@ const Dashboard = () => {
       while (true) {
       const { data, error } = await supabase
           .from("invoices")
-          .select("*, debtors(name), currency")
+          .select("id, amount, due_date, status, payment_date, currency")
+          .eq("user_id", accountId)
+          .order("id")
           .range(from, from + PAGE_SIZE - 1);
         if (error) throw error;
         if (!data || data.length === 0) break;
@@ -319,11 +335,10 @@ const Dashboard = () => {
       const { data: tasksData, error: tasksError } = await supabase
         .from("collection_tasks")
         .select("*, debtors(name, company_name), invoices(invoice_number)")
+        .eq("user_id", accountId)
         .in("status", ["open", "in_progress"])
         .order("created_at", { ascending: false })
         .limit(25);
-
-      setInvoices(allInvoices);
 
       // Detect available currencies
       const currencies = new Set<string>();
@@ -334,6 +349,8 @@ const Dashboard = () => {
         setPendingTasks(tasksData || []);
       }
 
+      // Use the latest filters even if the user changed them during the load.
+      const { currencyFilter, statusFilters } = dashboardFilters.current;
       // Apply currency filter
       const currFiltered = currencyFilter === "all" 
         ? allInvoices 

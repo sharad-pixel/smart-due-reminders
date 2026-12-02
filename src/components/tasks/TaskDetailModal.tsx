@@ -1,3 +1,4 @@
+import { loadTeamProfiles } from "@/lib/teamProfiles";
 import { useState, useEffect } from "react";
 import {
   Dialog,
@@ -189,24 +190,19 @@ export const TaskDetailModal = ({
           }
         });
 
-        const usersWithProfiles = await Promise.all(
-          Array.from(uniqueByUserId.values()).map(async (au) => {
-            const { data: profile } = await supabase
-              .from('profiles_team_safe')
-              .select('name, email')
-              .eq('id', au.user_id)
-              .maybeSingle();
-
-            return {
-              id: au.id,
-              user_id: au.user_id,
-              role: au.role,
-              status: au.status,
-              profile_name: profile?.name || null,
-              profile_email: profile?.email || au.email || null,
-            };
-          })
-        );
+        const members = Array.from(uniqueByUserId.values());
+        const profiles = await loadTeamProfiles(members.map(au => au.user_id));
+        const usersWithProfiles = members.map(au => {
+          const profile = profiles.get(au.user_id);
+          return {
+            id: au.id,
+            user_id: au.user_id,
+            role: au.role,
+            status: au.status,
+            profile_name: profile?.name || null,
+            profile_email: profile?.email || au.email || null,
+          };
+        });
 
         setAccountUsers(usersWithProfiles);
 

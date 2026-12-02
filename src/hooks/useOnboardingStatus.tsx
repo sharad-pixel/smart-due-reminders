@@ -29,24 +29,24 @@ export const useOnboardingStatus = () => {
       if (!accountId) throw new Error("No effective account available");
 
       const [
-        { count: accountsCount },
-        { count: invoicesCount },
-        { count: workflowsCount },
+        { data: accounts },
+        { data: invoices },
+        { data: workflows },
         { data: profile },
         { data: branding },
       ] = await Promise.all([
         supabase
           .from("debtors")
-          .select("id", { count: "exact", head: true })
-          .eq("user_id", accountId),
+          .select("id")
+          .eq("user_id", accountId).limit(1),
         supabase
           .from("invoices")
-          .select("id", { count: "exact", head: true })
-          .eq("user_id", accountId),
+          .select("id")
+          .eq("user_id", accountId).limit(1),
         supabase
           .from("collection_workflows")
-          .select("id", { count: "exact", head: true })
-          .or(`user_id.eq.${accountId},user_id.is.null`),
+          .select("id")
+          .or(`user_id.eq.${accountId},user_id.is.null`).limit(1),
         supabase
           .from("profiles_admin_safe")
           .select("quickbooks_realm_id")
@@ -94,12 +94,12 @@ export const useOnboardingStatus = () => {
       if (!hasPaymentMethods) paymentMissingFields.push("Supported Payment Methods");
 
       return {
-        hasAccounts: (accountsCount || 0) > 0,
-        hasInvoices: (invoicesCount || 0) > 0,
+        hasAccounts: (accounts?.length || 0) > 0,
+        hasInvoices: (invoices?.length || 0) > 0,
         hasPaymentInstructions: hasPaymentLink || hasPaymentMethods,
         hasLogo,
         quickbooksConnected: !!profile?.quickbooks_realm_id,
-        workflowsConfigured: (workflowsCount || 0) > 0,
+        workflowsConfigured: (workflows?.length || 0) > 0,
         brandingConfigured: brandingMissingFields.length === 0,
         businessProfileConfigured: businessProfileMissingFields.length === 0,
         senderIdentityConfigured: senderIdentityMissingFields.length === 0,

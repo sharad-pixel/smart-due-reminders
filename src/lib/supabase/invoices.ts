@@ -44,6 +44,7 @@ const LIST_SELECT =
 const ACTIVE_STATUSES = ['Open', 'PartiallyPaid', 'InPaymentPlan', 'Disputed', 'FinalInternalCollections'] as const;
 
 export async function fetchAllInvoicesPaginated(options?: {
+  accountId?: string;
   select?: string;
   includeArchived?: boolean;
   includeClosed?: boolean;
@@ -62,6 +63,8 @@ export async function fetchAllInvoicesPaginated(options?: {
       .select(select)
       .order(orderColumn, { ascending })
       .range(from, from + PAGE_SIZE - 1);
+
+    if (options?.accountId) query = query.eq("user_id", options.accountId);
 
     if (!options?.includeArchived) {
       query = query.eq("is_archived", false);

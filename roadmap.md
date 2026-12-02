@@ -17,3 +17,5 @@
 - [x] Slow hero rotation, add manual playback controls, and verify desktop/mobile interactions.
 - [x] Make hero transitions exclusively user-controlled and add matching operating design views; verify desktop and mobile.
 - [x] Add subtle offering-tab motion: sliding tab indicator, staggered panel cascade, stage-by-stage diagram entry.
+- [x] Diagnose signed-in loading delays, reduce repeated account reads, and verify populated workspace pages.
+- [ ] Confirm consistently fast workspace navigation after intermittent Lovable Cloud connection timeouts recover (blocked by backend availability).

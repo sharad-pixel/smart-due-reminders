@@ -99,7 +99,8 @@ export function useSubscription(): SubscriptionState {
       setCanUpgrade(isOwner);
 
       // Demo account bypass: unlimited invoices, active subscription, no trial expiry.
-      const { data: { user: authUser } } = await supabase.auth.getUser();
+      const { data: { session } } = await supabase.auth.getSession();
+      const authUser = session?.user;
       if ((authUser?.email || '').toLowerCase() === 'demo@recouply.ai') {
         setPlan('enterprise');
         setSubscriptionStatus('active');
@@ -117,7 +118,6 @@ export function useSubscription(): SubscriptionState {
 
       // Guard: only call the edge function when we actually have a session.
       // Otherwise the function returns 401 "User not authenticated" (e.g. right after sign-out).
-      const { data: { session } } = await supabase.auth.getSession();
       const [fallbackOwnerProfile, syncedSubscriptionResponse] = await Promise.all([
         getFallbackOwnerProfile(isOwner, accountId),
         session?.access_token

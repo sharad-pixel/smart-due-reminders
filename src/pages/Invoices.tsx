@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { getInvoiceStatusColor as getStatusColor } from "@/lib/invoiceStatuses";
 import { usePageTitle } from "@/hooks/usePageTitle";
+import { useAccountId } from "@/hooks/useAccountId";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchAllInvoicesPaginated } from "@/lib/supabase/invoices";
@@ -81,6 +82,7 @@ const Invoices = () => {
   const agingFromUrl = searchParams.get('aging');
   
   const queryClient = useQueryClient();
+  const { accountId, userId } = useAccountId();
 
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>(() => {
@@ -99,11 +101,13 @@ const Invoices = () => {
   const includeClosed = !!searchTerm.trim() || statusFilter === "all" || !ACTIVE_STATUSES_SET.has(statusFilter);
 
   const { data: queryData, isLoading: loading } = useQuery({
-    queryKey: ["invoices-page-data", includeClosed],
+    queryKey: ["invoices-page-data", userId, accountId, includeClosed],
+    enabled: Boolean(userId && accountId),
     queryFn: async () => {
+      if (!accountId) throw new Error("No effective account available");
       const [allInvoices, debtorsList] = await Promise.all([
-        fetchAllInvoicesPaginated({ includeClosed }),
-        fetchDebtorsList(),
+        fetchAllInvoicesPaginated({ includeClosed, accountId }),
+        fetchDebtorsList(accountId),
       ]);
       return { invoices: allInvoices as any as Invoice[], debtors: debtorsList };
     },

@@ -8,11 +8,13 @@ export interface DebtorListItem {
 /**
  * Fetch all debtors as a compact list (id + company_name).
  */
-export async function fetchDebtorsList(): Promise<DebtorListItem[]> {
-  const { data, error } = await supabase
+export async function fetchDebtorsList(accountId?: string): Promise<DebtorListItem[]> {
+  let query = supabase
     .from("debtors")
     .select("id, company_name")
     .order("company_name");
+  if (accountId) query = query.eq("user_id", accountId);
+  const { data, error } = await query;
 
   if (error) throw error;
   return data ?? [];

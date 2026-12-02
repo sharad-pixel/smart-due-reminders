@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect, useRef, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { validateImpersonation } from "@/lib/supportImpersonation";
 import { invokeFunction } from "@/lib/supportImpersonation";
@@ -37,9 +37,7 @@ interface EffectiveAccountInfo {
   ownerEmailFooter: string | null;
 }
 
-export const useEffectiveAccount = () => {
-  const queryClient = useQueryClient();
-  const [accountInfo, setAccountInfo] = useState<EffectiveAccountInfo>({
+const EMPTY_ACCOUNT: EffectiveAccountInfo = {
     effectiveAccountId: null,
     isTeamMember: false,
     ownerName: null,
@@ -68,19 +66,39 @@ export const useEffectiveAccount = () => {
     ownerReplyToEmail: null,
     ownerEmailSignature: null,
     ownerEmailFooter: null,
-  });
+  };
+
+const EffectiveAccountContext = createContext<EffectiveAccountInfo | null>(null);
+
+export function EffectiveAccountProvider({ children }: { children: ReactNode }) {
+  const accountInfo = useEffectiveAccountState();
+  return <EffectiveAccountContext.Provider value={accountInfo}>{children}</EffectiveAccountContext.Provider>;
+}
+
+export const useEffectiveAccount = () => {
+  const account = useContext(EffectiveAccountContext);
+  if (!account) throw new Error("useEffectiveAccount requires EffectiveAccountProvider");
+  return account;
+};
+
+const useEffectiveAccountState = () => {
+  const queryClient = useQueryClient();
+  const [accountInfo, setAccountInfo] = useState<EffectiveAccountInfo>(EMPTY_ACCOUNT);
+  const generation = useRef(0);
 
   useEffect(() => {
     let mounted = true;
 
     const fetchEffectiveAccount = async () => {
+      const requestGeneration = ++generation.current;
+      const isCurrent = () => mounted && requestGeneration === generation.current;
       try {
         const { data: { session } } = await supabase.auth.getSession();
         const user = session?.user ?? null;
 
         if (!user) {
-          if (mounted) {
-            setAccountInfo(prev => ({ ...prev, loading: false }));
+          if (isCurrent()) {
+            setAccountInfo({ ...EMPTY_ACCOUNT, loading: false });
           }
           return;
         }
@@ -95,7 +113,7 @@ export const useEffectiveAccount = () => {
 
         if (effectiveError) {
           console.error("Error getting effective account:", effectiveError);
-          if (mounted) {
+          if (isCurrent()) {
             setAccountInfo(prev => ({
               ...prev,
               effectiveAccountId: user.id,
@@ -148,7 +166,7 @@ export const useEffectiveAccount = () => {
           const resolvedPlanType = syncedSubscription?.plan_type || ownerProfile?.plan_type || null;
           const resolvedSubscriptionStatus = syncedSubscription?.subscription_status || ownerProfile?.subscription_status || null;
 
-          if (mounted) {
+          if (isCurrent()) {
             setAccountInfo({
               effectiveAccountId,
               isTeamMember: true,
@@ -190,7 +208,7 @@ export const useEffectiveAccount = () => {
           const resolvedPlanType = syncedSubscription?.plan_type || null;
           const resolvedSubscriptionStatus = syncedSubscription?.subscription_status || null;
 
-          if (mounted) {
+          if (isCurrent()) {
             setAccountInfo(prev => ({
               ...prev,
               effectiveAccountId,
@@ -213,7 +231,7 @@ export const useEffectiveAccount = () => {
         }
       } catch (error) {
         console.error("Error in useEffectiveAccount:", error);
-        if (mounted) {
+        if (isCurrent()) {
           setAccountInfo(prev => ({ ...prev, loading: false }));
         }
       }
