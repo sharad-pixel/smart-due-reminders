@@ -10,3 +10,5 @@
 - [x] Redesign marketing chrome & pages (fix nav collision, cookie/chat overlap, Home hero, ThreeWays, O2C, Resources contrast, Pricing, Solutions, About).
 - [x] Polish authenticated app pages (Dashboard, Inbound AI, Tasks, Invoices, Debtors, Sidebar/Layout, MaintenanceGuard).
 - [x] Verify backend flows, run unit tests, and visually inspect desktop + mobile marketing and signed-in app pages via Playwright.
+- [x] Add explicitly confirmed Stripe/customer email linking, including existing same-email duplicates.
+- [x] Reduce repeated alert loads and account-wide invoice payloads; verify signed-in page performance.

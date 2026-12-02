@@ -11,6 +11,8 @@ import { DemoWorkspaceProvider } from "./contexts/DemoWorkspaceContext";
 import { MaintenanceGuard } from "./components/layout/MaintenanceGuard";
 import { SessionSecurityProvider } from "./components/security/SessionSecurityProvider";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { NotificationsProvider } from "./hooks/useNotifications";
+import { UserAlertsProvider } from "./hooks/useUserAlerts";
 
 // Handle chunk load errors (stale deployments) by reloading
 const handleChunkError = () => {
@@ -241,6 +243,8 @@ const App = () => (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <AccessProvider>
+          <NotificationsProvider>
+          <UserAlertsProvider>
           <DemoProvider>
           <DemoWorkspaceProvider>
           <SessionSecurityProvider>
@@ -485,6 +489,8 @@ const App = () => (
           </SessionSecurityProvider>
           </DemoWorkspaceProvider>
           </DemoProvider>
+          </UserAlertsProvider>
+          </NotificationsProvider>
         </AccessProvider>
       </BrowserRouter>
     </QueryClientProvider>

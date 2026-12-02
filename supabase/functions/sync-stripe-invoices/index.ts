@@ -406,14 +406,19 @@ Deno.serve(async (req) => {
     if (customerIds.size > 0) {
       const { data: debtorRows } = await supabaseClient
         .from('debtors')
-        .select('id, external_customer_id, reference_id')
+        .select('id, stripe_customer_id, external_customer_id, reference_id')
         .eq('user_id', effectiveAccountId)
+        .or('is_archived.is.null,is_archived.eq.false')
         .or(
-          `external_customer_id.in.(${Array.from(customerIds).join(',')}),reference_id.in.(${allReferenceIds.map(r => `"${r}"`).join(',')})`
+          `stripe_customer_id.in.(${Array.from(customerIds).join(',')}),external_customer_id.in.(${Array.from(customerIds).join(',')}),reference_id.in.(${allReferenceIds.map(r => `"${r}"`).join(',')})`
         );
       for (const d of debtorRows || []) {
         if (d.external_customer_id) debtorByCustomerId.set(d.external_customer_id, d.id);
         if (d.reference_id) debtorByReferenceId.set(d.reference_id, d.id);
+      }
+      // Explicit user-approved links take precedence over legacy imported identifiers.
+      for (const d of debtorRows || []) {
+        if (d.stripe_customer_id) debtorByCustomerId.set(d.stripe_customer_id, d.id);
       }
       logStep("Bulk debtor lookup complete", { found: debtorRows?.length || 0 });
     }
@@ -888,10 +893,6 @@ Deno.serve(async (req) => {
               }
               invoiceRecordId = existingRow.id;
               isNewInvoice = false;
-            } else {
-              errors.push(`Failed to create invoice ${stripeInvoice.id}: ${insertError.message}`);
-              return;
-            }
             } else {
               errors.push(`Failed to create invoice ${stripeInvoice.id}: ${insertError.message}`);
               return;

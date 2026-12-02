@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, createContext, useContext, type ReactNode } from 'react';
+import { useAccess } from '@/contexts/AccessContext';
 import { supabase } from '@/integrations/supabase/client';
 import {
   fetchNotifications as fetchNotificationsService,
@@ -13,7 +14,9 @@ import {
 export type { UserNotification };
 export { createMentionNotification };
 
-export const useNotifications = () => {
+const useNotificationsState = () => {
+  const { user } = useAccess();
+  const userId = user?.id;
   const [notifications, setNotifications] = useState<UserNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
@@ -21,10 +24,8 @@ export const useNotifications = () => {
 
   const fetchNotifications = useCallback(async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const data = await fetchNotificationsService(user.id);
+      if (!userId) { setNotifications([]); setUnreadCount(0); return; }
+      const data = await fetchNotificationsService(userId);
       setNotifications(data);
       setUnreadCount(data.filter(n => !n.is_read).length);
     } catch (error) {
@@ -32,7 +33,7 @@ export const useNotifications = () => {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [userId]);
 
   const markAsRead = async (notificationId: string) => {
     try {
@@ -90,8 +91,7 @@ export const useNotifications = () => {
     let mounted = true;
 
     const setupSubscription = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user || !mounted) return;
+      if (!userId || !mounted) return;
 
       const channel = supabase
         .channel('user_notifications_changes')
@@ -101,13 +101,13 @@ export const useNotifications = () => {
             event: 'INSERT',
             schema: 'public',
             table: 'user_notifications',
-            filter: `user_id=eq.${user.id}`
+            filter: `user_id=eq.${userId}`
           },
           (payload) => {
             if (!mounted) return;
             const newNotification = payload.new as UserNotification;
-            setNotifications(prev => [newNotification, ...prev]);
-            setUnreadCount(prev => prev + 1);
+            setNotifications(prev => [newNotification, ...prev.filter(n => n.id !== newNotification.id)].slice(0, 50));
+            if (!newNotification.is_read) setUnreadCount(prev => prev + 1);
           }
         )
         .on(
@@ -116,7 +116,7 @@ export const useNotifications = () => {
             event: 'UPDATE',
             schema: 'public',
             table: 'user_notifications',
-            filter: `user_id=eq.${user.id}`
+            filter: `user_id=eq.${userId}`
           },
           () => {
             if (mounted) fetchNotifications();
@@ -128,7 +128,7 @@ export const useNotifications = () => {
             event: 'DELETE',
             schema: 'public',
             table: 'user_notifications',
-            filter: `user_id=eq.${user.id}`
+            filter: `user_id=eq.${userId}`
           },
           () => {
             if (mounted) fetchNotifications();
@@ -161,3 +161,16 @@ export const useNotifications = () => {
     refetch: fetchNotifications
   };
 };
+
+const NotificationsContext = createContext<ReturnType<typeof useNotificationsState> | null>(null);
+
+export function NotificationsProvider({ children }: { children: ReactNode }) {
+  const state = useNotificationsState();
+  return <NotificationsContext.Provider value={state}>{children}</NotificationsContext.Provider>;
+}
+
+export function useNotifications() {
+  const state = useContext(NotificationsContext);
+  if (!state) throw new Error('useNotifications requires NotificationsProvider');
+  return state;
+}

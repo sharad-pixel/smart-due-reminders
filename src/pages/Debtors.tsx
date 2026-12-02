@@ -1,4 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAccountId } from "@/hooks/useAccountId";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { supabase } from "@/integrations/supabase/client";
 import Layout from "@/components/layout/Layout";
@@ -90,6 +92,8 @@ const Debtors = () => {
   const navigate = useNavigate();
   const onboardingStatus = useOnboardingStatus();
   const { data: accountsAvgDPD } = useAccountsAvgDPD();
+  const { accountId, userId, isLoading: accountLoading } = useAccountId();
+  const queryClient = useQueryClient();
   const { connected: stripeConnected } = useStripeConnected();
   const [debtors, setDebtors] = useState<Debtor[]>([]);
   const [filteredDebtors, setFilteredDebtors] = useState<Debtor[]>([]);
@@ -130,18 +134,34 @@ const Debtors = () => {
   });
 
   useEffect(() => {
-    fetchDebtors();
-  }, []);
+    if (!accountLoading) void fetchDebtors(false);
+  }, [accountLoading, accountId, userId]);
+
+  useEffect(() => {
+    const cMap: Record<string, Set<string>> = {};
+    const currencies = new Set<string>();
+    for (const account of accountsAvgDPD || []) {
+      cMap[account.debtor_id] = new Set(account.currencies);
+      account.currencies.forEach(currency => currencies.add(currency));
+    }
+    setDebtorCurrencyMap(cMap);
+    setAvailableCurrencies(Array.from(currencies).sort());
+  }, [JSON.stringify(accountsAvgDPD)]);
 
   useEffect(() => {
     filterDebtors();
     setCurrentPage(1); // Reset to first page when filters change
-  }, [debtors, searchTerm, typeFilter, outreachFilter, balanceFilter, currencyFilter, archivedFilter]);
+  }, [debtors, searchTerm, typeFilter, outreachFilter, balanceFilter, currencyFilter, archivedFilter, debtorCurrencyMap]);
 
-  const fetchDebtors = async () => {
+  const fetchDebtors = async (force = true) => {
     try {
-      const [debtorRes, currencyRes] = await Promise.all([
-        supabase
+      if (!accountId || !userId) { setDebtors([]); return; }
+      const queryKey = ["accounts-list", userId, accountId];
+      if (force) await queryClient.invalidateQueries({ queryKey });
+      const data = await queryClient.fetchQuery({ queryKey, staleTime: 60_000, queryFn: async () => {
+        const rows: Debtor[] = [];
+        for (let offset = 0; ; offset += 500) {
+          const { data, error } = await supabase
           .from("debtors")
           .select(`
             id, reference_id, name, company_name, email, phone, type, stripe_customer_id,
@@ -149,38 +169,18 @@ const Debtors = () => {
             crm_account_id_external, open_invoices_count, max_days_past_due,
             payment_score, avg_days_to_pay, city, state,
             credit_limit, payment_terms_default, created_at,
-            account_outreach_enabled, outreach_frequency, is_archived,
-            debtor_contacts (id, name, title, email, phone, is_primary, outreach_enabled)
+            account_outreach_enabled, outreach_frequency, is_archived, email_status, last_bounce_reason
           `)
-          .order("created_at", { ascending: false }),
-        supabase
-          .from("invoices")
-          .select("debtor_id, currency")
-          .in("status", ["Open", "PartiallyPaid", "InPaymentPlan"])
-      ]);
-
-      if (debtorRes.error) throw debtorRes.error;
-      
-      // Build currency map per debtor
-      const cMap: Record<string, Set<string>> = {};
-      const allCurrencies = new Set<string>();
-      (currencyRes.data || []).forEach((inv: any) => {
-        if (inv.debtor_id) {
-          const curr = inv.currency || "USD";
-          if (!cMap[inv.debtor_id]) cMap[inv.debtor_id] = new Set();
-          cMap[inv.debtor_id].add(curr);
-          allCurrencies.add(curr);
+          .eq("user_id", accountId)
+          .order("created_at", { ascending: false }).order("id")
+          .range(offset, offset + 499);
+          if (error) throw error;
+          rows.push(...(data || []));
+          if (!data || data.length < 500) break;
         }
-      });
-      setDebtorCurrencyMap(cMap);
-      setAvailableCurrencies(Array.from(allCurrencies).sort());
-
-      const debtorsWithContacts = (debtorRes.data || []).map((d: any) => ({
-        ...d,
-        contacts: d.debtor_contacts || []
-      }));
-      
-      setDebtors(debtorsWithContacts);
+        return rows;
+      }});
+      setDebtors(data);
     } catch (_error: any) {
       toast.error("Failed to load accounts");
     } finally {
@@ -288,10 +288,24 @@ const Debtors = () => {
 
   // Pagination
   const totalPages = Math.ceil(sortedData.length / ROWS_PER_PAGE);
-  const paginatedData = sortedData.slice(
+  const pageDebtors = sortedData.slice(
     (currentPage - 1) * ROWS_PER_PAGE,
     currentPage * ROWS_PER_PAGE
   );
+  const visibleIds = pageDebtors.map(d => d.id);
+  const { data: visibleContacts } = useQuery({
+    queryKey: ["accounts-visible-contacts", userId, accountId, visibleIds],
+    enabled: Boolean(accountId && visibleIds.length),
+    queryFn: async () => {
+      const { data, error } = await supabase.from("debtor_contacts")
+        .select("id, debtor_id, name, title, email, phone, is_primary, outreach_enabled")
+        .in("debtor_id", visibleIds).order("is_primary", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+    staleTime: 60_000,
+  });
+  const paginatedData = useMemo(() => pageDebtors.map(d => ({ ...d, contacts: (visibleContacts || []).filter(c => c.debtor_id === d.id) })), [sortedData, currentPage, visibleContacts]);
 
 
   const addContact = () => {

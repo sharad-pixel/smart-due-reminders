@@ -36,6 +36,20 @@
       "when": 1796246777859,
       "tag": "0004_include_billing_period_in_public_invoice",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796247488935,
+      "tag": "0005_confirmed_stripe_email_connection",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796247647015,
+      "tag": "0006_compact_account_receivables_summary",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,9 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { validateImpersonation } from "@/lib/supportImpersonation";
+import { invokeFunction } from "@/lib/supportImpersonation";
+import { useQueryClient } from "@tanstack/react-query";
+import { sharedSubscriptionRequest } from "@/lib/sharedSubscriptionRequest";
 
 interface EffectiveAccountInfo {
   effectiveAccountId: string | null;
@@ -35,6 +38,7 @@ interface EffectiveAccountInfo {
 }
 
 export const useEffectiveAccount = () => {
+  const queryClient = useQueryClient();
   const [accountInfo, setAccountInfo] = useState<EffectiveAccountInfo>({
     effectiveAccountId: null,
     isTeamMember: false,
@@ -119,7 +123,7 @@ export const useEffectiveAccount = () => {
         let syncedSubscription: any = null;
         const { data: { session: activeSession } } = await supabase.auth.getSession();
         if (activeSession?.access_token) {
-          const { data } = await supabase.functions.invoke('sync-subscription');
+          const { data } = await sharedSubscriptionRequest(queryClient, user.id, effectiveAccountId || user.id, () => invokeFunction('sync-subscription'));
           syncedSubscription = data;
         }
 
@@ -217,8 +221,10 @@ export const useEffectiveAccount = () => {
 
     fetchEffectiveAccount();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(() => {
-      fetchEffectiveAccount();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
+        window.setTimeout(() => { void fetchEffectiveAccount(); }, 0);
+      }
     });
 
     const onImpersonationChange = () => fetchEffectiveAccount();
@@ -229,7 +235,7 @@ export const useEffectiveAccount = () => {
       subscription.unsubscribe();
       window.removeEventListener("support-impersonation-change", onImpersonationChange);
     };
-  }, []);
+  }, [queryClient]);
 
   return accountInfo;
 };

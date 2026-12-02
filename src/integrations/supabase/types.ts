@@ -12603,6 +12603,17 @@ export type Database = {
         Returns: Json
       }
       accessible_account_ids: { Args: { p_user_id: string }; Returns: string[] }
+      account_receivables_summary: {
+        Args: { p_account_id: string; p_today: string }
+        Returns: {
+          currencies: string[]
+          dated_invoice_count: number
+          debtor_id: string
+          max_dpd: number
+          overdue_count: number
+          total_dpd: number
+        }[]
+      }
       calculate_aging_bucket: {
         Args: { due_date: string; payment_date?: string }
         Returns: string
@@ -12724,6 +12735,17 @@ export type Database = {
       clm_submit_version_for_review: {
         Args: { p_version_id: string }
         Returns: undefined
+      }
+      confirm_stripe_email_connection: {
+        Args: {
+          p_account_id: string
+          p_actor_id: string
+          p_confirmed: boolean
+          p_debtor_id: string
+          p_stripe_customer_id: string
+          p_stripe_email: string
+        }
+        Returns: Json
       }
       consume_asc606_credits: {
         Args: {

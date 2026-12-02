@@ -4,12 +4,20 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { resolveStripeContext } from "../_shared/stripeAuth.ts";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { z } from "npm:zod@3";
+import { emailsMatch, validateEmailConnection } from "../_shared/customerEmailMatch.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
+const BodySchema = z.object({
+  action: z.enum(["search", "link", "connect_email", "create", "unlink"]).default("search"),
+  debtor_id: z.string().uuid(),
+  query: z.string().max(255).optional(),
+  stripe_customer_id: z.string().regex(/^cus_[A-Za-z0-9]+$/).optional(),
+  confirmed: z.boolean().optional(),
+  email: z.string().max(255).nullable().optional(),
+  name: z.string().max(255).optional(),
+  force_create: z.boolean().optional(),
+});
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -22,15 +30,16 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { supa, accountId, stripeKey } = await resolveStripeContext(
+    const { supa, user, accountId, stripeKey } = await resolveStripeContext(
       req.headers.get("Authorization"),
     );
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
 
-    const body = await req.json().catch(() => ({}));
-    const action: string = body.action || "search";
-    const debtorId: string | undefined = body.debtor_id;
-    if (!debtorId) return json({ error: "debtor_id is required" }, 400);
+    const parsed = BodySchema.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) return json({ error: "Invalid customer connection request", details: parsed.error.flatten().fieldErrors }, 400);
+    const body = parsed.data;
+    const action = body.action;
+    const debtorId = body.debtor_id;
 
     // Load debtor scoped to effective account
     const { data: debtor, error: debtorErr } = await supa
@@ -60,12 +69,12 @@ serve(async (req) => {
 
       // Email exact
       if (query.includes("@")) {
-        const byEmail = await stripe.customers.list({ email: query, limit: 10 });
+        const byEmail = await stripe.customers.list({ email: query.toLowerCase(), limit: 15 });
         candidates.push(...byEmail.data);
       }
 
       // Fuzzy search by name/email substring
-      try {
+      if (!candidates.length || !query.includes("@")) try {
         const esc = query.replace(/'/g, "\\'");
         const search = await stripe.customers.search({
           query: `name~'${esc}' OR email~'${esc}'`,
@@ -84,9 +93,10 @@ serve(async (req) => {
       if (ids.length) {
         const { data: taken } = await supa
           .from("debtors")
-          .select("id, name, company_name, stripe_customer_id")
+          .select("id, name, company_name, email, stripe_customer_id")
           .eq("user_id", accountId)
           .in("stripe_customer_id", ids);
+        if (taken === null) throw new Error("Unable to check existing customer connections");
         (taken || []).forEach((d: any) => {
           if (d.id !== debtor.id) takenMap.set(d.stripe_customer_id, d.company_name || d.name || d.id);
         });
@@ -100,13 +110,34 @@ serve(async (req) => {
           name: c.name,
           created: c.created,
           taken_by: takenMap.get(c.id) || null,
+          email_match: emailsMatch(debtor.email, c.email),
         })),
       });
     }
 
+    // Matching is read-only until the user confirms the specific customer.
+    if (action === "connect_email") {
+      if (!body.stripe_customer_id) return json({ error: "Stripe customer required" }, 400);
+      if (body.confirmed !== true) return json({ error: "Confirm that both records belong to the same customer" }, 400);
+      const customer = await stripe.customers.retrieve(body.stripe_customer_id);
+      if (customer.deleted) return json({ error: "Customer not found in Stripe" }, 404);
+      const validation = validateEmailConnection(body.confirmed, debtor.email, customer.email);
+      if (validation) return json({ error: validation }, 400);
+      const { data, error } = await supa.rpc("confirm_stripe_email_connection", {
+        p_actor_id: user.id,
+        p_account_id: accountId,
+        p_debtor_id: debtor.id,
+        p_stripe_customer_id: customer.id,
+        p_stripe_email: customer.email,
+        p_confirmed: body.confirmed,
+      });
+      if (error) return json({ error: error.message }, error.code === "42501" ? 403 : 409);
+      return json(data);
+    }
+
     // ---------- LINK existing ----------
     if (action === "link") {
-      const customerId: string = body.stripe_customer_id;
+      const customerId = body.stripe_customer_id;
       if (!customerId) return json({ error: "stripe_customer_id required" }, 400);
 
       // Verify it exists in Stripe
@@ -199,6 +230,6 @@ serve(async (req) => {
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.error("[link-debtor-to-stripe]", msg);
-    return json({ error: msg }, 500);
+    return json({ error: msg }, /authorization|authenticated/i.test(msg) ? 401 : 500);
   }
 });

@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useAccountId } from "@/hooks/useAccountId";
 
 export interface AccountAvgDPD {
   debtor_id: string;
   avg_dpd: number | null;
   open_invoices_count: number;
   max_dpd: number;
+  currencies: string[];
 }
 
 export interface OrgAvgDPD {
@@ -18,65 +20,38 @@ export interface OrgAvgDPD {
  * Calculate Average Days Past Due for all accounts
  * Formula: For each account, average the DPD of all open invoices past their due date
  */
-export const useAccountsAvgDPD = () => {
+function useReceivablesSummary() {
+  const { accountId, userId } = useAccountId();
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   return useQuery({
-    queryKey: ["accounts-avg-dpd"],
+    queryKey: ["receivables-summary", userId, accountId, today],
+    enabled: Boolean(userId && accountId),
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      // Get effective account ID for team member support
-      const { data: effectiveAccountId } = await supabase
-        .rpc('get_effective_account_id', { p_user_id: user.id });
-      
-      const accountId = effectiveAccountId || user.id;
-
-      // Fetch all open invoices with their due dates
-      const { data: invoices, error } = await supabase
-        .from("invoices")
-        .select("id, debtor_id, due_date, amount_outstanding, status")
-        .eq("user_id", accountId)
-        .in("status", ["Open", "PartiallyPaid", "InPaymentPlan"])
-        .not("due_date", "is", null);
-
-      if (error) throw error;
-
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-
-      // Group by debtor and calculate avg DPD
-      const debtorStats = new Map<string, { totalDpd: number; count: number; maxDpd: number }>();
-
-      (invoices || []).forEach((inv: any) => {
-        const dueDate = new Date(inv.due_date);
-        dueDate.setHours(0, 0, 0, 0);
-        
-        // Calculate days past due (only count if past due)
-        const diffTime = today.getTime() - dueDate.getTime();
-        const dpd = Math.max(0, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
-
-        const current = debtorStats.get(inv.debtor_id) || { totalDpd: 0, count: 0, maxDpd: 0 };
-        current.totalDpd += dpd;
-        current.count += 1;
-        current.maxDpd = Math.max(current.maxDpd, dpd);
-        debtorStats.set(inv.debtor_id, current);
-      });
-
-      // Convert to array with calculated averages
-      const result: AccountAvgDPD[] = [];
-      debtorStats.forEach((stats, debtorId) => {
-        result.push({
-          debtor_id: debtorId,
-          avg_dpd: stats.count > 0 ? Math.round(stats.totalDpd / stats.count) : null,
-          open_invoices_count: stats.count,
-          max_dpd: stats.maxDpd,
-        });
-      });
-
-      return result;
+      if (!accountId) throw new Error("Not authenticated");
+      const rows: Array<{ debtor_id: string; total_dpd: number; dated_invoice_count: number; overdue_count: number; max_dpd: number; currencies: string[] }> = [];
+      for (let offset = 0; ; offset += 500) {
+        const { data, error } = await supabase.rpc("account_receivables_summary", { p_account_id: accountId, p_today: today })
+          .order("debtor_id").range(offset, offset + 499);
+        if (error) throw error;
+        rows.push(...(data || []));
+        if (!data || data.length < 500) break;
+      }
+      return rows;
     },
     staleTime: 60000, // 1 minute
   });
+}
+
+export const useAccountsAvgDPD = () => {
+  const query = useReceivablesSummary();
+  return { ...query, data: query.data?.map(row => ({
+    debtor_id: row.debtor_id,
+    avg_dpd: row.dated_invoice_count > 0 ? Math.round(row.total_dpd / row.dated_invoice_count) : null,
+    open_invoices_count: row.dated_invoice_count,
+    max_dpd: row.max_dpd,
+    currencies: row.currencies,
+  })) };
 };
 
 /**
@@ -84,59 +59,14 @@ export const useAccountsAvgDPD = () => {
  * This is the average DPD across all open invoices in the org
  */
 export const useOrgAvgDPD = () => {
-  return useQuery({
-    queryKey: ["org-avg-dpd"],
-    queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      // Get effective account ID for team member support
-      const { data: effectiveAccountId } = await supabase
-        .rpc('get_effective_account_id', { p_user_id: user.id });
-      
-      const accountId = effectiveAccountId || user.id;
-
-      // Fetch all open invoices with their due dates
-      const { data: invoices, error } = await supabase
-        .from("invoices")
-        .select("id, debtor_id, due_date, amount_outstanding, status")
-        .eq("user_id", accountId)
-        .in("status", ["Open", "PartiallyPaid", "InPaymentPlan"])
-        .not("due_date", "is", null);
-
-      if (error) throw error;
-
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-
-      let totalDpd = 0;
-      let overdueCount = 0;
-      const accountsWithOverdue = new Set<string>();
-
-      (invoices || []).forEach((inv: any) => {
-        const dueDate = new Date(inv.due_date);
-        dueDate.setHours(0, 0, 0, 0);
-        
-        const diffTime = today.getTime() - dueDate.getTime();
-        const dpd = Math.max(0, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
-        
-        totalDpd += dpd;
-        if (dpd > 0) {
-          overdueCount++;
-          accountsWithOverdue.add(inv.debtor_id);
-        }
-      });
-
-      const invoiceCount = invoices?.length || 0;
-
-      return {
-        avg_dpd: invoiceCount > 0 ? Math.round(totalDpd / invoiceCount) : null,
-        total_open_invoices: invoiceCount,
-        accounts_with_overdue: accountsWithOverdue.size,
-      } as OrgAvgDPD;
-    },
-    staleTime: 60000, // 1 minute
-  });
+  const query = useReceivablesSummary();
+  const totalDpd = query.data?.reduce((sum, row) => sum + Number(row.total_dpd), 0) || 0;
+  const invoiceCount = query.data?.reduce((sum, row) => sum + Number(row.dated_invoice_count), 0) || 0;
+  return { ...query, data: query.data ? {
+    avg_dpd: invoiceCount > 0 ? Math.round(totalDpd / invoiceCount) : null,
+    total_open_invoices: invoiceCount,
+    accounts_with_overdue: query.data.filter(row => row.overdue_count > 0).length,
+  } as OrgAvgDPD : undefined };
 };
 
 /**

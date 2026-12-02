@@ -3,6 +3,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAccountId } from '@/hooks/useAccountId';
 import { invokeFunction } from '@/lib/supportImpersonation';
 import { type PlanType, PLAN_CONFIGS, TRIAL_CONFIG } from '@/lib/subscriptionConfig';
+import { useQueryClient } from '@tanstack/react-query';
+import { sharedSubscriptionRequest } from '@/lib/sharedSubscriptionRequest';
 
 interface SubscriptionState {
   plan: PlanType;
@@ -36,6 +38,7 @@ const FREE_MAX_AGENTS = 6;
  * - Trial auto-converts to Starter unless cancelled
  */
 export function useSubscription(): SubscriptionState {
+  const queryClient = useQueryClient();
   const [isLoading, setIsLoading] = useState(true);
   const [plan, setPlan] = useState<PlanType>('free');
   const [subscriptionStatus, setSubscriptionStatus] = useState<string>('inactive');
@@ -118,7 +121,7 @@ export function useSubscription(): SubscriptionState {
       const [fallbackOwnerProfile, syncedSubscriptionResponse] = await Promise.all([
         getFallbackOwnerProfile(isOwner, accountId),
         session?.access_token
-          ? invokeFunction('sync-subscription')
+          ? sharedSubscriptionRequest(queryClient, userId, accountId, () => invokeFunction('sync-subscription'))
           : Promise.resolve({ data: null, error: null } as { data: any; error: any }),
       ]);
 
@@ -150,7 +153,7 @@ export function useSubscription(): SubscriptionState {
     } finally {
       setIsLoading(false);
     }
-  }, [accountId, userId, isTeamMember, accountIdLoading, getFallbackOwnerProfile]);
+  }, [accountId, userId, isTeamMember, accountIdLoading, getFallbackOwnerProfile, queryClient]);
 
   const applySubscriptionData = (profile: any) => {
     const planType = (profile.plan_type as PlanType) || 'free';
@@ -203,8 +206,11 @@ export function useSubscription(): SubscriptionState {
 
     fetchSubscription();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(() => {
-      fetchSubscription();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT' || event === 'SIGNED_IN' || event === 'USER_UPDATED') {
+        // Never await auth-dependent calls inside the auth client's lock.
+        window.setTimeout(() => { void fetchSubscription(); }, 0);
+      }
     });
 
     return () => {
@@ -241,6 +247,9 @@ export function useSubscription(): SubscriptionState {
     canUpgrade,
     trialInvoiceLimit,
     canAccessFeature,
-    refresh: fetchSubscription,
+    refresh: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['subscription-sync', userId, accountId] });
+      await fetchSubscription();
+    },
   };
 }

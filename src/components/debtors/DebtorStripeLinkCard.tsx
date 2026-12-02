@@ -10,10 +10,12 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { Loader2, Link2, Link2Off, Search, Plus, ExternalLink } from "lucide-react";
 import { useStripeConnected } from "@/hooks/useStripeConnected";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface Props {
   debtorId: string;
@@ -28,6 +30,7 @@ interface Candidate {
   email: string | null;
   name: string | null;
   taken_by: string | null;
+  email_match: boolean;
 }
 
 export function DebtorStripeLinkCard({
@@ -44,6 +47,8 @@ export function DebtorStripeLinkCard({
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(null);
+  const [validated, setValidated] = useState(false);
 
   if (stripeLoading) return null;
   if (!connected) return null;
@@ -71,11 +76,14 @@ export function DebtorStripeLinkCard({
   };
 
   const linkExisting = async (id: string) => {
+    if (!validated || selectedCandidate?.id !== id) return;
     setBusyId(id);
     try {
-      await invoke({ action: "link", stripe_customer_id: id });
-      toast.success("Linked to Stripe customer");
+      const data = await invoke({ action: selectedCandidate.email_match ? "connect_email" : "link", stripe_customer_id: id, confirmed: true });
+      toast.success(data.merged ? "Customer accounts connected and duplicate consolidated" : "Linked to Stripe customer");
       setOpen(false);
+      setSelectedCandidate(null);
+      setValidated(false);
       onChanged?.();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Link failed");
@@ -94,14 +102,9 @@ export function DebtorStripeLinkCard({
         force_create: force,
       });
       if (data?.duplicate && !force) {
-        const proceed = window.confirm(
-          `A Stripe customer already exists with this email (${data.candidate.email}). Link that customer instead? Click Cancel to create a duplicate anyway.`,
-        );
-        if (proceed) {
-          await linkExisting(data.candidate.id);
-        } else {
-          await createNew(true);
-        }
+        setCandidates([{ ...data.candidate, taken_by: null, email_match: true }]);
+        setSelectedCandidate({ ...data.candidate, taken_by: null, email_match: true });
+        setValidated(false);
         return;
       }
       toast.success("Stripe customer created and linked");
@@ -165,7 +168,7 @@ export function DebtorStripeLinkCard({
               <p className="text-sm text-muted-foreground">
                 Link this account to a Stripe customer to sync invoices and prevent duplicates.
               </p>
-              <Button size="sm" onClick={() => setOpen(true)}>
+              <Button size="sm" onClick={() => { setOpen(true); void runSearch(); }}>
                 <Link2 className="h-4 w-4 mr-1" /> Link Stripe
               </Button>
             </div>
@@ -173,10 +176,11 @@ export function DebtorStripeLinkCard({
         </CardContent>
       </Card>
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={(value) => { setOpen(value); setSelectedCandidate(null); setValidated(false); }}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Link to Stripe Customer</DialogTitle>
+            <DialogDescription>Review the customer details before confirming a connection.</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4">
@@ -187,7 +191,7 @@ export function DebtorStripeLinkCard({
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && runSearch()}
               />
-              <Button onClick={runSearch} disabled={searching}>
+              <Button onClick={() => { setSelectedCandidate(null); setValidated(false); void runSearch(); }} disabled={searching} aria-label="Search Stripe customers">
                 {searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
               </Button>
             </div>
@@ -202,11 +206,12 @@ export function DebtorStripeLinkCard({
                   <div key={c.id} className="p-3 flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <div className="font-medium truncate">{c.name || "(no name)"}</div>
+                      {c.email_match && <Badge variant="secondary" className="mt-1">Email matches</Badge>}
                       <div className="text-xs text-muted-foreground truncate">
                         {c.email || "no email"} · {c.id}
                       </div>
                       {c.taken_by && (
-                        <div className="text-xs text-amber-600 mt-1">
+                        <div className="text-xs text-muted-foreground mt-1">
                           Already linked to “{c.taken_by}”
                         </div>
                       )}
@@ -214,24 +219,42 @@ export function DebtorStripeLinkCard({
                     <Button
                       size="sm"
                       variant={c.taken_by ? "outline" : "default"}
-                      disabled={!!c.taken_by || busyId === c.id}
-                      onClick={() => linkExisting(c.id)}
+                      disabled={(!!c.taken_by && (!c.email_match || !!stripeCustomerId)) || busyId !== null}
+                      onClick={() => { setSelectedCandidate(c); setValidated(false); }}
                     >
                       {busyId === c.id ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
                       ) : (
-                        "Link"
+                        "Review"
                       )}
                     </Button>
                   </div>
                 ))
               )}
             </div>
+            {selectedCandidate && (
+              <div className="border rounded-md p-4 space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                  <div className="min-w-0"><p className="font-medium">Recouply customer</p><p className="break-words">{debtorName}</p><p className="text-muted-foreground break-all">{debtorEmail || "No email"}</p></div>
+                  <div className="min-w-0"><p className="font-medium">Stripe customer</p><p className="break-words">{selectedCandidate.name || "No name"}</p><p className="text-muted-foreground break-all">{selectedCandidate.email || "No email"}</p><code className="text-xs break-all">{selectedCandidate.id}</code></div>
+                </div>
+                {selectedCandidate.taken_by && <p className="text-sm text-muted-foreground">The imported account “{selectedCandidate.taken_by}” will be archived. Its invoices, payments, contacts, and activities will move to {debtorName}. This consolidation cannot be undone.</p>}
+                <p className="text-xs text-muted-foreground">Stripe invoices and payment statuses remain unchanged. Future syncs use this customer connection.</p>
+                <label className="flex items-start gap-2 text-sm">
+                  <Checkbox checked={validated} onCheckedChange={(value) => setValidated(value === true)} disabled={busyId !== null} />
+                  I have checked both records and confirm they belong to the same customer.
+                </label>
+                <Button disabled={!validated || busyId !== null} onClick={() => linkExisting(selectedCandidate.id)}>
+                  {busyId ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Link2 className="h-4 w-4 mr-2" />}
+                  Confirm connection
+                </Button>
+              </div>
+            )}
           </div>
 
           <DialogFooter className="sm:justify-between">
             <div className="text-xs text-muted-foreground">
-              Duplicates are prevented by email match and per-account uniqueness.
+              Matching emails never connect accounts automatically.
             </div>
             <Button variant="secondary" onClick={() => createNew(false)} disabled={creating}>
               {creating ? (

@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, createContext, useContext, type ReactNode } from 'react';
+import { useAccess } from '@/contexts/AccessContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
@@ -20,7 +21,9 @@ export interface UserAlert {
   created_at: string;
 }
 
-export function useUserAlerts() {
+function useUserAlertsState() {
+  const { user } = useAccess();
+  const userId = user?.id;
   const [alerts, setAlerts] = useState<UserAlert[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -28,8 +31,7 @@ export function useUserAlerts() {
 
   const fetchAlerts = useCallback(async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
+      if (!userId) {
         setAlerts([]);
         setUnreadCount(0);
         setLoading(false);
@@ -56,7 +58,7 @@ export function useUserAlerts() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [userId]);
 
   const markAsRead = useCallback(async (alertId: string) => {
     const { error } = await supabase
@@ -126,6 +128,7 @@ export function useUserAlerts() {
 
   // Real-time subscription
   useEffect(() => {
+    if (!userId) return;
     const channel = supabase
       .channel('user-alerts-realtime')
       .on(
@@ -137,8 +140,8 @@ export function useUserAlerts() {
         },
         (payload) => {
           const newAlert = payload.new as UserAlert;
-          setAlerts(prev => [newAlert, ...prev]);
-          setUnreadCount(prev => prev + 1);
+          setAlerts(prev => [newAlert, ...prev.filter(a => a.id !== newAlert.id)].slice(0, 50));
+          if (!newAlert.is_read && !newAlert.is_dismissed) setUnreadCount(prev => prev + 1);
           
           // Show toast for new alerts
           toast({
@@ -175,7 +178,7 @@ export function useUserAlerts() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [toast, fetchAlerts]);
+  }, [toast, fetchAlerts, userId]);
 
   return {
     alerts,
@@ -187,4 +190,17 @@ export function useUserAlerts() {
     dismissAllAlerts,
     refetch: fetchAlerts,
   };
+}
+
+const UserAlertsContext = createContext<ReturnType<typeof useUserAlertsState> | null>(null);
+
+export function UserAlertsProvider({ children }: { children: ReactNode }) {
+  const state = useUserAlertsState();
+  return <UserAlertsContext.Provider value={state}>{children}</UserAlertsContext.Provider>;
+}
+
+export function useUserAlerts() {
+  const state = useContext(UserAlertsContext);
+  if (!state) throw new Error('useUserAlerts requires UserAlertsProvider');
+  return state;
 }
