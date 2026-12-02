@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, LogIn, MessageSquare, Layers, Workflow, CheckCircle2, Sparkles, Boxes, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { ArrowRight, LogIn, MessageSquare, Layers, Workflow, CheckCircle2, Sparkles, Boxes, ChevronLeft, ChevronRight } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import StripeLogo from "@/components/brand/StripeLogo";
 import QuickBooksLogo from "@/components/brand/QuickBooksLogo";
 import { PlatformAudienceSelector } from "./PlatformAudienceSelector";
-import { PLATFORM_AUDIENCES, HERO_ROTATION_MS, nextOffering, type PlatformAudience } from "./platformAudience";
+import { OfferingDesignView } from "./OfferingDesignView";
+import { PLATFORM_AUDIENCES, HERO_NAVIGATION_MODE, nextOffering, type PlatformAudience } from "./platformAudience";
 
 export const O2C_DOMAINS = [
   "Quote-to-Cash", "Deal Desk", "Contracts", "Order Management", "Billing",
@@ -80,12 +81,6 @@ export function O2CHomeHero({ audience, onAudienceChange }: {
   onAudienceChange: (audience: PlatformAudience) => void;
 }) {
   const [activeOffering, setActiveOffering] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(true);
-  const [isHovered, setIsHovered] = useState(false);
-  const [isFocused, setIsFocused] = useState(false);
-  const [isVisible, setIsVisible] = useState(true);
-  const [isInView, setIsInView] = useState(true);
-  const sectionRef = useRef<HTMLElement>(null);
   const prefersReducedMotion = useReducedMotion();
   const profile = PLATFORM_AUDIENCES[audience];
   const baseOffering = HOME_OFFERINGS[activeOffering];
@@ -93,34 +88,8 @@ export function O2CHomeHero({ audience, onAudienceChange }: {
     ? { ...baseOffering, title: profile.title, highlight: profile.highlight, summary: profile.summary, chips: profile.features }
     : baseOffering;
 
-  useEffect(() => {
-    const updateVisibility = () => setIsVisible(!document.hidden);
-    updateVisibility();
-    document.addEventListener("visibilitychange", updateVisibility);
-    const observer = new IntersectionObserver(([entry]) => setIsInView(entry.isIntersecting), { threshold: 0.15 });
-    if (sectionRef.current) observer.observe(sectionRef.current);
-    return () => {
-      document.removeEventListener("visibilitychange", updateVisibility);
-      observer.disconnect();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!isPlaying || isHovered || isFocused || !isVisible || !isInView || prefersReducedMotion) return;
-    const timeout = window.setTimeout(() => {
-      setActiveOffering(current => nextOffering(current, 1, HOME_OFFERINGS.length));
-    }, HERO_ROTATION_MS);
-    return () => window.clearTimeout(timeout);
-  }, [activeOffering, audience, isPlaying, isHovered, isFocused, isVisible, isInView, prefersReducedMotion]);
-
-  const selectOffering = (index: number) => {
-    setIsPlaying(false);
-    setActiveOffering(index);
-  };
-  const selectAudience = (value: PlatformAudience) => {
-    setIsPlaying(false);
-    onAudienceChange(value);
-  };
+  const selectOffering = (index: number) => setActiveOffering(index);
+  const selectAudience = onAudienceChange;
 
   const highlightStart = offering.title.indexOf(offering.highlight);
   const titleStart = offering.title.slice(0, highlightStart);
@@ -128,21 +97,14 @@ export function O2CHomeHero({ audience, onAudienceChange }: {
 
   return (
     <section
-      ref={sectionRef}
       aria-label="Recouply.ai offerings"
+      data-navigation={HERO_NAVIGATION_MODE}
       className="relative overflow-hidden border-b border-border/80 bg-card"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      onFocusCapture={() => setIsFocused(true)}
-      onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setIsFocused(false);
-      }}
     >
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-48 left-1/2 h-[460px] w-[820px] -translate-x-1/2 rounded-full bg-primary/[0.07] blur-[120px]" />
         <div className="absolute inset-0 bg-grid-pattern opacity-[0.35] [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" />
       </div>
-      <div className="container relative mx-auto px-4 py-12 text-center sm:px-6 sm:py-16 lg:py-20">
+      <div className="container relative mx-auto px-4 py-8 text-center sm:px-6 sm:py-10 lg:py-12">
         <div className="mx-auto mb-6 inline-flex rounded-lg border border-border bg-muted/70 p-1" role="tablist" aria-label="Recouply offerings"
           onKeyDown={(event) => {
             if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
@@ -182,7 +144,7 @@ export function O2CHomeHero({ audience, onAudienceChange }: {
         </div>
 
         <div id="offering-panel" role="tabpanel" aria-labelledby={`offering-tab-${offering.id}`}
-          className="relative mx-auto min-h-[460px] max-w-4xl sm:min-h-[470px]" aria-live={isPlaying ? "off" : "polite"}>
+          className="relative mx-auto max-w-5xl" aria-live="polite">
           {offering.id === "platform" && (
             <div className="mb-5">
               <PlatformAudienceSelector value={audience} onChange={selectAudience} label="Platform business size" />
@@ -199,12 +161,12 @@ export function O2CHomeHero({ audience, onAudienceChange }: {
               <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
                 {offering.eyebrow}
               </div>
-              <h1 className="mx-auto mt-4 max-w-4xl font-display text-4xl font-bold tracking-tight leading-[1.06] text-foreground sm:text-6xl lg:text-[64px]">
+              <h1 className="mx-auto mt-4 max-w-4xl font-display text-4xl font-bold tracking-tight leading-[1.06] text-foreground sm:text-5xl lg:text-[56px]">
                 {titleStart}
                 <span className="text-primary">{offering.highlight}</span>
                 {titleEnd}
               </h1>
-              <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+              <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
                 {offering.summary}
               </p>
               {"showDirectIntegrations" in offering && offering.showDirectIntegrations && (
@@ -222,16 +184,7 @@ export function O2CHomeHero({ audience, onAudienceChange }: {
 
                 </div>
               )}
-              {"chips" in offering && (
-                <div className="mt-7 flex flex-wrap justify-center gap-2">
-                  {offering.chips.map((chip) => (
-                    <span key={chip} className="rounded-md border border-border/80 bg-background px-3 py-1 text-xs font-medium text-foreground/80">
-                      {chip}
-                    </span>
-                  ))}
-                </div>
-              )}
-              <div className="mt-9 flex flex-col flex-wrap justify-center gap-3 sm:flex-row">
+              <div className="mt-6 flex flex-col flex-wrap justify-center gap-3 sm:flex-row">
                 <Button asChild size="lg" className="px-7 text-sm font-semibold shadow-sm">
                   <Link to={offering.primaryHref}>{offering.primaryLabel} <ArrowRight className="ml-2 h-4 w-4" /></Link>
                 </Button>
@@ -247,6 +200,7 @@ export function O2CHomeHero({ audience, onAudienceChange }: {
                   </Link>
                 </Button>
               </div>
+              <OfferingDesignView offering={offering.id} audience={audience} />
             </motion.div>
           </AnimatePresence>
         </div>
@@ -260,11 +214,6 @@ export function O2CHomeHero({ audience, onAudienceChange }: {
           <Button type="button" variant="ghost" size="icon" aria-label="Next offering" title="Next offering"
             onClick={() => selectOffering(nextOffering(activeOffering, 1, HOME_OFFERINGS.length))}>
             <ChevronRight className="h-4 w-4" />
-          </Button>
-          <Button type="button" variant="outline" size="icon" aria-label={isPlaying && !prefersReducedMotion ? "Pause slideshow" : "Play slideshow"}
-            title={prefersReducedMotion ? "Automatic playback disabled by reduced motion preference" : isPlaying ? "Pause slideshow" : "Play slideshow"}
-            disabled={Boolean(prefersReducedMotion)} onClick={() => setIsPlaying(current => !current)}>
-            {isPlaying && !prefersReducedMotion ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
           </Button>
         </div>
       </div>
@@ -350,7 +299,7 @@ export function O2CFinalCTA() {
           Offer Credit Terms With Confidence.{" "}
           <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">Grow Your Business Faster.</span>
         </h2>
-        <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">Direct Stripe &amp; QuickBooks integration · AI Collections &amp; Risk Intelligence · Built for Small Business and Enterprise O2C.</p>
+        <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">Direct Stripe &amp; QuickBooks integration · AI Collections &amp; Risk Intelligence · Built for Small Business and Enterprise O2C.</p>
         <div className="mt-10 flex flex-wrap justify-center gap-3">
           <Button asChild size="lg"><Link to="/signup">Start Free <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
           <Button asChild size="lg" variant="outline"><Link to="/o2c-transformation#assessment">Discuss O2C Transformation</Link></Button>

@@ -15,3 +15,4 @@
 - [x] Fix only selected field-definition and document-read policies; verify authorized access and anonymous denial.
 - [x] Rename platform offering and synchronize Small Business / Mid-Size / Enterprise content.
 - [x] Slow hero rotation, add manual playback controls, and verify desktop/mobile interactions.
+- [x] Make hero transitions exclusively user-controlled and add matching operating design views; verify desktop and mobile.

@@ -1,6 +1,6 @@
 export type PlatformAudience = "small-business" | "mid-size" | "enterprise";
 
-export const HERO_ROTATION_MS = 12000;
+export const HERO_NAVIGATION_MODE = "manual" as const;
 export const nextOffering = (current: number, direction: number, count: number) =>
   (current + direction + count) % count;
 
