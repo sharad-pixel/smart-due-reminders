@@ -84,25 +84,26 @@ export default function O2CTransformation() {
       />
 
       {/* Hero */}
-      <section className="relative overflow-hidden border-b border-border/60">
-        <div className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-primary/15 blur-[140px]" />
+      <section className="relative overflow-hidden border-b border-border/80 bg-card">
+        <div className="pointer-events-none absolute -top-48 left-1/2 h-[440px] w-[800px] -translate-x-1/2 rounded-full bg-primary/[0.07] blur-[120px]" />
+        <div className="pointer-events-none absolute inset-0 bg-grid-pattern opacity-[0.3] [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" />
         <div className="container relative mx-auto px-4 sm:px-6 py-20 sm:py-24 text-center">
-          <div className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">O2C Transformation</div>
-          <h1 className="mx-auto mt-4 max-w-4xl text-4xl sm:text-6xl font-semibold tracking-tight leading-[1.05]">
+          <div className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">O2C Transformation</div>
+          <h1 className="mx-auto mt-4 max-w-4xl font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.06] text-foreground">
             Transform O2C Around the Way Your Business Actually Operates
           </h1>
-          <p className="mx-auto mt-6 max-w-3xl text-xl text-foreground/85">
+          <p className="mx-auto mt-5 max-w-3xl text-lg sm:text-xl text-foreground/85">
             Connect people, processes, systems, controls, data, and AI — and build the workflows or applications your teams actually need.
           </p>
-          <p className="mx-auto mt-4 max-w-2xl text-muted-foreground">
+          <p className="mx-auto mt-3.5 max-w-2xl text-sm sm:text-base leading-relaxed text-muted-foreground">
             Recouply.ai helps organizations identify O2C friction, redesign operating processes, implement governance, automate
             workflows, and build custom business applications around specific operational requirements — alongside your existing
             ERP, CRM, billing, and accounting systems.
           </p>
-          <div className="mx-auto mt-8 flex max-w-3xl flex-wrap justify-center gap-2">
-            {O2C_DOMAINS.map((d) => <span key={d} className="rounded-full border border-border bg-card px-3 py-1 text-sm">{d}</span>)}
+          <div className="mx-auto mt-7 flex max-w-3xl flex-wrap justify-center gap-2">
+            {O2C_DOMAINS.map((d) => <span key={d} className="rounded-md border border-border/80 bg-background px-3 py-1 text-xs font-medium text-foreground/80">{d}</span>)}
           </div>
-          <div className="mt-10 flex flex-wrap justify-center gap-3">
+          <div className="mt-9 flex flex-wrap justify-center gap-3">
             <Button asChild size="lg"><a href="#assessment">Request an O2C Assessment</a></Button>
             <Button asChild size="lg" variant="outline"><a href="#custom-applications">Discuss a Custom Application</a></Button>
             <Button asChild size="lg" variant="ghost"><Link to="/signup">Start Free on the Platform</Link></Button>

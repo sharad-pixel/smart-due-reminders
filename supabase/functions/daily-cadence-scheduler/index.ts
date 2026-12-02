@@ -1,6 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 
-import { isAuthorizedCronRequest, unauthorizedResponse } from '../_shared/cronAuth.ts';
+import { authenticateCronOrUser, unauthorizedResponse } from '../_shared/cronAuth.ts';
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -20,10 +20,6 @@ interface ProcessingResult {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
-  }
-
-  if (!(await isAuthorizedCronRequest(req))) {
-    return unauthorizedResponse(corsHeaders);
   }
 
   const result: ProcessingResult = {
@@ -51,6 +47,14 @@ Deno.serve(async (req) => {
       }
     );
 
+    const auth = await authenticateCronOrUser(req, supabaseAdmin);
+    if (!auth.authorized) {
+      return unauthorizedResponse(corsHeaders);
+    }
+    const scopedAccountIds = !auth.isCron
+      ? Array.from(new Set([auth.userId, auth.effectiveAccountId].filter(Boolean) as string[]))
+      : null;
+
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const todayStr = today.toISOString().split('T')[0];
@@ -64,7 +68,7 @@ Deno.serve(async (req) => {
     console.log('[CADENCE-SCHEDULER] Fetching all active workflows in batches...');
 
     while (hasMore) {
-      const { data: batch, error: batchError } = await supabaseAdmin
+      let batchQuery = supabaseAdmin
         .from('ai_workflows')
         .select(`
           id,
@@ -98,6 +102,12 @@ Deno.serve(async (req) => {
         .neq('invoices.aging_bucket', 'current')
         .eq('invoices.outreach_paused', false)
         .range(offset, offset + BATCH_SIZE - 1);
+
+      if (scopedAccountIds) {
+        batchQuery = batchQuery.in('user_id', scopedAccountIds);
+      }
+
+      const { data: batch, error: batchError } = await batchQuery;
 
       if (batchError) {
         console.error('[CADENCE-SCHEDULER] Error fetching batch:', batchError);

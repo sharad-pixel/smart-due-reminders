@@ -12602,6 +12602,7 @@ export type Database = {
         Args: { p_token: string; p_user_id: string }
         Returns: Json
       }
+      accessible_account_ids: { Args: { p_user_id: string }; Returns: string[] }
       calculate_aging_bucket: {
         Args: { due_date: string; payment_date?: string }
         Returns: string

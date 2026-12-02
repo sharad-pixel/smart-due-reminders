@@ -116,7 +116,12 @@ export const useEffectiveAccount = () => {
           organizationName = organization?.name || null;
         }
 
-        const { data: syncedSubscription } = await supabase.functions.invoke('sync-subscription');
+        let syncedSubscription: any = null;
+        const { data: { session: activeSession } } = await supabase.auth.getSession();
+        if (activeSession?.access_token) {
+          const { data } = await supabase.functions.invoke('sync-subscription');
+          syncedSubscription = data;
+        }
 
         if (isTeamMember) {
           const [{ data: ownerInfoRows }, { data: brandingSettings }, { data: memberData }] = await Promise.all([

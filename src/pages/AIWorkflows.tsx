@@ -165,11 +165,14 @@ const AIWorkflows = () => {
   // Mutation to retry failed outreach
   const retryError = useMutation({
     mutationFn: async (errorId: string) => {
+      const { error: invokeError } = await supabase.functions.invoke("daily-cadence-scheduler", { body: {} });
+      if (invokeError) {
+        throw new Error(invokeError.message || "Failed to trigger cadence scheduler");
+      }
       await supabase
         .from("outreach_errors")
         .update({ resolved_at: new Date().toISOString() })
         .eq("id", errorId);
-      await supabase.functions.invoke("daily-cadence-scheduler", { body: {} });
     },
     onSuccess: () => {
       toast.success("Retrying outreach generation...");

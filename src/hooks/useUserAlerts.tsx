@@ -148,12 +148,34 @@ export function useUserAlerts() {
           });
         }
       )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'user_alerts'
+        },
+        () => {
+          fetchAlerts();
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'DELETE',
+          schema: 'public',
+          table: 'user_alerts'
+        },
+        () => {
+          fetchAlerts();
+        }
+      )
       .subscribe();
 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [toast]);
+  }, [toast, fetchAlerts]);
 
   return {
     alerts,

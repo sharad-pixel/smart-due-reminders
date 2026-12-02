@@ -113,7 +113,7 @@ const ResourcesIndex = () => {
             </div>
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight mb-6 leading-[1.05]">
               Revenue Intelligence Starts With{" "}
-              <span className="bg-gradient-to-r from-primary to-accent-foreground bg-clip-text text-transparent">
+              <span className="text-primary">
                 Better Contracts
               </span>
             </h1>

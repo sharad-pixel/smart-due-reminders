@@ -623,6 +623,20 @@ Deno.serve(async (req) => {
 
         if (!sendEmailResponse.ok) {
           console.error(`[AUTO-SEND] Email send error for invoice draft ${draft.id}:`, emailResult);
+          if (sendEmailResponse.status === 422 || emailResult?.permanent === true) {
+            await supabaseAdmin
+              .from('ai_drafts')
+              .update({
+                status: 'failed',
+                updated_at: new Date().toISOString(),
+                applied_brand_snapshot: {
+                  ...(draft.applied_brand_snapshot || {}),
+                  send_failure_reason: emailResult?.error || 'Permanent email validation error',
+                  failed_at: new Date().toISOString(),
+                },
+              })
+              .eq('id', draft.id);
+          }
           errors.push(`Draft ${draft.id}: ${emailResult.error || 'Email send failed'}`);
           continue;
         }
@@ -852,6 +866,20 @@ Deno.serve(async (req) => {
 
         if (!sendEmailResponse.ok) {
           console.error(`[AUTO-SEND] Email send error for account draft ${draft.id}:`, emailResult);
+          if (sendEmailResponse.status === 422 || emailResult?.permanent === true) {
+            await supabaseAdmin
+              .from('ai_drafts')
+              .update({
+                status: 'failed',
+                updated_at: new Date().toISOString(),
+                applied_brand_snapshot: {
+                  ...((draft as any).applied_brand_snapshot || {}),
+                  send_failure_reason: emailResult?.error || 'Permanent email validation error',
+                  failed_at: new Date().toISOString(),
+                },
+              })
+              .eq('id', (draft as any).id);
+          }
           errors.push(`Draft ${draft.id}: ${emailResult.error || 'Email send failed'}`);
           continue;
         }

@@ -92,7 +92,7 @@ export function O2CHomeHero() {
 
   return (
     <section
-      className="relative overflow-hidden border-b border-border/60"
+      className="relative overflow-hidden border-b border-border/80 bg-card"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onFocusCapture={() => setIsPaused(true)}
@@ -101,11 +101,11 @@ export function O2CHomeHero() {
       }}
     >
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-primary/15 blur-[140px]" />
-        <div className="absolute inset-0 bg-grid-pattern opacity-[0.08]" />
+        <div className="absolute -top-48 left-1/2 h-[460px] w-[820px] -translate-x-1/2 rounded-full bg-primary/[0.07] blur-[120px]" />
+        <div className="absolute inset-0 bg-grid-pattern opacity-[0.35] [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" />
       </div>
-      <div className="container relative mx-auto px-4 py-16 text-center sm:px-6 sm:py-24">
-        <div className="mx-auto mb-9 inline-flex rounded-md border border-border bg-card p-1 shadow-sm" role="tablist" aria-label="Recouply offerings">
+      <div className="container relative mx-auto px-4 py-16 text-center sm:px-6 sm:py-24 lg:py-28">
+        <div className="mx-auto mb-8 inline-flex rounded-lg border border-border bg-muted/70 p-1" role="tablist" aria-label="Recouply offerings">
           {HOME_OFFERINGS.map((item, index) => {
             const Icon = item.icon;
             return (
@@ -114,12 +114,16 @@ export function O2CHomeHero() {
                 type="button"
                 role="tab"
                 aria-selected={activeOffering === index}
-                variant={activeOffering === index ? "default" : "ghost"}
+                variant="ghost"
                 size="sm"
-                className="gap-2 px-3 sm:px-5"
+                className={`gap-2 rounded-md px-3 sm:px-4 text-xs sm:text-sm font-medium transition-all ${
+                  activeOffering === index
+                    ? "bg-card text-foreground shadow-sm border border-border/70 hover:bg-card"
+                    : "text-muted-foreground hover:text-foreground hover:bg-transparent"
+                }`}
                 onClick={() => setActiveOffering(index)}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className={`h-3.5 w-3.5 ${activeOffering === index ? "text-primary" : ""}`} />
                 <span className="hidden sm:inline">{item.label}</span>
                 <span className="sm:hidden">{SHORT_LABELS[index]}</span>
               </Button>
@@ -127,43 +131,43 @@ export function O2CHomeHero() {
           })}
         </div>
 
-        <div className="relative mx-auto min-h-[410px] max-w-5xl sm:min-h-[390px]" aria-live="polite">
+        <div className="relative mx-auto min-h-[380px] max-w-4xl sm:min-h-[360px]" aria-live="polite">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={offering.id}
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -14 }}
-              transition={{ duration: prefersReducedMotion ? 0.01 : 0.45, ease: "easeOut" }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
+              transition={{ duration: prefersReducedMotion ? 0.01 : 0.35, ease: "easeOut" }}
             >
-              <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
                 {offering.eyebrow}
               </div>
-              <h1 className="mx-auto mt-6 max-w-5xl text-4xl font-semibold leading-[1.04] sm:text-6xl lg:text-7xl">
+              <h1 className="mx-auto mt-4 max-w-4xl font-display text-4xl font-bold tracking-tight leading-[1.06] text-foreground sm:text-6xl lg:text-[64px]">
                 {titleStart}
-                <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">{offering.highlight}</span>
+                <span className="text-primary">{offering.highlight}</span>
                 {titleEnd}
               </h1>
-              <p className="mx-auto mt-6 max-w-3xl text-lg text-foreground/80 sm:text-xl">
+              <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
                 {offering.summary}
               </p>
               {"chips" in offering && (
                 <div className="mt-7 flex flex-wrap justify-center gap-2">
                   {offering.chips.map((chip) => (
-                    <span key={chip} className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground/80">
+                    <span key={chip} className="rounded-md border border-border/80 bg-background px-3 py-1 text-xs font-medium text-foreground/80">
                       {chip}
                     </span>
                   ))}
                 </div>
               )}
-              <div className="mt-10 flex flex-col flex-wrap justify-center gap-3 sm:flex-row">
-                <Button asChild size="lg" className="px-7 text-base">
+              <div className="mt-9 flex flex-col flex-wrap justify-center gap-3 sm:flex-row">
+                <Button asChild size="lg" className="px-7 text-sm font-semibold shadow-sm">
                   <Link to={offering.primaryHref}>{offering.primaryLabel} <ArrowRight className="ml-2 h-4 w-4" /></Link>
                 </Button>
-                <Button asChild size="lg" variant="outline" className="px-7 text-base">
+                <Button asChild size="lg" variant="outline" className="px-7 text-sm font-semibold bg-card">
                   <Link to={offering.secondaryHref}>{offering.secondaryLabel}</Link>
                 </Button>
-                <Button asChild size="lg" variant="ghost" className="text-base">
+                <Button asChild size="lg" variant="ghost" className="text-sm font-medium text-muted-foreground hover:text-foreground">
                   <Link to={offering.tertiaryHref}>
                     {offering.tertiaryIcon === "message"
                       ? <MessageSquare className="mr-2 h-4 w-4" />
@@ -176,11 +180,11 @@ export function O2CHomeHero() {
           </AnimatePresence>
         </div>
 
-        <div className="mt-3 flex justify-center gap-2" aria-hidden="true">
+        <div className="mt-6 flex justify-center gap-2" aria-hidden="true">
           {HOME_OFFERINGS.map((item, index) => (
             <span
               key={item.id}
-              className={`h-1.5 rounded-full transition-[width,background-color] duration-300 ${activeOffering === index ? "w-8 bg-primary" : "w-2 bg-muted-foreground/30"}`}
+              className={`h-1 rounded-full transition-[width,background-color] duration-300 ${activeOffering === index ? "w-8 bg-primary" : "w-2 bg-border"}`}
             />
           ))}
         </div>

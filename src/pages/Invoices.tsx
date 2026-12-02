@@ -116,6 +116,7 @@ const Invoices = () => {
 
   const refetchData = () => {
     queryClient.invalidateQueries({ queryKey: ["invoices-page-data"] });
+    queryClient.invalidateQueries({ queryKey: ["invoices-visible-workflows"] });
   };
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -168,12 +169,13 @@ const Invoices = () => {
     return "121+";
   };
 
-  const handleRemoveFromWorkflow = async (invoiceId: string, workflowId: string) => {
+  const handleRemoveFromWorkflow = async (invoiceId: string, _workflowId: string) => {
     try {
       const { error } = await supabase
         .from("ai_workflows")
         .update({ is_active: false })
-        .eq("id", workflowId);
+        .eq("invoice_id", invoiceId)
+        .eq("is_active", true);
 
       if (error) throw error;
 
@@ -360,6 +362,37 @@ const Invoices = () => {
 
   const { sortedData: sortedInvoices, sortKey, sortDirection, handleSort } = useSorting(invoicesWithComputedFields);
 
+  const visiblePageInvoices = useMemo(
+    () => sortedInvoices.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage),
+    [sortedInvoices, currentPage, itemsPerPage]
+  );
+  const visibleInvoiceIdsKey = useMemo(
+    () => visiblePageInvoices.map((inv) => inv.id).sort().join(","),
+    [visiblePageInvoices]
+  );
+
+  const { data: activeWorkflowsByInvoice = {} } = useQuery({
+    queryKey: ["invoices-visible-workflows", visibleInvoiceIdsKey],
+    enabled: visiblePageInvoices.length > 0,
+    queryFn: async () => {
+      const ids = visiblePageInvoices.map((inv) => inv.id);
+      const { data, error } = await supabase
+        .from("ai_workflows")
+        .select("id, invoice_id, is_active")
+        .in("invoice_id", ids)
+        .eq("is_active", true);
+      if (error || !data) return {} as Record<string, { id: string; is_active: boolean }>;
+      const map: Record<string, { id: string; is_active: boolean }> = {};
+      for (const wf of data) {
+        if (wf.invoice_id && !map[wf.invoice_id]) {
+          map[wf.invoice_id] = { id: wf.id, is_active: wf.is_active };
+        }
+      }
+      return map;
+    },
+    staleTime: 2 * 60 * 1000,
+  });
+
 
   if (loading) {
     return (
@@ -377,10 +410,10 @@ const Invoices = () => {
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-0">
           <div>
             <div className="flex items-center gap-3">
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-primary">Invoices</h1>
+              <h1 className="page-header-title">Invoices</h1>
               <SetupRequiredBadge show={!onboardingStatus.hasInvoices} label="Upload invoices to complete setup" />
             </div>
-            <p className="text-muted-foreground mt-1 sm:mt-2 text-sm sm:text-base">Track and manage outstanding invoices</p>
+            <p className="page-header-subtitle">Track and manage outstanding invoices</p>
           </div>
           <div className="flex flex-wrap gap-2 w-full sm:w-auto">
             <Button
@@ -421,8 +454,8 @@ const Invoices = () => {
             <CardHeader className="pb-4">
               <div className="flex flex-col gap-4">
                 {/* Search and Filters Row */}
-                <div className="flex flex-col xl:flex-row gap-3">
-                  <div className="flex-1 relative">
+                <div className="flex flex-col 2xl:flex-row gap-3">
+                  <div className="flex-1 min-w-[240px] relative">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
                       placeholder="Search by reference ID, invoice #, or account..."
@@ -713,10 +746,12 @@ const Invoices = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {sortedInvoices.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((invoice) => {
+                  {visiblePageInvoices.map((invoice) => {
                     const daysPastDue = invoice.days_past_due;
                     const ageBucket = getAgeBucket(daysPastDue);
-                    const activeWorkflow = invoice.ai_workflows?.find(w => w.is_active);
+                    const activeWorkflow =
+                      activeWorkflowsByInvoice[invoice.id] ??
+                      invoice.ai_workflows?.find(w => w.is_active);
                     
                     return (
                       <TableRow 

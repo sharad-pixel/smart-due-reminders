@@ -23,6 +23,8 @@ import {
   CreditCard,
   BookOpen,
   Briefcase,
+  Workflow,
+  Boxes,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -80,6 +82,11 @@ const customersItems: MenuItem[] = [
   { icon: BarChart3, title: "Collections ROI Calculator", description: "Estimate cost of delay and write-off risk.", path: "/roi-calculator" },
   { icon: Calculator, title: "Contract Intelligence ROI", description: "Quantify revenue leakage in signed agreements.", path: "/contract-roi-calculator" },
   { icon: CreditCard, title: "Payment Portal", description: "Where your customers pay, upload W-9s, and self-serve.", path: "/debtor-portal" },
+];
+
+const servicesItems: MenuItem[] = [
+  { icon: Workflow, title: "O2C Transformation", description: "Redesign processes, governance, controls, and data across Quote-to-Cash.", path: "/o2c-transformation" },
+  { icon: Boxes, title: "Custom Business Applications", description: "Purpose-built finance and operational applications connected to your stack.", path: "/o2c-transformation#custom-applications" },
 ];
 
 const companyItems: MenuItem[] = [
@@ -190,27 +197,16 @@ const EnterpriseNav = () => {
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/70">
-      <div className="container mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+    <header className="sticky top-0 z-50 border-b border-border/80 bg-card/90 backdrop-blur-xl supports-[backdrop-filter]:bg-card/80">
+      <div className="container mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-6">
         <Link to="/" className="flex items-center shrink-0" aria-label="Recouply home">
           <RecouplyLogo size="md" />
         </Link>
 
         {/* Desktop */}
-        <nav className="hidden lg:flex items-center gap-5 xl:gap-7">
+        <nav className="hidden lg:flex items-center gap-6 xl:gap-8">
           <MegaMenu label="Platform" groups={productGroups} navigate={navigate} />
-          <button
-            onClick={() => navigate("/o2c-transformation")}
-            className="whitespace-nowrap text-sm font-medium text-foreground/80 hover:text-foreground transition-colors py-2"
-          >
-            O2C Transformation
-          </button>
-          <button
-            onClick={() => navigate("/o2c-transformation#custom-applications")}
-            className="whitespace-nowrap text-sm font-medium text-foreground/80 hover:text-foreground transition-colors py-2"
-          >
-            Custom Applications
-          </button>
+          <SimpleMenu label="Services" items={servicesItems} navigate={navigate} />
           <MegaMenu label="Solutions" groups={solutionsGroups} navigate={navigate} />
           <SimpleMenu label="Customers" items={customersItems} navigate={navigate} />
           <button
@@ -222,22 +218,22 @@ const EnterpriseNav = () => {
           <SimpleMenu label="Company" items={companyItems} navigate={navigate} />
         </nav>
 
-        <div className="hidden lg:flex items-center gap-2">
-          <Button onClick={() => navigate("/login")} variant="ghost" size="sm" className="text-sm font-medium">
+        <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+          <Button onClick={() => navigate("/login")} variant="ghost" size="sm" className="text-sm font-medium text-foreground/80 hover:text-foreground">
             Sign In
           </Button>
           <Button
             onClick={() => navigate("/contact?intent=demo")}
             size="sm"
             variant="outline"
-            className="text-sm font-medium border-border/70"
+            className="text-sm font-medium border-border bg-card hover:bg-muted/60"
           >
             Book a Demo
           </Button>
           <Button
             onClick={() => navigate("/signup")}
             size="sm"
-            className="text-sm font-medium bg-foreground text-background hover:bg-foreground/90"
+            className="text-sm font-medium shadow-sm"
           >
             Start Free
           </Button>

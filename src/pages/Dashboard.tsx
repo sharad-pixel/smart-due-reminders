@@ -555,10 +555,10 @@ const Dashboard = () => {
               <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
                 Collections Hub
               </div>
-              <h1 className="text-[26px] font-semibold tracking-tight text-foreground">
+              <h1 className="page-header-title">
                 Welcome back
               </h1>
-              <p className="text-[13px] text-muted-foreground">
+              <p className="page-header-subtitle mt-0">
                 Your collections dashboard — invoices, payments and outreach in one place.
               </p>
             </div>
@@ -615,7 +615,7 @@ const Dashboard = () => {
 
         {/* Knowledge Base Agent - Onboarding & Setup (hideable) */}
         {!onboardingCompletion.loading && !onboardingCompletion.isComplete && !hideKbAgent && (
-          <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-accent/5">
+          <Card className="border border-border border-l-2 border-l-primary bg-card shadow-sm">
             <CardContent className="pt-6 pb-5">
               <div className="flex items-start justify-between gap-4 mb-4">
                 <div className="flex items-start gap-3">
@@ -684,7 +684,7 @@ const Dashboard = () => {
 
         {/* Quick Actions */}
         <div className="grid gap-4 md:grid-cols-2">
-          <Card className="bg-gradient-to-br from-primary/10 to-primary/5 border-primary/20">
+          <Card className="enterprise-card hover:border-primary/40">
             <CardContent className="pt-4 sm:pt-6">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
@@ -721,12 +721,12 @@ const Dashboard = () => {
             </CardContent>
           </Card>
 
-          <Card className="bg-gradient-to-br from-green-500/10 to-emerald-500/5 border-green-500/20">
+          <Card className="enterprise-card hover:border-primary/40">
             <CardContent className="pt-4 sm:pt-6">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
                   <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2">
-                    <HeartPulse className="h-5 w-5 text-green-500" />
+                    <HeartPulse className="h-5 w-5 text-success" />
                     Daily Health Digest
                   </h3>
                   <p className="text-xs sm:text-sm text-muted-foreground mt-1">
@@ -739,7 +739,7 @@ const Dashboard = () => {
                 <Button 
                   variant="outline"
                   onClick={() => navigate("/daily-digest")}
-                  className="w-full sm:w-auto shrink-0 border-green-500/30 hover:bg-green-500/10"
+                  className="w-full sm:w-auto shrink-0"
                 >
                   <Eye className="h-4 w-4 mr-2" />
                   View Digest
@@ -758,12 +758,12 @@ const Dashboard = () => {
 
 
         {/* Revenue Risk Card */}
-        <Card className="bg-gradient-to-br from-amber-500/10 to-orange-500/5 border-amber-500/20">
+        <Card className="enterprise-card hover:border-primary/40">
           <CardContent className="pt-4 sm:pt-6">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div>
                 <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2">
-                  <ShieldAlert className="h-5 w-5 text-amber-500" />
+                  <ShieldAlert className="h-5 w-5 text-warning" />
                   Revenue Risk & Collectability
                 </h3>
                 <p className="text-xs sm:text-sm text-muted-foreground mt-1">
@@ -773,7 +773,7 @@ const Dashboard = () => {
               <Button 
                 variant="outline"
                 onClick={() => navigate("/revenue-risk")}
-                className="w-full sm:w-auto shrink-0 border-amber-500/30 hover:bg-amber-500/10"
+                className="w-full sm:w-auto shrink-0"
               >
                 <Eye className="h-4 w-4 mr-2" />
                 View Report

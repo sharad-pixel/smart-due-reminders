@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { authenticateCronOrUser, unauthorizedResponse } from "../_shared/cronAuth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -170,6 +171,11 @@ serve(async (req) => {
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     const supabase = createClient(supabaseUrl, serviceRoleKey);
 
+    const auth = await authenticateCronOrUser(req, supabase);
+    if (!auth.authorized) {
+      return unauthorizedResponse(corsHeaders);
+    }
+
     // Optional payload: { debtorId } to send an immediate notice for a single account
     let debtorId: string | null = null;
     if (req.method === "POST") {
@@ -181,6 +187,14 @@ serve(async (req) => {
       }
     }
 
+    // Full scheduled broadcast across all accounts is cron-only
+    if (!debtorId && !auth.isCron) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     let query = supabase
       .from("debtors")
       .select("id, reference_id, company_name, name, current_balance, open_invoices_count, payment_score, payment_risk_tier, user_id, sales_rep_user_id, sales_rep_name, sales_rep_email");
@@ -188,6 +202,10 @@ serve(async (req) => {
     if (debtorId) {
       // Immediate single-account notice — require sales_rep_email but ignore alerts toggle
       query = query.eq("id", debtorId).not("sales_rep_email", "is", null);
+      if (!auth.isCron) {
+        const allowedOwners = Array.from(new Set([auth.userId, auth.effectiveAccountId].filter(Boolean) as string[]));
+        query = query.in("user_id", allowedOwners);
+      }
     } else {
       // Scheduled weekly run — only opted-in accounts
       query = query.eq("sales_rep_alerts_enabled", true).not("sales_rep_email", "is", null);

@@ -231,17 +231,17 @@ export function AlertNotifications() {
     }
     setOpen(false);
 
-    // Task-related alerts → deep-link to the matching task
-    if (TASK_ALERT_TYPES.includes(alert.alert_type)) {
+    // Honor explicit action_url (e.g. /debtors/:id for bounces/complaints, /contracts/live for milestones)
+    if (alert.action_url) {
+      navigate(alert.action_url);
+    } else if (TASK_ALERT_TYPES.includes(alert.alert_type)) {
       if (alert.invoice_id) {
-        navigate(`/tasks?invoiceId=${alert.invoice_id}`);
+        navigate(`/invoices/${alert.invoice_id}`);
       } else if (alert.debtor_id) {
-        navigate(`/tasks?debtorId=${alert.debtor_id}`);
+        navigate(`/debtors/${alert.debtor_id}`);
       } else {
         navigate('/tasks');
       }
-    } else if (alert.action_url) {
-      navigate(alert.action_url);
     } else if (alert.invoice_id) {
       navigate(`/invoices/${alert.invoice_id}`);
     } else if (alert.debtor_id) {

@@ -291,15 +291,18 @@ serve(async (req) => {
       if (resendResponse.status >= 500 || resendResponse.status === 429) {
         recordFailure(RESEND_SERVICE_NAME);
       }
+
+      const isPermanentValidation = resendResponse.status === 422 || resendResponse.status === 400;
       
       return new Response(
         JSON.stringify({ 
-          error: "Failed to send email", 
+          error: resendData?.message || "Failed to send email", 
           details: resendData,
-          code: "SEND_FAILED"
+          code: isPermanentValidation ? "VALIDATION_ERROR" : "SEND_FAILED",
+          permanent: isPermanentValidation,
         }),
         {
-          status: 500,
+          status: isPermanentValidation ? resendResponse.status : 500,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         }
       );

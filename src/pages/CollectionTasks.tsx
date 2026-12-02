@@ -137,27 +137,48 @@ export default function CollectionTasks() {
 
   // Open task modal if taskId, invoiceId, or debtorId is in URL (from alert/notification click)
   useEffect(() => {
-    if (tasks.length > 0 && !isLoading) {
-      let matchedTask: TaskWithRelations | undefined;
+    if (isLoading || (!taskIdFromUrl && !invoiceIdFromUrl && !debtorIdForTask)) return;
 
-      if (taskIdFromUrl) {
-        matchedTask = tasks.find(t => t.id === taskIdFromUrl);
-      } else if (invoiceIdFromUrl) {
-        matchedTask = tasks.find(t => t.invoice_id === invoiceIdFromUrl);
-      } else if (debtorIdForTask) {
-        matchedTask = tasks.find(t => t.debtor_id === debtorIdForTask);
-      }
+    const clearDeepLinkParams = () => {
+      setSearchParams(prev => {
+        const newParams = new URLSearchParams(prev);
+        newParams.delete('taskId');
+        newParams.delete('invoiceId');
+        newParams.delete('debtorId');
+        return newParams;
+      });
+    };
 
-      if (matchedTask) {
-        handleViewDetails(matchedTask);
-        setSearchParams(prev => {
-          const newParams = new URLSearchParams(prev);
-          newParams.delete('taskId');
-          newParams.delete('invoiceId');
-          newParams.delete('debtorId');
-          return newParams;
-        });
-      }
+    let matchedTask: TaskWithRelations | undefined;
+    if (taskIdFromUrl) {
+      matchedTask = tasks.find(t => t.id === taskIdFromUrl);
+    } else if (invoiceIdFromUrl) {
+      matchedTask = tasks.find(t => t.invoice_id === invoiceIdFromUrl);
+    } else if (debtorIdForTask) {
+      matchedTask = tasks.find(t => t.debtor_id === debtorIdForTask);
+    }
+
+    if (matchedTask) {
+      handleViewDetails(matchedTask);
+      clearDeepLinkParams();
+      return;
+    }
+
+    // Direct lookup fallback when persisted filters hide the deep-linked task
+    if (taskIdFromUrl) {
+      let cancelled = false;
+      (async () => {
+        const { data } = await supabase
+          .from('collection_tasks')
+          .select('*, debtors(id, name, company_name, email), invoices(id, invoice_number, amount, due_date)')
+          .eq('id', taskIdFromUrl)
+          .maybeSingle();
+        if (!cancelled && data) {
+          handleViewDetails(data as unknown as TaskWithRelations);
+          clearDeepLinkParams();
+        }
+      })();
+      return () => { cancelled = true; };
     }
   }, [taskIdFromUrl, invoiceIdFromUrl, debtorIdForTask, tasks, isLoading]);
 
@@ -611,7 +632,7 @@ export default function CollectionTasks() {
         {/* Header */}
         <div className="flex flex-col gap-3">
           <div className="flex items-start justify-between gap-2">
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold flex items-center gap-2">
+            <h1 className="page-header-title flex items-center gap-2.5">
               <CheckSquare className="h-6 w-6 sm:h-8 sm:w-8" />
               <span className="hidden sm:inline">Collection Tasks</span>
               <span className="sm:hidden">Tasks</span>

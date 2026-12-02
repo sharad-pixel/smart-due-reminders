@@ -159,15 +159,17 @@ serve(async (req) => {
         // Check if digest already exists for today
         const { data: existingDigest } = await supabase
           .from('daily_digests')
-          .select('id')
+          .select('id, email_sent_at')
           .eq('user_id', user.id)
           .eq('digest_date', today)
           .maybeSingle();
 
         const existingDigestId = existingDigest?.id;
+        const digestEmailAlreadySent = Boolean(existingDigest?.email_sent_at);
+        const wantsScheduledEmail = !skipEmail && user.daily_digest_email_enabled !== false && Boolean(user.email);
 
-        // Skip this user if digest already exists and not forcing regeneration
-        if (existingDigestId && !forceRegenerate) {
+        // Skip only if digest already exists AND either email isn't needed or was already delivered today
+        if (existingDigestId && !forceRegenerate && (!wantsScheduledEmail || digestEmailAlreadySent)) {
           logStep('Digest already exists for today, skipping', { userId: user.id });
           continue;
         }

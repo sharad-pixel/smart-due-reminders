@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { wrapMarketingEmailHtml, wrapMarketingEmailText, hydrateMarketingTokens } from "../_shared/marketingEmailWrapper.ts";
+import { isAuthorizedCronRequest } from "../_shared/cronAuth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -68,12 +69,12 @@ serve(async (req) => {
       test_email,
       resume = false,
       retry_failed = false,
-      internal_invoke = false,
     } = payload;
 
-    // Auth: admin OR internal service-role invocation
+    // Auth: admin OR verified internal service-role/cron invocation (never trust body flags)
+    const isVerifiedInternal = await isAuthorizedCronRequest(req);
     let actingUser: { id: string; email?: string | null } | null = null;
-    if (!internal_invoke) {
+    if (!isVerifiedInternal) {
       const authHeader = req.headers.get("Authorization");
       if (!authHeader) {
         return new Response(JSON.stringify({ error: "Authorization required" }),

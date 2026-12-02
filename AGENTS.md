@@ -7,3 +7,4 @@
 - Inbound email processing accepts only a verified external webhook signature or the backend service credential; this supports trusted forwarding/replay without allowing user tokens or unsigned intake.
 - Upload private documents under the authenticated uploader's folder; use signed preview URLs and authenticated downloads so storage policies stay enforced.
 - Share invoice payment documents only through explicit invoice-document associations with same-account validation and the existing public-invoice token gate; never make the documents bucket public.
+- Use the shared cron-or-user authentication helper on dual-mode automation and notification functions so scheduled fleet runs require cron/service credentials while user-triggered runs stay strictly scoped to the caller's effective account.

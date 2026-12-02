@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { Resend } from "https://esm.sh/resend@2.0.0";
 import { wrapEnterpriseEmail, BRAND } from "../_shared/enterpriseEmailTemplate.ts";
+import { authenticateCronOrUser, unauthorizedResponse } from "../_shared/cronAuth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -39,6 +40,7 @@ const generateTaskEmailHtml = (params: {
   taskType: string;
   priority: string;
   debtorName: string;
+  taskId?: string;
   details?: string;
   recommendedAction?: string;
   branding?: { logoUrl?: string | null; businessName?: string | null; primaryColor?: string | null };
@@ -108,7 +110,7 @@ const generateTaskEmailHtml = (params: {
     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
       <tr>
         <td style="text-align: center;">
-          <a href="https://recouply.ai/tasks" 
+          <a href="https://recouply.ai/tasks${params.taskId ? `?taskId=${params.taskId}` : ""}" 
              style="display: inline-block; padding: 12px 28px; font-size: 14px; font-weight: 600; color: #ffffff; background-color: ${ctaColor}; text-decoration: none; border-radius: 6px;">
             View Task in Recouply
           </a>
@@ -134,6 +136,11 @@ serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    const auth = await authenticateCronOrUser(req, supabase);
+    if (!auth.authorized) {
+      return unauthorizedResponse(corsHeaders);
+    }
 
     console.log("[NOTIFY-TASK-CREATED] Function started");
 
@@ -195,6 +202,13 @@ serve(async (req) => {
       if (creatorAccount?.account_id) accountOwnerId = creatorAccount.account_id;
     }
 
+    if (!auth.isCron && auth.effectiveAccountId !== accountOwnerId && auth.userId !== accountOwnerId) {
+      return new Response(
+        JSON.stringify({ error: "Forbidden" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const { data: teamMembers, error: teamError } = await supabase
       .from("account_users")
       .select("user_id, email, profiles!account_users_user_id_fkey(id, name, email)")
@@ -246,7 +260,7 @@ serve(async (req) => {
       type: "task_created",
       title: "New Task Created",
       message: `${creatorName} created a new ${task.priority} priority task: "${task.summary.substring(0, 50)}${task.summary.length > 50 ? "..." : ""}" for ${debtorName}`,
-      link: "/tasks",
+      link: `/tasks?taskId=${taskId}`,
       source_type: "task",
       source_id: taskId,
       sender_id: creatorUserId,
@@ -284,6 +298,7 @@ serve(async (req) => {
           taskType: taskTypeName,
           priority: task.priority,
           debtorName,
+          taskId,
           details: task.details || undefined,
           recommendedAction: task.recommended_action || undefined,
           branding: userBranding,
@@ -295,7 +310,12 @@ serve(async (req) => {
           subject: `🎯 New Task: ${task.summary.substring(0, 50)}${task.summary.length > 50 ? "..." : ""}`,
           html: emailHtml,
         });
-        emailsSent++;
+        if ((emailResult as any)?.error) {
+          const errMsg = (emailResult as any).error?.message || JSON.stringify((emailResult as any).error);
+          emailErrors.push(`${user.email}: ${errMsg}`);
+        } else {
+          emailsSent++;
+        }
       } catch (emailError) {
         const errorMsg = emailError instanceof Error ? emailError.message : "Unknown error";
         emailErrors.push(`${user.email}: ${errorMsg}`);

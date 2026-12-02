@@ -25,6 +25,8 @@ import { useOnboardingCompletion } from "@/hooks/useOnboardingCompletion";
 import { useClmEntitlement } from "@/hooks/useClmEntitlement";
 import { FloatingReferralAgent } from "@/components/referral/FloatingReferralAgent";
 import { useUserAlerts } from "@/hooks/useUserAlerts";
+import { useNotifications } from "@/hooks/useNotifications";
+import { AlertNotifications } from "@/components/alerts/AlertNotifications";
 import { RequireSubscription } from "@/components/billing/RequireSubscription";
 import { TrialBanner } from "@/components/billing/TrialBanner";
 import { AccountLockoutBanner } from "@/components/accounts/AccountLockoutBanner";
@@ -46,6 +48,8 @@ const Layout = ({ children }: LayoutProps) => {
   const [isFounder, setIsFounder] = useState(false);
   const [showTeam, setShowTeam] = useState(false);
   const { unreadCount: alertUnreadCount } = useUserAlerts();
+  const { unreadCount: notificationUnreadCount } = useNotifications();
+  const totalUnreadAlerts = alertUnreadCount + notificationUnreadCount;
   useClmEntitlement();
   const {
     isTeamMember,
@@ -207,7 +211,7 @@ const Layout = ({ children }: LayoutProps) => {
             avatarUrl={avatarUrl}
             showRing={showRing && !onboardingLoading}
             onboardingPct={onboardingPct}
-            alertUnreadCount={alertUnreadCount}
+            alertUnreadCount={totalUnreadAlerts}
             showTeam={showTeam}
             isFounder={isFounder}
             displayPlanType={displayPlanType}
@@ -223,9 +227,10 @@ const Layout = ({ children }: LayoutProps) => {
           />
 
           <SidebarInset className="flex flex-col min-w-0">
-            <header className="sticky top-0 z-40 flex h-12 items-center gap-2 border-b bg-card/80 backdrop-blur px-4">
+            <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-border/80 bg-card/90 backdrop-blur-md px-4 lg:px-6">
               <SidebarTrigger />
               <div className="flex-1" />
+              <AlertNotifications />
             </header>
 
             <SupportImpersonationBanner />

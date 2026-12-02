@@ -399,12 +399,10 @@ export default function NicolasChat() {
 
   if (!isOpen) {
     return (
-      <div className="fixed bottom-6 right-6 z-[60] animate-float">
+      <div className="fixed bottom-5 right-5 z-[60]">
         <div className="relative group cursor-pointer" onClick={() => setIsOpen(true)}>
-          {/* Glow effect */}
-          <div className="absolute inset-0 bg-primary/30 rounded-full blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
           {/* Avatar container */}
-          <div className="relative h-14 w-14 rounded-full overflow-hidden border-2 border-primary/20 hover:border-primary/50 hover:shadow-2xl hover:shadow-primary/20 transition-all duration-300 hover:scale-110">
+          <div className="relative h-12 w-12 rounded-full overflow-hidden border-2 border-card ring-1 ring-border shadow-md hover:ring-primary/50 hover:shadow-lg transition-all duration-200 hover:scale-105 bg-card">
             <img 
               src={nicolasAvatar} 
               alt="Nicolas" 

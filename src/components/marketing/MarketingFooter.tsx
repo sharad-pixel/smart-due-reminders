@@ -115,13 +115,13 @@ const MarketingFooter = () => {
           </div>
         </div>
 
-        <div className="mt-14 pt-6 border-t border-border/60 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="mt-14 pt-6 border-t border-border/60 flex flex-col md:flex-row items-center justify-between gap-4 pr-0 md:pr-16">
           <p className="text-xs text-muted-foreground">
             &copy; {new Date().getFullYear()} {COMPANY_INFO.legalName} All rights reserved.
           </p>
 
-          <div className="flex items-center gap-5">
-            <nav aria-label="Legal" className="flex items-center gap-4 text-xs">
+          <div className="flex flex-wrap items-center justify-center md:justify-end gap-x-5 gap-y-2.5">
+            <nav aria-label="Legal" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs">
               <Link to="/legal/privacy" className="text-muted-foreground hover:text-foreground transition-colors">
                 Privacy
               </Link>

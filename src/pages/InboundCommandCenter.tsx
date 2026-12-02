@@ -246,10 +246,10 @@ const EmailDetailContent = ({
       <>
         <div>
           <h3 className="text-sm font-medium mb-2 flex items-center gap-2">
-            <Bot className="h-4 w-4 text-purple-500" />
+            <Bot className="h-4 w-4 text-primary" />
             AI Summary
           </h3>
-          <p className="text-sm text-muted-foreground italic bg-purple-50 dark:bg-purple-950/20 p-3 rounded-md">
+          <p className="text-sm text-foreground/85 bg-primary/[0.04] border border-primary/15 p-3 rounded-lg leading-relaxed">
             {email.ai_summary}
           </p>
         </div>
@@ -971,14 +971,13 @@ const InboundCommandCenter = () => {
     <Layout>
       <div className="container mx-auto py-4 md:py-6 px-3 md:px-6 space-y-4 md:space-y-6">
         {/* Header - Mobile Optimized */}
-        <div className="space-y-3">
+        <div className="space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex-1 min-w-0">
-              <h1 className="text-xl md:text-3xl font-bold flex items-center gap-2">
-                <Inbox className="h-6 w-6 md:h-8 md:w-8 flex-shrink-0" />
-                <span className="truncate">AI Command Center</span>
+              <h1 className="page-header-title truncate">
+                Inbound AI Command Center
               </h1>
-              <p className="text-muted-foreground text-sm mt-1 hidden md:block">
+              <p className="page-header-subtitle hidden md:block">
                 Platform-wide inbound email intelligence and action extraction
               </p>
             </div>
@@ -989,50 +988,34 @@ const InboundCommandCenter = () => {
           </div>
           
           {/* Stats Cards */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3">
-            <div className="bg-gradient-to-br from-blue-50 to-blue-100/50 dark:from-blue-950 dark:to-blue-900/50 rounded-lg p-3 border border-blue-100 dark:border-blue-800">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 bg-blue-500/10 rounded-md">
-                  <Inbox className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                </div>
-                <div>
-                  <p className="text-lg font-bold text-blue-700 dark:text-blue-300">{emails.length}</p>
-                  <p className="text-xs text-blue-600/80 dark:text-blue-400/80">Active</p>
-                </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="enterprise-card p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-muted-foreground">Active Emails</span>
+                <Inbox className="h-4 w-4 text-primary" />
               </div>
+              <p className="mt-2 text-2xl font-semibold font-mono tabular-nums text-foreground">{emails.length}</p>
             </div>
-            <div className="bg-gradient-to-br from-purple-50 to-purple-100/50 dark:from-purple-950 dark:to-purple-900/50 rounded-lg p-3 border border-purple-100 dark:border-purple-800">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 bg-purple-500/10 rounded-md">
-                  <Receipt className="h-4 w-4 text-purple-600 dark:text-purple-400" />
-                </div>
-                <div>
-                  <p className="text-lg font-bold text-purple-700 dark:text-purple-300">{invoiceOutreachCount}</p>
-                  <p className="text-xs text-purple-600/80 dark:text-purple-400/80">Invoice</p>
-                </div>
+            <div className="enterprise-card p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-muted-foreground">Invoice Linked</span>
+                <Receipt className="h-4 w-4 text-muted-foreground" />
               </div>
+              <p className="mt-2 text-2xl font-semibold font-mono tabular-nums text-foreground">{invoiceOutreachCount}</p>
             </div>
-            <div className="bg-gradient-to-br from-emerald-50 to-emerald-100/50 dark:from-emerald-950 dark:to-emerald-900/50 rounded-lg p-3 border border-emerald-100 dark:border-emerald-800">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 bg-emerald-500/10 rounded-md">
-                  <Building2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                </div>
-                <div>
-                  <p className="text-lg font-bold text-emerald-700 dark:text-emerald-300">{accountOutreachCount}</p>
-                  <p className="text-xs text-emerald-600/80 dark:text-emerald-400/80">Account</p>
-                </div>
+            <div className="enterprise-card p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-muted-foreground">Account Linked</span>
+                <Building2 className="h-4 w-4 text-muted-foreground" />
               </div>
+              <p className="mt-2 text-2xl font-semibold font-mono tabular-nums text-foreground">{accountOutreachCount}</p>
             </div>
-            <div className="bg-gradient-to-br from-amber-50 to-amber-100/50 dark:from-amber-950 dark:to-amber-900/50 rounded-lg p-3 border border-amber-100 dark:border-amber-800">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 bg-amber-500/10 rounded-md">
-                  <CheckCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-                </div>
-                <div>
-                  <p className="text-lg font-bold text-amber-700 dark:text-amber-300">{emails.filter((e) => e.status === "processed").length}</p>
-                  <p className="text-xs text-amber-600/80 dark:text-amber-400/80">Processed</p>
-                </div>
+            <div className="enterprise-card p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-muted-foreground">AI Processed</span>
+                <CheckCircle className="h-4 w-4 text-success" />
               </div>
+              <p className="mt-2 text-2xl font-semibold font-mono tabular-nums text-foreground">{emails.filter((e) => e.status === "processed").length}</p>
             </div>
           </div>
         </div>

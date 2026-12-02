@@ -45,42 +45,41 @@ const About = () => {
         keywords="Recouply builder, deal desk, deal strategy, deal operations, revenue operations, quote to cash, contract to cash, Sharad Chanana"
       />
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-background via-background to-primary/5 py-20 lg:py-32">
-        <div className="absolute inset-0 bg-grid-pattern opacity-5" />
+      <section className="relative overflow-hidden border-b border-border/80 bg-card py-20 lg:py-28">
+        <div className="pointer-events-none absolute inset-0 bg-grid-pattern opacity-[0.28] [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" />
         <div className="container mx-auto px-4 relative z-10">
           <div className="max-w-4xl mx-auto text-center">
-            <Badge variant="secondary" className="mb-6 px-4 py-2 text-sm">
-              <Briefcase className="w-4 h-4 mr-2 inline" />
+            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary mb-5">
+              <Briefcase className="w-3.5 h-3.5" />
               Built by Deal Desk & Deal Strategy Operators
-            </Badge>
+            </div>
             
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 leading-tight">
-              <span className="bg-gradient-to-r from-primary via-primary to-accent bg-clip-text text-transparent">
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 leading-[1.06] tracking-tight">
+              <span className="text-primary">
                 Recouply.ai:
               </span>{" "}
               Enterprise Functionality with Startup Mentality
             </h1>
             
-            <p className="text-xl md:text-2xl text-muted-foreground mb-8 leading-relaxed">
+            <p className="text-lg md:text-xl text-muted-foreground mb-9 max-w-3xl mx-auto leading-relaxed">
               Built by Deal Operations and Strategy leaders with 25+ years architecting pricing,
               Quote-to-Cash, and Contract-to-Cash (Q2C / C2C) operations for the world's leading SaaS,
               AI, and enterprise companies — around the real pain points they experienced firsthand.
             </p>
 
             
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
-              <div className="flex items-center gap-3 bg-card/50 backdrop-blur-sm border rounded-full px-6 py-3 animate-float" style={{ animationDelay: '0.5s' }}>
-                <div className="relative group">
-                  <div className="absolute inset-0 bg-primary/30 rounded-full blur-lg opacity-0 group-hover:opacity-100 transition-opacity"></div>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-10">
+              <div className="flex items-center gap-3.5 bg-background border border-border rounded-full px-5 py-2.5 shadow-sm">
+                <div className="relative">
                   <img 
                     src={founderPhoto} 
                     alt={founderConfig.name}
-                    className="w-12 h-12 rounded-full object-cover object-[center_15%] border-2 border-primary/20 transition-transform group-hover:scale-110"
+                    className="w-11 h-11 rounded-full object-cover object-[center_15%] border border-border"
                   />
                 </div>
                 <div className="text-left">
-                  <p className="font-semibold">{founderConfig.name}</p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="font-semibold text-sm text-foreground">{founderConfig.name}</p>
+                  <p className="text-xs text-muted-foreground">
                     {founderConfig.yearsExperience} years leading Deal Ops, Strategy, Q2C & C2C
                   </p>
                 </div>
@@ -115,27 +114,24 @@ const About = () => {
               <div className="lg:col-span-2">
                 <div className="sticky top-24">
                   <div className="relative group">
-                    {/* Animated glow effect behind image */}
-                    <div className="absolute inset-0 max-w-sm mx-auto rounded-2xl bg-gradient-to-br from-primary/30 via-primary/20 to-accent/30 blur-xl opacity-50 group-hover:opacity-80 transition-opacity animate-pulse-slow"></div>
-                    
-                    <div className="relative w-full aspect-square max-w-sm mx-auto rounded-2xl bg-gradient-to-br from-primary/20 via-primary/10 to-accent/20 overflow-hidden border-2 border-primary/20 animate-float" style={{ animationDelay: '0.2s' }}>
+                    <div className="relative w-full aspect-square max-w-sm mx-auto rounded-2xl bg-muted overflow-hidden border border-border shadow-md">
                       <img 
                         src={founderPhoto} 
                         alt={founderConfig.name}
-                        className="w-full h-full object-cover object-[center_15%] transition-transform duration-500 group-hover:scale-105"
+                        className="w-full h-full object-cover object-[center_15%] transition-transform duration-500 group-hover:scale-[1.02]"
                       />
                       {/* Overlay with info */}
-                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-background/90 via-background/60 to-transparent p-6">
+                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-background/95 via-background/70 to-transparent p-6">
                         <h3 className="text-2xl font-bold mb-1">{founderConfig.name}</h3>
                         <p className="text-muted-foreground">{founderConfig.title}, {founderConfig.company}</p>
                       </div>
                     </div>
                     
-                    <div className="mt-6 text-center animate-fade-in" style={{ animationDelay: '0.6s' }}>
+                    <div className="mt-6 text-center">
                       <p className="italic text-muted-foreground text-sm border-l-2 border-primary pl-4 text-left">
                         "Building the future of Deal Desk and Deal Operations — where enterprise-grade governance meets startup agility."
                       </p>
-                      <p className="mt-3 font-signature text-lg bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+                      <p className="mt-3 font-display text-sm font-semibold text-foreground text-left pl-4">
                         — {founderConfig.name}
                       </p>
                     </div>

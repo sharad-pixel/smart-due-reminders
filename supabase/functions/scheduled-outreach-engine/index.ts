@@ -10,7 +10,7 @@
  */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
-import { isAuthorizedCronRequest, unauthorizedResponse } from '../_shared/cronAuth.ts';
+import { authenticateCronOrUser, unauthorizedResponse } from '../_shared/cronAuth.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -38,12 +38,6 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  if (!(await isAuthorizedCronRequest(req))) {
-    return unauthorizedResponse(corsHeaders);
-  }
-
-
-
   const result: EngineResult = {
     phase: 'initializing',
     draftsGenerated: 0,
@@ -65,6 +59,14 @@ Deno.serve(async (req) => {
     }
   );
 
+  const auth = await authenticateCronOrUser(req, supabaseAdmin);
+  if (!auth.authorized) {
+    return unauthorizedResponse(corsHeaders);
+  }
+  const scopedAccountIds = !auth.isCron
+    ? Array.from(new Set([auth.userId, auth.effectiveAccountId].filter(Boolean) as string[]))
+    : null;
+
   try {
     console.log('[OUTREACH-ENGINE] Starting scheduled outreach engine...');
 
@@ -80,13 +82,16 @@ Deno.serve(async (req) => {
     const next24hStr = next24h.toISOString().split('T')[0];
 
     // Determine trigger type from request body
-    let triggerType = 'cron';
+    let triggerType = auth.isCron ? 'cron' : 'manual';
     let userId: string | null = null;
     try {
       const body = await req.json();
-      triggerType = body?.trigger_type || 'cron';
-      userId = body?.user_id || null;
+      triggerType = body?.trigger_type || triggerType;
+      userId = auth.isCron ? (body?.user_id || null) : (auth.effectiveAccountId || auth.userId);
     } catch { /* no body */ }
+    if (!auth.isCron) {
+      userId = auth.effectiveAccountId || auth.userId;
+    }
 
     // Log batch run start
     // batchRunId declared in outer scope
@@ -110,7 +115,7 @@ Deno.serve(async (req) => {
     console.log('[OUTREACH-ENGINE] Phase 1: Cancelling outreach for paid invoices...');
 
     // Find all pending/approved drafts where the invoice is now paid or terminal
-    const { data: draftsToCancel, error: cancelFetchError } = await supabaseAdmin
+    let cancelQuery = supabaseAdmin
       .from('ai_drafts')
       .select(`
         id,
@@ -126,6 +131,12 @@ Deno.serve(async (req) => {
       .is('sent_at', null)
       .in('invoices.status', TERMINAL_STATUSES)
       .limit(500);
+
+    if (scopedAccountIds) {
+      cancelQuery = cancelQuery.in('user_id', scopedAccountIds);
+    }
+
+    const { data: draftsToCancel, error: cancelFetchError } = await cancelQuery;
 
     if (cancelFetchError) {
       console.error('[OUTREACH-ENGINE] Error fetching drafts to cancel:', cancelFetchError);
@@ -162,11 +173,15 @@ Deno.serve(async (req) => {
 
     // Also deactivate invoice_outreach records for paid invoices
     // First get the invoice IDs that are terminal
-    const { data: terminalInvoices } = await supabaseAdmin
+    let termQuery = supabaseAdmin
       .from('invoices')
       .select('id')
       .in('status', TERMINAL_STATUSES)
       .limit(1000);
+    if (scopedAccountIds) {
+      termQuery = termQuery.in('user_id', scopedAccountIds);
+    }
+    const { data: terminalInvoices } = await termQuery;
 
     if (terminalInvoices && terminalInvoices.length > 0) {
       const terminalInvoiceIds = terminalInvoices.map(i => i.id);
@@ -199,7 +214,7 @@ Deno.serve(async (req) => {
     }
 
     // Fetch all active workflows with their invoices
-    const { data: workflows, error: workflowsError } = await supabaseAdmin
+    let wfQuery = supabaseAdmin
       .from('ai_workflows')
       .select(`
         id,
@@ -238,6 +253,12 @@ Deno.serve(async (req) => {
       .neq('invoices.aging_bucket', 'current')
       .eq('invoices.outreach_paused', false)
       .limit(2000);
+
+    if (scopedAccountIds) {
+      wfQuery = wfQuery.in('user_id', scopedAccountIds);
+    }
+
+    const { data: workflows, error: workflowsError } = await wfQuery;
 
     if (workflowsError) {
       console.error('[OUTREACH-ENGINE] Error fetching workflows:', workflowsError);
@@ -456,7 +477,7 @@ Deno.serve(async (req) => {
     console.log('[OUTREACH-ENGINE] Phase 3: Sending approved drafts due today...');
 
     try {
-      // Invoke via fetch with service-role Authorization so the cron auth branch matches.
+      // Preserve caller scope: cron triggers full send, user calls forward their own bearer token
       const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
       const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
       const cronSecret = Deno.env.get('CRON_SECRET') ?? '';
@@ -464,8 +485,14 @@ Deno.serve(async (req) => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${serviceKey}`,
-          ...(cronSecret ? { 'X-Cron-Secret': cronSecret } : {}),
+          ...(auth.isCron
+            ? {
+                'Authorization': `Bearer ${serviceKey}`,
+                ...(cronSecret ? { 'X-Cron-Secret': cronSecret } : {}),
+              }
+            : {
+                'Authorization': req.headers.get('Authorization') ?? '',
+              }),
         },
         body: JSON.stringify({ send_window_date: next24hStr }),
       });

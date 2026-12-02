@@ -229,47 +229,45 @@ const Pricing = () => {
       </section>
 
       {/* Inclusive Mission Section */}
-      <section className="py-16 px-4 bg-gradient-to-r from-primary/5 via-accent/5 to-primary/5">
+      <section className="py-16 px-4 border-y border-border/80 bg-card">
         <div className="container mx-auto max-w-4xl text-center">
-          <div className="flex justify-center mb-6">
-            <div className="p-4 rounded-full bg-primary/10">
-              <Heart className="h-8 w-8 text-primary" />
-            </div>
+          <div className="text-xs font-semibold uppercase tracking-[0.16em] text-primary mb-3">
+            Built to Scale With Your Volume
           </div>
-          <h2 className="text-2xl md:text-3xl font-bold mb-4">
-            AR Automation for <span className="text-primary">Every</span> Business
+          <h2 className="text-2xl md:text-3xl font-bold tracking-tight mb-4">
+            Revenue Intelligence for <span className="text-primary">Every</span> Stage
           </h2>
-          <p className="text-lg text-muted-foreground mb-8 max-w-2xl mx-auto">
+          <p className="text-base text-muted-foreground mb-10 max-w-2xl mx-auto leading-relaxed">
             We believe every business—small or large—deserves AR automation and collection intelligence 
             so you can get paid on time. Unlike competitors that only serve enterprise-scale operations, 
             Recouply.ai is built for businesses at every stage.
           </p>
           
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mt-8">
-            <div className="bg-card rounded-xl p-6 border shadow-sm">
-              <div className="flex justify-center mb-3">
-                <Users className="h-6 w-6 text-primary" />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mt-8 text-left">
+            <div className="enterprise-card p-6">
+              <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center mb-4">
+                <Users className="h-4.5 w-4.5 text-primary" />
               </div>
-              <h3 className="font-semibold mb-2">Launch</h3>
-              <p className="text-sm text-muted-foreground">
+              <h3 className="font-semibold text-base mb-1.5">Launch</h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">
                 Start at just ${PLAN_CONFIGS.launch.monthlyPrice}/mo with {PLAN_CONFIGS.launch.creditAllotment} credits and full platform access
               </p>
             </div>
-            <div className="bg-card rounded-xl p-6 border shadow-sm">
-              <div className="flex justify-center mb-3">
-                <Building2 className="h-6 w-6 text-primary" />
+            <div className="enterprise-card p-6">
+              <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center mb-4">
+                <Building2 className="h-4.5 w-4.5 text-primary" />
               </div>
-              <h3 className="font-semibold mb-2">Growing Teams</h3>
-              <p className="text-sm text-muted-foreground">
+              <h3 className="font-semibold text-base mb-1.5">Growing Teams</h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">
                 Scale with volume-based pricing that grows with you
               </p>
             </div>
-            <div className="bg-card rounded-xl p-6 border shadow-sm">
-              <div className="flex justify-center mb-3">
-                <Zap className="h-6 w-6 text-primary" />
+            <div className="enterprise-card p-6">
+              <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center mb-4">
+                <Zap className="h-4.5 w-4.5 text-primary" />
               </div>
-              <h3 className="font-semibold mb-2">Enterprise Ready</h3>
-              <p className="text-sm text-muted-foreground">
+              <h3 className="font-semibold text-base mb-1.5">Enterprise Ready</h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">
                 Custom integrations for high-volume operations
               </p>
             </div>
@@ -281,7 +279,7 @@ const Pricing = () => {
       <CostComparisonSection onCTAClick={() => handlePlanClick("growth")} />
 
       {/* Per-Invoice ROI & AI vs Human Comparison */}
-      <section className="py-16 px-4 bg-gradient-to-b from-primary/5 to-background">
+      <section className="py-16 px-4 bg-background">
         <div className="container mx-auto max-w-5xl">
           <div className="text-center mb-10">
             <h2 className="text-3xl md:text-4xl font-bold mb-3">
@@ -294,11 +292,11 @@ const Pricing = () => {
 
           {/* The Math */}
           <div className="grid md:grid-cols-3 gap-6 mb-12">
-            <Card className="border-2 border-primary relative overflow-hidden">
+            <Card className="border border-primary/40 border-t-2 border-t-primary relative overflow-hidden shadow-sm">
               <div className="absolute top-0 left-0 right-0 h-1 bg-primary" />
               <CardContent className="pt-8 text-center">
                 <p className="text-sm font-semibold text-primary uppercase tracking-wide mb-3">Recouply.ai Cost</p>
-                <div className="text-6xl font-bold text-primary mb-2">{formatPrice(INVOICE_PRICING.perInvoice, { showCents: true })}</div>
+                <div className="text-5xl font-bold font-mono tabular-nums text-primary mb-2">{formatPrice(INVOICE_PRICING.perInvoice, { showCents: true })}</div>
                 <p className="text-muted-foreground text-sm mb-4">per invoice / month</p>
                 <div className="bg-primary/5 rounded-lg p-3 text-sm">
                   <p className="font-medium text-foreground">6 AI agents, 24/7, zero oversight needed</p>
@@ -307,10 +305,10 @@ const Pricing = () => {
               </CardContent>
             </Card>
 
-            <Card className="border-2 border-muted">
+            <Card className="border border-border shadow-sm">
               <CardContent className="pt-8 text-center">
                 <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Avg. Invoice Value</p>
-                <div className="text-6xl font-bold text-foreground mb-2">$4,000</div>
+                <div className="text-5xl font-bold font-mono tabular-nums text-foreground mb-2">$4,000</div>
                 <p className="text-muted-foreground text-sm mb-4">typical B2B invoice at risk</p>
                 <div className="bg-muted/50 rounded-lg p-3 text-sm">
                   <p className="font-medium text-foreground">One missed invoice = real revenue loss</p>

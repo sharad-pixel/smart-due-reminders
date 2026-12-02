@@ -3,3 +3,10 @@
 - [x] Recover missed replies and verify AI results in the signed-in Inbound page.
 - [x] Fix document upload permissions without exposing private documents.
 - [x] Allow invoice wire/payment attachments and verify upload and recipient download.
+- [x] Audit and repair scheduled cron jobs (outreach engine, draft catch-up, intelligence reports).
+- [x] Harden and fix Inbound -> AI -> Tasks -> Task Alerts end-to-end pipeline (auth, transactional status, stale lock recovery, email delivery checks, deep-links, unified bell/sidebar badge).
+- [x] Fix automated workflows (manual outreach controls, daily digest email retry, permanent bounce/validation handling in auto-send, sync-subscription auth response, broadcast & weekly rep summary auth).
+- [x] Implement enterprise design system (Manrope + IBM Plex Sans/Mono typography, refined semantic tokens, unified headers/cards/badges).
+- [x] Redesign marketing chrome & pages (fix nav collision, cookie/chat overlap, Home hero, ThreeWays, O2C, Resources contrast, Pricing, Solutions, About).
+- [x] Polish authenticated app pages (Dashboard, Inbound AI, Tasks, Invoices, Debtors, Sidebar/Layout, MaintenanceGuard).
+- [x] Verify backend flows, run unit tests, and visually inspect desktop + mobile marketing and signed-in app pages via Playwright.

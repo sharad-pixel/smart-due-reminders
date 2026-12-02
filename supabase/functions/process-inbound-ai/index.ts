@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { authenticateCronOrUser, unauthorizedResponse } from "../_shared/cronAuth.ts";
 
 /**
  * AI PROCESSING FOR INBOUND EMAILS
@@ -289,11 +290,21 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   const supabase = createClient(
     Deno.env.get("SUPABASE_URL") ?? "",
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+    serviceKey,
     { auth: { persistSession: false } }
   );
+
+  const auth = await authenticateCronOrUser(req, supabase);
+  if (!auth.authorized) {
+    console.warn("[AI-PROCESS] Rejected unauthorized request:", auth.errorDetail);
+    return unauthorizedResponse(corsHeaders);
+  }
+  const scopedAccountIds = !auth.isCron
+    ? Array.from(new Set([auth.userId, auth.effectiveAccountId].filter(Boolean) as string[]))
+    : null;
 
   const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
   if (!LOVABLE_API_KEY) {
@@ -325,12 +336,18 @@ serve(async (req) => {
     if (requestedEmailId) {
       console.log(`[AI-PROCESS] Targeted processing requested for email ${requestedEmailId}`);
 
-      const { data: claimedEmail, error: targetedClaimError } = await supabase
+      let targetedQuery = supabase
         .from("inbound_emails")
-        .update({ status: "processing" })
+        .update({ status: "processing", updated_at: new Date().toISOString() })
         .eq("id", requestedEmailId)
         .is("ai_summary", null)
-        .in("status", ["received", "linked"])
+        .in("status", ["received", "linked", "error"]);
+
+      if (scopedAccountIds) {
+        targetedQuery = targetedQuery.in("user_id", scopedAccountIds);
+      }
+
+      const { data: claimedEmail, error: targetedClaimError } = await targetedQuery
         .select("id")
         .maybeSingle();
 
@@ -368,43 +385,76 @@ serve(async (req) => {
         });
       }
     } else {
-      // Step 1: Atomically claim unprocessed emails by setting status to 'processing'
-      // This prevents duplicate processing when cron triggers overlap
-      const { data: claimedIds, error: claimError } = await supabase
-        .rpc("claim_inbound_emails_for_processing", { batch_limit: 50 });
-
-      if (claimError) {
-        console.error("[AI-PROCESS] Failed to claim emails:", claimError.message);
-        // Fallback: use the old select method but with tighter status filter
-      }
-
-      emailIds = claimedIds?.map((r: any) => r.id) || [];
-
-      if (emailIds.length === 0) {
-        // Fallback: try direct select (in case RPC doesn't exist yet)
-        const { data: fallbackEmails, error: fbError } = await supabase
+      if (scopedAccountIds) {
+        // User-triggered batch run: strictly scoped to caller's account
+        const { data: userEmails, error: userEmailsErr } = await supabase
           .from("inbound_emails")
           .select("id")
+          .in("user_id", scopedAccountIds)
           .is("ai_summary", null)
-          .in("status", ["received", "linked"])
+          .in("status", ["received", "linked", "error"])
           .limit(50);
 
-        if (fbError || !fallbackEmails?.length) {
+        if (userEmailsErr || !userEmails?.length) {
           return new Response(JSON.stringify({ success: true, processed: 0, message: "No emails to process" }), {
             status: 200,
             headers: { ...corsHeaders, "Content-Type": "application/json" },
           });
         }
 
-        // Mark as processing to prevent concurrent runs
-        const fbIds = fallbackEmails.map((e: any) => e.id);
-        await supabase
+        const candidateIds = userEmails.map((e: any) => e.id);
+        const { data: actuallyClaimed } = await supabase
           .from("inbound_emails")
-          .update({ status: "processing" })
-          .in("id", fbIds)
-          .in("status", ["received", "linked"]); // Double-check status to avoid race
+          .update({ status: "processing", updated_at: new Date().toISOString() })
+          .in("id", candidateIds)
+          .in("status", ["received", "linked", "error"])
+          .select("id");
 
-        emailIds.push(...fbIds);
+        emailIds = (actuallyClaimed || []).map((r: any) => r.id);
+      } else {
+        // Step 1: Atomically claim unprocessed emails by setting status to 'processing'
+        const { data: claimedIds, error: claimError } = await supabase
+          .rpc("claim_inbound_emails_for_processing", { batch_limit: 50 });
+
+        if (claimError) {
+          console.error("[AI-PROCESS] Failed to claim emails:", claimError.message);
+        }
+
+        emailIds = claimedIds?.map((r: any) => r.id) || [];
+
+        if (emailIds.length === 0) {
+          // Fallback: direct select + atomic claim returning only rows actually updated
+          const { data: fallbackEmails, error: fbError } = await supabase
+            .from("inbound_emails")
+            .select("id")
+            .is("ai_summary", null)
+            .in("status", ["received", "linked"])
+            .limit(50);
+
+          if (fbError || !fallbackEmails?.length) {
+            return new Response(JSON.stringify({ success: true, processed: 0, message: "No emails to process" }), {
+              status: 200,
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+            });
+          }
+
+          const fbIds = fallbackEmails.map((e: any) => e.id);
+          const { data: actuallyClaimed } = await supabase
+            .from("inbound_emails")
+            .update({ status: "processing", updated_at: new Date().toISOString() })
+            .in("id", fbIds)
+            .in("status", ["received", "linked"])
+            .select("id");
+
+          emailIds = (actuallyClaimed || []).map((r: any) => r.id);
+        }
+      }
+
+      if (emailIds.length === 0) {
+        return new Response(JSON.stringify({ success: true, processed: 0, message: "No emails to process" }), {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
       }
     }
 
@@ -628,7 +678,7 @@ Extract summary and actions.`;
         const sentiment = parsed.sentiment || "neutral";
         const actions = parsed.actions || [];
 
-        // Update inbound_emails with full categorization
+        // Persist AI categorization first while keeping status='processing' until task creation succeeds
         await supabase
           .from("inbound_emails")
           .update({
@@ -640,10 +690,13 @@ Extract summary and actions.`;
             ai_sentiment: sentiment,
             ai_actions: actions,
             ai_processed_at: new Date().toISOString(),
-            status: "processed",
             action_status: actions.length > 0 ? "open" : "closed",
+            updated_at: new Date().toISOString(),
           })
           .eq("id", email.id);
+
+        let taskCreationFailed = false;
+        let taskCreationErrorMsg: string | null = null;
 
         // Create tasks from actions with full context for follow-up
         if (actions.length > 0 && email.user_id && email.debtor_id) {
@@ -701,6 +754,8 @@ Extract summary and actions.`;
 
             if (closureTaskError) {
               console.error(`[AI-PROCESS] Error creating closure task:`, closureTaskError.message);
+              taskCreationFailed = true;
+              taskCreationErrorMsg = closureTaskError.message;
             } else {
               console.log(`[AI-PROCESS] ✅ Created closure task ${closureTask?.id} for paid invoice`);
 
@@ -709,6 +764,7 @@ Extract summary and actions.`;
                 try {
                   await supabase.functions.invoke("notify-task-created", {
                     body: { taskId: closureTask.id, creatorUserId: email.user_id },
+                    headers: { Authorization: `Bearer ${serviceKey}` },
                   });
                 } catch (e) {
                   console.warn(`[AI-PROCESS] Notification failed for closure task:`, e);
@@ -859,6 +915,8 @@ Return JSON only:
               
             if (taskError) {
               console.error(`[AI-PROCESS] Error creating tasks:`, taskError.message);
+              taskCreationFailed = true;
+              taskCreationErrorMsg = taskError.message;
             } else {
               console.log(`[AI-PROCESS] Created ${tasks.length} tasks for email ${email.id}`);
               
@@ -874,6 +932,7 @@ Return JSON only:
                         inboundEmailId: email.id,
                         creatorUserId: email.user_id,
                       },
+                      headers: { Authorization: `Bearer ${serviceKey}` },
                     }
                   );
 
@@ -896,6 +955,29 @@ Return JSON only:
           }
           }
         }
+
+        // Finalize email status AFTER task creation completes
+        if (taskCreationFailed) {
+          await supabase
+            .from("inbound_emails")
+            .update({
+              status: "error",
+              ai_summary: null,
+              error_message: `Task creation failed: ${taskCreationErrorMsg || "unknown error"}`,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", email.id);
+          continue;
+        }
+
+        await supabase
+          .from("inbound_emails")
+          .update({
+            status: "processed",
+            error_message: null,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", email.id);
 
         // Trigger automatic workflow engagement for external emails linked to invoices (skip for paid/settled)
         if (!isInternalCommunication && email.invoice_id && email.user_id && !invoiceIsSettled) {

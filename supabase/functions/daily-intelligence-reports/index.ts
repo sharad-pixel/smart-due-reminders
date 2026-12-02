@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { isAuthorizedCronRequest } from "../_shared/cronAuth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -27,22 +28,22 @@ serve(async (req) => {
 
     console.log("[DAILY-INTELLIGENCE] Starting daily intelligence report generation");
 
+    const isCronOrService = await isAuthorizedCronRequest(req);
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
+    if (!isCronOrService && !authHeader) {
       return new Response(JSON.stringify({ error: "No authorization header" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const token = authHeader.replace("Bearer ", "");
+    const token = (authHeader || "").replace("Bearer ", "");
 
     // Determine if this is a cron/service-role call or a user-initiated call
     let targetUserIds: string[] = [];
 
-    // Only the service-role key is treated as a privileged cron caller.
-    // The public anon key MUST NOT grant service-level access.
-    const isServiceCall = token === supabaseServiceKey;
+    // Cron secret or service-role bearer grants scheduled all-account access.
+    const isServiceCall = isCronOrService || token === supabaseServiceKey;
 
     if (isServiceCall) {
       // Cron job: process all users who have active debtors

@@ -110,6 +110,30 @@ export const useNotifications = () => {
             setUnreadCount(prev => prev + 1);
           }
         )
+        .on(
+          'postgres_changes',
+          {
+            event: 'UPDATE',
+            schema: 'public',
+            table: 'user_notifications',
+            filter: `user_id=eq.${user.id}`
+          },
+          () => {
+            if (mounted) fetchNotifications();
+          }
+        )
+        .on(
+          'postgres_changes',
+          {
+            event: 'DELETE',
+            schema: 'public',
+            table: 'user_notifications',
+            filter: `user_id=eq.${user.id}`
+          },
+          () => {
+            if (mounted) fetchNotifications();
+          }
+        )
         .subscribe();
 
       channelRef.current = channel;

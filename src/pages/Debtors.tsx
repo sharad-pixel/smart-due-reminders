@@ -402,10 +402,10 @@ const Debtors = () => {
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-0">
           <div>
             <div className="flex items-center gap-3">
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-primary">Accounts</h1>
+              <h1 className="page-header-title">Accounts</h1>
               <SetupRequiredBadge show={!onboardingStatus.hasAccounts} label="Add accounts to complete setup" />
             </div>
-            <p className="text-muted-foreground mt-1 sm:mt-2 text-sm sm:text-base">
+            <p className="page-header-subtitle">
               Manage your customer accounts • <span className="font-medium">{debtors.length} total accounts</span>
             </p>
           </div>

@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { Resend } from "https://esm.sh/resend@2.0.0";
 import { wrapEnterpriseEmail, BRAND } from "../_shared/enterpriseEmailTemplate.ts";
+import { authenticateCronOrUser, unauthorizedResponse } from "../_shared/cronAuth.ts";
 
 /**
  * CONSOLIDATED INBOUND TASK NOTIFICATION
@@ -93,7 +94,7 @@ function generateConsolidatedEmailHtml(params: {
     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
       <tr>
         <td style="text-align: center;">
-          <a href="https://recouply.ai/tasks"
+          <a href="https://recouply.ai/tasks${tasks[0]?.id ? `?taskId=${tasks[0].id}` : ""}"
              style="display: inline-block; padding: 12px 28px; font-size: 14px; font-weight: 600; color: #ffffff; background-color: ${ctaColor}; text-decoration: none; border-radius: 6px;">
             View Tasks in Recouply →
           </a>
@@ -119,6 +120,11 @@ serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    const auth = await authenticateCronOrUser(req, supabase);
+    if (!auth.authorized) {
+      return unauthorizedResponse(corsHeaders);
+    }
 
     const { taskIds, inboundEmailId, creatorUserId }: InboundTasksRequest = await req.json();
 
@@ -195,6 +201,14 @@ serve(async (req) => {
       if (creatorAccount?.account_id) accountOwnerId = creatorAccount.account_id;
     }
 
+    // Non-internal callers must belong to the same account as the tasks
+    if (!auth.isCron && auth.effectiveAccountId !== accountOwnerId && auth.userId !== accountOwnerId) {
+      return new Response(
+        JSON.stringify({ error: "Forbidden" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const { data: teamMembers } = await supabase
       .from("account_users")
       .select("user_id, email, profiles!account_users_user_id_fkey(id, name, email)")
@@ -255,7 +269,7 @@ serve(async (req) => {
       type: "task_created",
       title: `${tasks.length} Task${tasks.length > 1 ? "s" : ""} from Inbound Email`,
       message: `AI created ${tasks.length} task${tasks.length > 1 ? "s" : ""} (${taskSummaries}) from email: "${inboundEmail.subject?.substring(0, 40) || "No subject"}..." for ${debtorName}`,
-      link: "/tasks",
+      link: firstTask?.id ? `/tasks?taskId=${firstTask.id}` : "/tasks",
       source_type: "inbound_email",
       source_id: inboundEmailId,
       sender_id: creatorUserId,
@@ -282,6 +296,7 @@ serve(async (req) => {
 
     // Send ONE consolidated email per user
     let emailsSent = 0;
+    const emailErrors: string[] = [];
     const emailRecipients = usersToNotify.filter((user) => !user.userId || !existingNotificationUserIds.has(user.userId));
 
     for (const user of emailRecipients) {
@@ -295,22 +310,36 @@ serve(async (req) => {
           branding: userBranding,
         });
 
-        await resend.emails.send({
+        const sendResult = await resend.emails.send({
           from: "Recouply <notifications@send.inbound.services.recouply.ai>",
           to: [user.email],
           subject: `📋 ${tasks.length} Task${tasks.length > 1 ? "s" : ""} Created: ${inboundEmail.subject?.substring(0, 40) || "Inbound Email"}`,
           html: emailHtml,
         });
-        emailsSent++;
+        if ((sendResult as any)?.error) {
+          const errMsg = (sendResult as any).error?.message || JSON.stringify((sendResult as any).error);
+          console.error(`[NOTIFY-INBOUND-TASKS] Resend rejected email for ${user.email}:`, errMsg);
+          emailErrors.push(`${user.email}: ${errMsg}`);
+        } else {
+          emailsSent++;
+        }
       } catch (emailError) {
-        console.error(`[NOTIFY-INBOUND-TASKS] Email error for ${user.email}:`, emailError);
+        const errMsg = emailError instanceof Error ? emailError.message : String(emailError);
+        console.error(`[NOTIFY-INBOUND-TASKS] Email error for ${user.email}:`, errMsg);
+        emailErrors.push(`${user.email}: ${errMsg}`);
       }
     }
 
     console.log(`[NOTIFY-INBOUND-TASKS] ✅ Sent ${emailsSent} consolidated emails, ${notifications.length} in-app notifications (${existingNotificationUserIds.size} duplicate recipients skipped)`);
 
     return new Response(
-      JSON.stringify({ success: true, notified: notifications.length, emailsSent, tasksCount: tasks.length }),
+      JSON.stringify({
+        success: true,
+        notified: notifications.length,
+        emailsSent,
+        tasksCount: tasks.length,
+        ...(emailErrors.length > 0 ? { emailErrors } : {}),
+      }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error: any) {

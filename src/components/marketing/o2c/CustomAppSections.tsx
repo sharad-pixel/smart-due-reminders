@@ -16,9 +16,9 @@ const H2 = ({ children, className = "" }: { children: React.ReactNode; className
 export function ThreeWaysSection() {
   const cards = [
     {
-      icon: Layers, tag: "Collections Intelligence", title: "Improve Collections Today",
-      text: "Use Recouply.ai to manage receivables, aging, collections activity, customer communication, risk, and team workflows.",
-      items: ["Collections workflows", "Aging management", "Customer outreach", "Invoice visibility", "Team assignments", "Collections intelligence", "Risk visibility", "AI-assisted communication"],
+      icon: Layers, tag: "Revenue Intelligence", title: "Accelerate Receivables Today",
+      text: "Use Recouply.ai to manage receivables, aging, customer communication, risk scoring, cash forecasting, and team workflows.",
+      items: ["Revenue & risk intelligence", "Automated outreach workflows", "Aging & DSO management", "Invoice & payment visibility", "Customer payment portal", "Team assignments & tasks", "Inbound reply AI", "ERP & CRM integrations"],
       cta: "Start Free", href: "/signup", featured: false,
     },
     {
@@ -42,15 +42,20 @@ export function ThreeWaysSection() {
       </p>
       <div className="mt-12 grid gap-6 lg:grid-cols-3">
         {cards.map((c) => (
-          <div key={c.tag} className={`rounded-2xl border p-7 flex flex-col ${c.featured ? "border-primary/30 bg-primary/5" : "border-border bg-card"}`}>
+          <div
+            key={c.tag}
+            className={`enterprise-card p-7 flex flex-col ${
+              c.featured ? "border-primary/40 border-t-2 border-t-primary shadow-md" : ""
+            }`}
+          >
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-primary">
               <c.icon className="h-4 w-4" /> {c.tag}
             </div>
-            <h3 className="mt-3 text-2xl font-semibold">{c.title}</h3>
-            <p className="mt-3 text-sm text-muted-foreground">{c.text}</p>
-            <ul className="mt-6 space-y-2 text-sm">
+            <h3 className="mt-3 text-xl font-semibold text-foreground">{c.title}</h3>
+            <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">{c.text}</p>
+            <ul className="mt-6 space-y-2 text-sm text-foreground/85">
               {c.items.map((i) => (
-                <li key={i} className="flex items-start gap-2"><CheckCircle2 className="h-4 w-4 text-accent shrink-0 mt-0.5" />{i}</li>
+                <li key={i} className="flex items-start gap-2.5"><CheckCircle2 className="h-4 w-4 text-success shrink-0 mt-0.5" />{i}</li>
               ))}
             </ul>
             <div className="mt-auto pt-8">
