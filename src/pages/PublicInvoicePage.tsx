@@ -8,6 +8,7 @@ import venmoLogo from "@/assets/venmo-logo.png";
 import paypalLogo from "@/assets/paypal-logo.png";
 import cashappLogo from "@/assets/cashapp-logo.png";
 import stripeLogo from "@/assets/stripe-logo.png";
+import { formatInvoiceDate, formatInvoicePeriod } from "@/lib/invoicePeriod";
 
 const QR_LOGOS: Record<string, string> = {
   Venmo: venmoLogo,
@@ -37,6 +38,7 @@ interface LineItemRecord {
   line_total: number | null;
   line_type: string | null;
   unit_type: string | null;
+  billing_period?: string | null;
 }
 
 interface PublicInvoiceData {
@@ -54,6 +56,9 @@ interface PublicInvoiceData {
     processing_fee_amount: number | null;
     due_date: string;
     issue_date: string;
+    billing_period_start?: string | null;
+    billing_period_end?: string | null;
+    billing_frequency?: string | null;
     status: string;
     payment_terms: string | null;
     currency: string | null;
@@ -207,8 +212,8 @@ const PublicInvoicePage = () => {
     return `$${val.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   };
 
-  const formatDate = (d: string) =>
-    new Date(d).toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" });
+  const formatDate = (d: string) => formatInvoiceDate(d) ?? d;
+  const servicePeriod = formatInvoicePeriod(invoice.billing_period_start, invoice.billing_period_end);
 
   const credits = transactions.filter(t => t.transaction_type === 'credit');
   const writeOffs = transactions.filter(t => t.transaction_type === 'write_off');
@@ -402,6 +407,12 @@ const PublicInvoicePage = () => {
                       <span className="font-semibold" style={{ color: hc }}>Due Date:</span>{" "}
                       {formatDate(invoice.due_date)}
                     </div>
+                    {servicePeriod && (
+                      <div>
+                        <span className="font-semibold" style={{ color: hc }}>Service Period:</span>{" "}
+                        {servicePeriod}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -438,21 +449,33 @@ const PublicInvoicePage = () => {
                 className="grid text-xs font-bold uppercase tracking-wider text-white px-4 py-2 rounded-t"
                 style={{
                   backgroundColor: hc,
-                  gridTemplateColumns: template?.show_po_number ? "1fr 1fr 1fr" : "1fr 1fr",
+                  gridTemplateColumns: [
+                    "1fr",
+                    "1fr",
+                    ...(servicePeriod ? ["1.3fr"] : []),
+                    ...(template?.show_po_number ? ["1fr"] : []),
+                  ].join(" "),
                 }}
               >
                 <span>Terms</span>
                 <span>Due Date</span>
+                {servicePeriod && <span>Service Period</span>}
                 {template?.show_po_number && <span>PO #</span>}
               </div>
               <div
                 className="grid text-sm px-4 py-2 border-x border-b rounded-b text-gray-700"
                 style={{
-                  gridTemplateColumns: template?.show_po_number ? "1fr 1fr 1fr" : "1fr 1fr",
+                  gridTemplateColumns: [
+                    "1fr",
+                    "1fr",
+                    ...(servicePeriod ? ["1.3fr"] : []),
+                    ...(template?.show_po_number ? ["1fr"] : []),
+                  ].join(" "),
                 }}
               >
                 <span>{invoice.payment_terms || "Net 30"}</span>
                 <span>{formatDate(invoice.due_date)}</span>
+                {servicePeriod && <span>{servicePeriod}</span>}
                 {template?.show_po_number && (
                   <span className="text-gray-400">{invoice.po_number || "—"}</span>
                 )}
@@ -497,6 +520,11 @@ const PublicInvoicePage = () => {
                       >
                         <div className="pr-3">
                           <div className="font-semibold text-gray-800 leading-snug">{name}</div>
+                          {li.billing_period && (
+                            <div className="text-xs text-gray-500 mt-0.5">
+                              Period: {li.billing_period}
+                            </div>
+                          )}
                           {details && (
                             <div className="text-xs text-gray-500 mt-1 whitespace-pre-line leading-snug">
                               {details}

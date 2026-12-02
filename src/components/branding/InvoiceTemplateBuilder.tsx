@@ -126,7 +126,7 @@ export const InvoiceTemplateBuilder = ({
       if (!effectiveAccountId) return null;
       const { data, error } = await supabase
         .from("invoices")
-        .select("id, product_description, invoice_number, reference_id, amount, due_date, issue_date, notes")
+        .select("id, product_description, invoice_number, reference_id, amount, due_date, issue_date, billing_period_start, billing_period_end, notes")
         .eq("user_id", effectiveAccountId)
         .order("created_at", { ascending: false })
         .limit(1)
@@ -481,6 +481,8 @@ export const InvoiceTemplateBuilder = ({
             amount: sampleInvoice.amount || null,
             due_date: sampleInvoice.due_date || null,
             issue_date: sampleInvoice.issue_date || null,
+            billing_period_start: sampleInvoice.billing_period_start || null,
+            billing_period_end: sampleInvoice.billing_period_end || null,
             notes: sampleInvoice.notes || null,
           } : undefined}
         />

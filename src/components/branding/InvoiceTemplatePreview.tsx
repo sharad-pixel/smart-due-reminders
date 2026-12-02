@@ -5,6 +5,7 @@ import type { InvoiceTemplateData } from "./InvoiceTemplateBuilder";
 import venmoLogo from "@/assets/venmo-logo.png";
 import paypalLogo from "@/assets/paypal-logo.png";
 import cashappLogo from "@/assets/cashapp-logo.png";
+import { formatInvoiceDate, formatInvoicePeriod } from "@/lib/invoicePeriod";
 
 interface SampleInvoice {
   description: string | null;
@@ -13,6 +14,8 @@ interface SampleInvoice {
   amount: number | null;
   due_date: string | null;
   issue_date: string | null;
+  billing_period_start?: string | null;
+  billing_period_end?: string | null;
   notes: string | null;
 }
 
@@ -40,10 +43,7 @@ export const InvoiceTemplatePreview = ({
 
   const hc = template.header_color || "#1a56db";
 
-  const formatDate = (d: string | null | undefined) => {
-    if (!d) return "—";
-    return new Date(d).toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" });
-  };
+  const formatDate = (d: string | null | undefined) => formatInvoiceDate(d) ?? "—";
 
   const formatCurrency = (val: number | null | undefined) => {
     if (val == null) return "$730,260.92";
@@ -55,6 +55,15 @@ export const InvoiceTemplatePreview = ({
   const amount = formatCurrency(sampleInvoice?.amount);
   const issueDate = sampleInvoice?.issue_date ? formatDate(sampleInvoice.issue_date) : "04/06/2026";
   const dueDate = sampleInvoice?.due_date ? formatDate(sampleInvoice.due_date) : "05/09/2026";
+  const servicePeriod = sampleInvoice
+    ? formatInvoicePeriod(sampleInvoice.billing_period_start, sampleInvoice.billing_period_end)
+    : "04/01/2026 – 04/30/2026";
+  const periodStartDisplay = sampleInvoice
+    ? formatInvoiceDate(sampleInvoice.billing_period_start) ?? issueDate
+    : "04/01/2026";
+  const periodEndDisplay = sampleInvoice
+    ? formatInvoiceDate(sampleInvoice.billing_period_end) ?? dueDate
+    : "04/30/2026";
 
   return (
     <Card>
@@ -133,6 +142,14 @@ export const InvoiceTemplatePreview = ({
                     </span>{" "}
                     {dueDate}
                   </div>
+                  {servicePeriod && (
+                    <div>
+                      <span className="font-semibold" style={{ color: hc }}>
+                        Service Period:
+                      </span>{" "}
+                      {servicePeriod}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -233,8 +250,8 @@ export const InvoiceTemplatePreview = ({
             <div className="border-x border-b rounded-b divide-y">
               <div className="grid grid-cols-4 text-[10px] px-2.5 py-1.5 text-gray-700">
                 <span>{desc}</span>
-                <span className="text-center">{issueDate}</span>
-                <span className="text-center">{dueDate}</span>
+                <span className="text-center">{periodStartDisplay}</span>
+                <span className="text-center">{periodEndDisplay}</span>
                 <span className="text-right">{amount}</span>
               </div>
             </div>
