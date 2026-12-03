@@ -57,6 +57,20 @@
       "when": 1796248298210,
       "tag": "0007_restrict_field_definitions_and_document_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796318068858,
+      "tag": "0008_optimize_workflows_triggers_and_log_cleanup",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796318254811,
+      "tag": "0009_optimize_cleanup_background_logs_index_scan",
+      "breakpoints": true
     }
   ]
 }

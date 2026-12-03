@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
       // Find the workflow for this aging bucket
       const { data: workflow, error: workflowError } = await supabase
         .from('collection_workflows')
-        .select('*')
+        .select('*, collection_workflow_steps(day_offset, step_order)')
         .eq('aging_bucket', aging_bucket)
         .eq('is_active', true)
         .or(`user_id.eq.${user.id},user_id.is.null`)
@@ -86,27 +86,46 @@ Deno.serve(async (req) => {
         );
       }
 
-      // First, deactivate existing workflows for these invoices
-      await supabase
+      const steps = (workflow.collection_workflow_steps as Array<{ day_offset: number; step_order: number }>) || [];
+      const cadenceDays = steps.length > 0
+        ? steps.sort((a, b) => a.step_order - b.step_order).map((s) => s.day_offset)
+        : [0, 3, 7, 14, 21];
+
+      // Reuse existing active workflows in place instead of churning duplicate rows
+      const { data: existingActive } = await supabase
         .from('ai_workflows')
-        .update({ is_active: false })
+        .select('id, invoice_id')
         .in('invoice_id', invoice_ids)
-        .eq('user_id', user.id);
+        .eq('user_id', user.id)
+        .eq('is_active', true);
 
-      // Create new workflow assignments
-      const workflowInserts = invoice_ids.map(invoice_id => ({
-        invoice_id,
-        user_id: user.id,
-        is_active: true,
-        cadence_days: [],
-        tone: 'friendly' as const,
-      }));
+      const existingByInvoice = new Set((existingActive || []).map((w: any) => w.invoice_id));
+      const existingIds = (existingActive || []).map((w: any) => w.id);
 
-      const { error: insertError } = await supabase
-        .from('ai_workflows')
-        .insert(workflowInserts);
+      if (existingIds.length > 0) {
+        const { error: updateErr } = await supabase
+          .from('ai_workflows')
+          .update({ cadence_days: cadenceDays, updated_at: new Date().toISOString() })
+          .in('id', existingIds);
+        if (updateErr) throw updateErr;
+      }
 
-      if (insertError) throw insertError;
+      const missingIds = invoice_ids.filter((id) => !existingByInvoice.has(id));
+      if (missingIds.length > 0) {
+        const workflowInserts = missingIds.map((invoice_id) => ({
+          invoice_id,
+          user_id: user.id,
+          is_active: true,
+          cadence_days: cadenceDays,
+          tone: 'friendly' as const,
+        }));
+
+        const { error: insertError } = await supabase
+          .from('ai_workflows')
+          .insert(workflowInserts);
+
+        if (insertError && insertError.code !== '23505') throw insertError;
+      }
 
       return new Response(
         JSON.stringify({ 

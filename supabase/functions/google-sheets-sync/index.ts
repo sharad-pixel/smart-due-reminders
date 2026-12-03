@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { encryptToken, readToken } from "../_shared/tokenCrypto.ts";
+import { hasGoogleSheetPushChanges } from "../_shared/syncBatching.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -1434,6 +1435,7 @@ Deno.serve(async (req) => {
     // Throttled progress updater — max once per 2 seconds to reduce DB writes
     let lastProgressUpdate = 0;
     const updateProgress = async (status: string, progress: Record<string, any>) => {
+      if (isScheduled && status === 'syncing') return;
       const now = Date.now();
       if (now - lastProgressUpdate < 2000 && status === 'syncing') return;
       lastProgressUpdate = now;
@@ -1483,12 +1485,16 @@ Deno.serve(async (req) => {
       throw syncError;
     }
 
-    await supabase.from('ingestion_audit_log').insert({
-      user_id: user.id,
-      organization_id: orgId,
-      event_type: `sheet_sync_${direction}`,
-      event_details: { template_id: template.id, template_type: template.template_type, direction, ...result },
-    });
+    const shouldLogAudit =
+      !isScheduled || direction !== 'push' || hasGoogleSheetPushChanges(result);
+    if (shouldLogAudit) {
+      await supabase.from('ingestion_audit_log').insert({
+        user_id: user.id,
+        organization_id: orgId,
+        event_type: `sheet_sync_${direction}`,
+        event_details: { template_id: template.id, template_type: template.template_type, direction, ...result },
+      });
+    }
 
     return new Response(JSON.stringify({ success: true, direction, templateType: template.template_type, ...result }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },

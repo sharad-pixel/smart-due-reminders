@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { chunkArray } from "../_shared/syncBatching.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -197,213 +198,163 @@ Deno.serve(async (req) => {
         payments: payments.length
       });
 
-      // Process customers and sync contacts
-      for (const customer of customers) {
-        let debtorIdForContacts: string | null = null;
-        
-        try {
-          const { data: upsertedDebtor, error: upsertError } = await supabaseAdmin
-            .from('debtors')
-            .upsert({
-              user_id: userId,
-              quickbooks_customer_id: customer.Id,
-              quickbooks_sync_token: customer.SyncToken,
-              company_name: customer.CompanyName || customer.DisplayName || 'Unknown',
-              name: customer.DisplayName || customer.CompanyName || 'Unknown',
-              email: customer.PrimaryEmailAddr?.Address || '',
-              phone: customer.PrimaryPhone?.FreeFormNumber || null,
-              address_line1: customer.BillAddr?.Line1 || null,
-              city: customer.BillAddr?.City || null,
-              state: customer.BillAddr?.CountrySubDivisionCode || null,
-              postal_code: customer.BillAddr?.PostalCode || null,
-              country: customer.BillAddr?.Country || null,
-              integration_source: 'quickbooks',
-              is_active: customer.Active !== false
-            }, {
-              onConflict: 'user_id,quickbooks_customer_id'
-            })
-            .select('id')
-            .single();
+      // Batch upsert customers in chunks of 50 (with per-row fallback only if a chunk fails)
+      const customerPayloads = customers.map((customer: any) => ({
+        customer,
+        row: {
+          user_id: userId,
+          quickbooks_customer_id: customer.Id,
+          quickbooks_sync_token: customer.SyncToken,
+          company_name: customer.CompanyName || customer.DisplayName || 'Unknown',
+          name: customer.DisplayName || customer.CompanyName || 'Unknown',
+          email: customer.PrimaryEmailAddr?.Address || '',
+          phone: customer.PrimaryPhone?.FreeFormNumber || null,
+          address_line1: customer.BillAddr?.Line1 || null,
+          city: customer.BillAddr?.City || null,
+          state: customer.BillAddr?.CountrySubDivisionCode || null,
+          postal_code: customer.BillAddr?.PostalCode || null,
+          country: customer.BillAddr?.Country || null,
+          integration_source: 'quickbooks',
+          is_active: customer.Active !== false,
+        },
+      }));
 
-          if (!upsertError && upsertedDebtor) {
-            customersSynced++;
-            debtorIdForContacts = upsertedDebtor.id;
-          } else if (upsertError) {
-            console.error('Customer upsert error:', upsertError);
-            errors.push(`CUSTOMER_UPSERT_FAILED qb_customer_id=${customer.Id} name=${customer.DisplayName || customer.CompanyName}: ${upsertError.message || JSON.stringify(upsertError)}`);
+      const syncedDebtorIdByQbId = new Map<string, string>();
+      for (const chunk of chunkArray(customerPayloads, 50)) {
+        const { data: upsertedBatch, error: batchError } = await supabaseAdmin
+          .from('debtors')
+          .upsert(chunk.map((c) => c.row), {
+            onConflict: 'user_id,quickbooks_customer_id',
+          })
+          .select('id, quickbooks_customer_id');
+
+        if (!batchError && upsertedBatch) {
+          customersSynced += upsertedBatch.length;
+          for (const d of upsertedBatch) {
+            if (d.quickbooks_customer_id) syncedDebtorIdByQbId.set(d.quickbooks_customer_id, d.id);
           }
-        } catch (e: unknown) {
-          const msg = e instanceof Error ? e.message : 'Unknown error';
-          errors.push(`CUSTOMER_UPSERT_FAILED qb_customer_id=${customer.Id} name=${customer.DisplayName || customer.CompanyName}: ${msg}`);
-        }
-
-        // If we couldn't get debtor_id from upsert, look it up
-        if (!debtorIdForContacts) {
-          const { data: existingDebtor } = await supabaseAdmin
-            .from('debtors')
-            .select('id')
-            .eq('user_id', userId)
-            .eq('quickbooks_customer_id', customer.Id)
-            .single();
-          
-          if (existingDebtor) {
-            debtorIdForContacts = existingDebtor.id;
-          }
-        }
-
-        // Sync contacts for this customer into debtor_contacts (used by outreach)
-        if (debtorIdForContacts) {
-          const primaryName = customer.DisplayName || customer.CompanyName || 'Unknown';
-          const primaryEmail = customer.PrimaryEmailAddr?.Address || null;
-          const primaryPhone = customer.PrimaryPhone?.FreeFormNumber || customer.Mobile?.FreeFormNumber || null;
-          const externalPrimaryId = `${customer.Id}:primary`;
-          
-          // A) Primary contact - only insert if email exists and no primary yet
-          if (primaryEmail) {
+        } else {
+          for (const item of chunk) {
             try {
-              // Check if a primary contact already exists for this debtor
-              const { data: existingPrimary } = await supabaseAdmin
-                .from('debtor_contacts')
+              const { data: upsertedDebtor, error: upsertError } = await supabaseAdmin
+                .from('debtors')
+                .upsert(item.row, { onConflict: 'user_id,quickbooks_customer_id' })
                 .select('id')
-                .eq('debtor_id', debtorIdForContacts)
-                .eq('is_primary', true)
-                .limit(1);
-              
-              const hasPrimary = existingPrimary && existingPrimary.length > 0;
-              
-              const { error: primaryContactError } = await supabaseAdmin
-                .from('debtor_contacts')
-                .upsert({
-                  user_id: userId,
-                  debtor_id: debtorIdForContacts,
-                  external_contact_id: externalPrimaryId,
-                  name: primaryName,
-                  email: primaryEmail,
-                  phone: primaryPhone,
-                  title: null,
-                  is_primary: !hasPrimary, // Only set as primary if no primary exists
-                  outreach_enabled: true,
-                  source: 'quickbooks',
-                  updated_at: new Date().toISOString()
-                }, {
-                  onConflict: 'user_id,debtor_id,external_contact_id'
-                });
-
-              if (!primaryContactError) {
-                contactsSynced++;
-              } else {
-                console.error('Primary contact upsert error:', primaryContactError);
-                errors.push(`CONTACT_UPSERT_FAILED qb_customer_id=${customer.Id} ext_contact_id=${externalPrimaryId}: ${primaryContactError.message || JSON.stringify(primaryContactError)}`);
+                .single();
+              if (!upsertError && upsertedDebtor) {
+                customersSynced++;
+                syncedDebtorIdByQbId.set(item.customer.Id, upsertedDebtor.id);
+              } else if (upsertError) {
+                errors.push(`CUSTOMER_UPSERT_FAILED qb_customer_id=${item.customer.Id} name=${item.customer.DisplayName || item.customer.CompanyName}: ${upsertError.message || JSON.stringify(upsertError)}`);
               }
             } catch (e: unknown) {
               const msg = e instanceof Error ? e.message : 'Unknown error';
-              errors.push(`CONTACT_UPSERT_FAILED qb_customer_id=${customer.Id} ext_contact_id=${externalPrimaryId}: ${msg}`);
-            }
-          }
-
-          // B) Additional contacts from Contact array
-          const additionalContacts = customer.Contact || [];
-          for (let i = 0; i < additionalContacts.length; i++) {
-            const c = additionalContacts[i];
-            const extContactId = `${customer.Id}:contact:${i}`;
-            const firstName = c.GivenName || null;
-            const lastName = c.FamilyName || null;
-            const contactName = `${c.GivenName || ''} ${c.FamilyName || ''}`.trim() || null;
-            const contactEmail = c.EmailAddress || null;
-            const contactPhone = c.Phone?.FreeFormNumber || c.Mobile?.FreeFormNumber || null;
-            const contactTitle = c.Title || null;
-
-            // Only sync if contact has email or phone
-            if (contactEmail || contactPhone) {
-              try {
-                const { error: additionalContactError } = await supabaseAdmin
-                  .from('debtor_contacts')
-                  .upsert({
-                    user_id: userId,
-                    debtor_id: debtorIdForContacts,
-                    external_contact_id: extContactId,
-                    name: contactName || `${firstName || ''} ${lastName || ''}`.trim() || 'Contact',
-                    email: contactEmail,
-                    phone: contactPhone,
-                    title: contactTitle,
-                    is_primary: false,
-                    outreach_enabled: true,
-                    source: 'quickbooks',
-                    updated_at: new Date().toISOString()
-                  }, {
-                    onConflict: 'user_id,debtor_id,external_contact_id'
-                  });
-
-                if (!additionalContactError) {
-                  contactsSynced++;
-                } else {
-                  console.error('Additional contact upsert error:', additionalContactError);
-                  errors.push(`CONTACT_UPSERT_FAILED qb_customer_id=${customer.Id} ext_contact_id=${extContactId}: ${additionalContactError.message || JSON.stringify(additionalContactError)}`);
-                }
-              } catch (e: unknown) {
-                const msg = e instanceof Error ? e.message : 'Unknown error';
-                errors.push(`CONTACT_UPSERT_FAILED qb_customer_id=${customer.Id} ext_contact_id=${extContactId}: ${msg}`);
-              }
-            }
-          }
-
-          // C) Ensure a primary contact exists - if none and debtor has email, create one
-          const { data: checkPrimary } = await supabaseAdmin
-            .from('debtor_contacts')
-            .select('id')
-            .eq('debtor_id', debtorIdForContacts)
-            .eq('is_primary', true)
-            .limit(1);
-          
-          if ((!checkPrimary || checkPrimary.length === 0)) {
-            // Check if any contacts exist
-            const { data: anyContacts } = await supabaseAdmin
-              .from('debtor_contacts')
-              .select('id')
-              .eq('debtor_id', debtorIdForContacts)
-              .order('created_at', { ascending: true })
-              .limit(1);
-            
-            if (anyContacts && anyContacts.length > 0) {
-              // Set oldest as primary
-              await supabaseAdmin
-                .from('debtor_contacts')
-                .update({ is_primary: true })
-                .eq('id', anyContacts[0].id);
-            } else if (primaryEmail) {
-              // No contacts at all - create from debtor email
-              const { error: fallbackError } = await supabaseAdmin
-                .from('debtor_contacts')
-                .insert({
-                  user_id: userId,
-                  debtor_id: debtorIdForContacts,
-                  name: primaryName,
-                  email: primaryEmail,
-                  phone: primaryPhone,
-                  is_primary: true,
-                  outreach_enabled: true,
-                  source: 'auto_generated'
-                });
-              if (!fallbackError) {
-                contactsSynced++;
-              }
+              errors.push(`CUSTOMER_UPSERT_FAILED qb_customer_id=${item.customer.Id} name=${item.customer.DisplayName || item.customer.CompanyName}: ${msg}`);
             }
           }
         }
       }
 
-      // Prefetch all debtors for this tenant to avoid N+1 lookups
+      // Prefetch all debtors for this tenant to build qb_customer_id -> debtor_id map
       const { data: allDebtors } = await supabaseAdmin
         .from('debtors')
         .select('id, quickbooks_customer_id')
         .eq('user_id', userId)
         .not('quickbooks_customer_id', 'is', null);
 
-      // Build lookup map: qb_customer_id -> debtor_id
-      const debtorMap = new Map<string, string>();
+      const debtorMap = new Map<string, string>(syncedDebtorIdByQbId);
       for (const d of allDebtors || []) {
         if (d.quickbooks_customer_id) {
           debtorMap.set(d.quickbooks_customer_id, d.id);
+        }
+      }
+
+      // Prefetch existing primary contacts in bulk and batch-upsert QB contacts
+      const debtorsWithPrimary = new Set<string>();
+      const allDebtorIds = Array.from(new Set(debtorMap.values()));
+      for (const idChunk of chunkArray(allDebtorIds, 200)) {
+        const { data: existingPrimaries } = await supabaseAdmin
+          .from('debtor_contacts')
+          .select('debtor_id')
+          .in('debtor_id', idChunk)
+          .eq('is_primary', true);
+        for (const p of existingPrimaries || []) {
+          debtorsWithPrimary.add(p.debtor_id);
+        }
+      }
+
+      const contactsToUpsert: Record<string, any>[] = [];
+      const nowIso = new Date().toISOString();
+      for (const customer of customers) {
+        const debtorIdForContacts = debtorMap.get(customer.Id);
+        if (!debtorIdForContacts) continue;
+
+        const primaryName = customer.DisplayName || customer.CompanyName || 'Unknown';
+        const primaryEmail = customer.PrimaryEmailAddr?.Address || null;
+        const primaryPhone = customer.PrimaryPhone?.FreeFormNumber || customer.Mobile?.FreeFormNumber || null;
+        const externalPrimaryId = `${customer.Id}:primary`;
+
+        if (primaryEmail) {
+          const shouldBePrimary = !debtorsWithPrimary.has(debtorIdForContacts);
+          if (shouldBePrimary) debtorsWithPrimary.add(debtorIdForContacts);
+          contactsToUpsert.push({
+            user_id: userId,
+            debtor_id: debtorIdForContacts,
+            external_contact_id: externalPrimaryId,
+            name: primaryName,
+            email: primaryEmail,
+            phone: primaryPhone,
+            title: null,
+            is_primary: shouldBePrimary,
+            outreach_enabled: true,
+            source: 'quickbooks',
+            updated_at: nowIso,
+          });
+        }
+
+        const additionalContacts = customer.Contact || [];
+        for (let i = 0; i < additionalContacts.length; i++) {
+          const c = additionalContacts[i];
+          const extContactId = `${customer.Id}:contact:${i}`;
+          const firstName = c.GivenName || null;
+          const lastName = c.FamilyName || null;
+          const contactName = `${c.GivenName || ''} ${c.FamilyName || ''}`.trim() || null;
+          const contactEmail = c.EmailAddress || null;
+          const contactPhone = c.Phone?.FreeFormNumber || c.Mobile?.FreeFormNumber || null;
+          const contactTitle = c.Title || null;
+
+          if (contactEmail || contactPhone) {
+            contactsToUpsert.push({
+              user_id: userId,
+              debtor_id: debtorIdForContacts,
+              external_contact_id: extContactId,
+              name: contactName || `${firstName || ''} ${lastName || ''}`.trim() || 'Contact',
+              email: contactEmail,
+              phone: contactPhone,
+              title: contactTitle,
+              is_primary: false,
+              outreach_enabled: true,
+              source: 'quickbooks',
+              updated_at: nowIso,
+            });
+          }
+        }
+      }
+
+      for (const contactChunk of chunkArray(contactsToUpsert, 50)) {
+        const { error: contactBatchErr } = await supabaseAdmin
+          .from('debtor_contacts')
+          .upsert(contactChunk, { onConflict: 'user_id,debtor_id,external_contact_id' });
+        if (!contactBatchErr) {
+          contactsSynced += contactChunk.length;
+        } else {
+          for (const row of contactChunk) {
+            const { error: rowErr } = await supabaseAdmin
+              .from('debtor_contacts')
+              .upsert(row, { onConflict: 'user_id,debtor_id,external_contact_id' });
+            if (!rowErr) contactsSynced++;
+            else errors.push(`CONTACT_UPSERT_FAILED ext_contact_id=${row.external_contact_id}: ${rowErr.message}`);
+          }
         }
       }
 
@@ -483,7 +434,14 @@ Deno.serve(async (req) => {
         };
       };
 
-      // Process invoices
+      // Prepare invoices for batched upsert (chunks of 50 with per-row fallback)
+      const invoicePayloads: Array<{
+        qbInvoice: any;
+        normalized: NormalizedQBInvoice;
+        row: Record<string, any>;
+      }> = [];
+      const syncTimestamp = new Date().toISOString();
+
       for (const invoice of invoices) {
         try {
           // Find linked debtor from prefetched map
@@ -536,76 +494,87 @@ Deno.serve(async (req) => {
             // QuickBooks invoice links (external_link for customer-facing, integration_url for admin)
             external_link: qbInvoiceLink,
             integration_url: qbIntegrationUrl,
-            last_synced_at: new Date().toISOString()
+            last_synced_at: syncTimestamp,
+            notes,
           };
-          
-          if (notes) {
-            upsertData.notes = notes;
-          }
 
-          const { error: upsertError } = await supabaseAdmin
-            .from('invoices')
-            .upsert(upsertData, {
-              onConflict: 'user_id,quickbooks_invoice_id'
-            });
-
-          if (!upsertError) {
-            invoicesSynced++;
-            
-            // For Paid/PartiallyPaid invoices, ensure an invoice_transaction exists
-            // This covers cases where QB marks invoices as paid without explicit Payment objects
-            if (normalizedInvoice.status === 'Paid' || normalizedInvoice.status === 'PartiallyPaid') {
-              const paidAmount = (invoice.TotalAmt || 0) - (invoice.Balance || 0);
-              if (paidAmount > 0) {
-                // Look up the internal invoice ID
-                const { data: upsertedInv } = await supabaseAdmin
-                  .from('invoices')
-                  .select('id')
-                  .eq('user_id', userId)
-                  .eq('quickbooks_invoice_id', invoice.Id)
-                  .single();
-                
-                if (upsertedInv) {
-                  const fallbackTxnId = `qb_invoice_paid_${invoice.Id}`;
-                  // Check if a QB transaction already exists for this invoice
-                  const { data: existingTxn } = await supabaseAdmin
-                    .from('invoice_transactions')
-                    .select('id')
-                    .eq('invoice_id', upsertedInv.id)
-                    .eq('source_system', 'quickbooks')
-                    .limit(1);
-                  
-                  if (!existingTxn || existingTxn.length === 0) {
-                    // No QB transaction exists - create one from invoice payment data
-                    await supabaseAdmin
-                      .from('invoice_transactions')
-                      .upsert({
-                        invoice_id: upsertedInv.id,
-                        user_id: userId,
-                        transaction_type: 'payment',
-                        amount: paidAmount,
-                        transaction_date: invoice.TxnDate,
-                        source_system: 'quickbooks',
-                        external_transaction_id: fallbackTxnId,
-                        notes: `Payment recorded in QuickBooks (Invoice #${invoice.DocNumber})`,
-                        metadata: {
-                          quickbooks_invoice_id: invoice.Id,
-                          origin: 'invoice_status_sync'
-                        }
-                      }, {
-                        onConflict: 'user_id,external_transaction_id'
-                      });
-                  }
-                }
-              }
-            }
-          } else {
-            console.error('Invoice upsert error:', upsertError);
-            errors.push(`INVOICE_UPSERT_FAILED qb_invoice_id=${invoice.Id} doc=${invoice.DocNumber}: ${upsertError.message || JSON.stringify(upsertError)}`);
-          }
+          invoicePayloads.push({ qbInvoice: invoice, normalized: normalizedInvoice, row: upsertData });
         } catch (e: unknown) {
           const msg = e instanceof Error ? e.message : 'Unknown error';
           errors.push(`INVOICE_UPSERT_FAILED qb_invoice_id=${invoice.Id} doc=${invoice.DocNumber}: ${msg}`);
+        }
+      }
+
+      const upsertedInvoiceIdByQbId = new Map<string, string>();
+      for (const chunk of chunkArray(invoicePayloads, 50)) {
+        const { data: batchData, error: batchError } = await supabaseAdmin
+          .from('invoices')
+          .upsert(chunk.map((p) => p.row), { onConflict: 'user_id,quickbooks_invoice_id' })
+          .select('id, quickbooks_invoice_id');
+
+        if (!batchError && batchData) {
+          invoicesSynced += batchData.length;
+          for (const row of batchData) {
+            if (row.quickbooks_invoice_id) upsertedInvoiceIdByQbId.set(row.quickbooks_invoice_id, row.id);
+          }
+        } else {
+          for (const item of chunk) {
+            const { data: singleData, error: singleErr } = await supabaseAdmin
+              .from('invoices')
+              .upsert(item.row, { onConflict: 'user_id,quickbooks_invoice_id' })
+              .select('id')
+              .single();
+            if (!singleErr && singleData) {
+              invoicesSynced++;
+              upsertedInvoiceIdByQbId.set(item.qbInvoice.Id, singleData.id);
+            } else if (singleErr) {
+              console.error('Invoice upsert error:', singleErr);
+              errors.push(`INVOICE_UPSERT_FAILED qb_invoice_id=${item.qbInvoice.Id} doc=${item.qbInvoice.DocNumber}: ${singleErr.message || JSON.stringify(singleErr)}`);
+            }
+          }
+        }
+      }
+
+      // Bulk-check and batch-upsert fallback payment transactions for Paid/PartiallyPaid invoices
+      const paidCandidates = invoicePayloads
+        .filter((p) => (p.normalized.status === 'Paid' || p.normalized.status === 'PartiallyPaid') && ((p.qbInvoice.TotalAmt || 0) - (p.qbInvoice.Balance || 0)) > 0)
+        .map((p) => ({ ...p, internalId: upsertedInvoiceIdByQbId.get(p.qbInvoice.Id) }))
+        .filter((p): p is typeof p & { internalId: string } => Boolean(p.internalId));
+
+      if (paidCandidates.length > 0) {
+        const invoicesWithQbTxn = new Set<string>();
+        for (const idChunk of chunkArray(paidCandidates.map((p) => p.internalId), 200)) {
+          const { data: existingTxns } = await supabaseAdmin
+            .from('invoice_transactions')
+            .select('invoice_id')
+            .in('invoice_id', idChunk)
+            .eq('source_system', 'quickbooks');
+          for (const t of existingTxns || []) {
+            invoicesWithQbTxn.add(t.invoice_id);
+          }
+        }
+
+        const fallbackTxns = paidCandidates
+          .filter((p) => !invoicesWithQbTxn.has(p.internalId))
+          .map((p) => ({
+            invoice_id: p.internalId,
+            user_id: userId,
+            transaction_type: 'payment',
+            amount: (p.qbInvoice.TotalAmt || 0) - (p.qbInvoice.Balance || 0),
+            transaction_date: p.qbInvoice.TxnDate,
+            source_system: 'quickbooks',
+            external_transaction_id: `qb_invoice_paid_${p.qbInvoice.Id}`,
+            notes: `Payment recorded in QuickBooks (Invoice #${p.qbInvoice.DocNumber})`,
+            metadata: {
+              quickbooks_invoice_id: p.qbInvoice.Id,
+              origin: 'invoice_status_sync',
+            },
+          }));
+
+        for (const txnChunk of chunkArray(fallbackTxns, 50)) {
+          await supabaseAdmin
+            .from('invoice_transactions')
+            .upsert(txnChunk, { onConflict: 'user_id,external_transaction_id' });
         }
       }
 

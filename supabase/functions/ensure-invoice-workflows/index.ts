@@ -1,4 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
+import { isAuthorizedCronRequest, unauthorizedResponse } from '../_shared/cronAuth.ts';
+import { chunkArray } from '../_shared/syncBatching.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -42,6 +44,10 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  if (!(await isAuthorizedCronRequest(req))) {
+    return unauthorizedResponse(corsHeaders);
+  }
+
   const result: WorkflowResult = {
     invoicesChecked: 0,
     workflowsAssigned: 0,
@@ -54,7 +60,11 @@ Deno.serve(async (req) => {
   };
 
   try {
-    console.log('[ENSURE-WORKFLOWS] Starting comprehensive workflow assignment...');
+    const body = await req.json().catch(() => ({}));
+    const scopedUserId: string | null =
+      typeof body?.user_id === 'string' && body.user_id.trim().length > 0 ? body.user_id.trim() : null;
+
+    console.log('[ENSURE-WORKFLOWS] Starting workflow assignment...', { scopedUserId });
 
     const supabaseAdmin = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
@@ -79,7 +89,7 @@ Deno.serve(async (req) => {
     console.log('[ENSURE-WORKFLOWS] Fetching all unpaid invoices in batches...');
 
     while (hasMore) {
-      const { data: batch, error: batchError } = await supabaseAdmin
+      let query = supabaseAdmin
         .from('invoices')
         .select(`
           id,
@@ -94,10 +104,16 @@ Deno.serve(async (req) => {
             outreach_paused
           )
         `)
-        .in('status', ['Open', 'InPaymentPlan'])
+        .in('status', ['Open', 'InPaymentPlan', 'PartiallyPaid'])
         .eq('outreach_paused', false)
         .range(offset, offset + BATCH_SIZE - 1)
         .order('due_date', { ascending: true }); // Oldest first (highest priority)
+
+      if (scopedUserId) {
+        query = query.eq('user_id', scopedUserId);
+      }
+
+      const { data: batch, error: batchError } = await query;
 
       if (batchError) {
         console.error('[ENSURE-WORKFLOWS] Error fetching batch:', batchError);
@@ -135,64 +151,39 @@ Deno.serve(async (req) => {
     console.log(`[ENSURE-WORKFLOWS] Total eligible invoices: ${allInvoices.length}`);
     result.invoicesChecked = allInvoices.length;
 
-    // Get all ai_workflows for these invoices (batch fetch to avoid 1000 limit)
+    // Fetch only active ai_workflows for these invoices (partial unique index guarantees <= 1 per invoice)
     const invoiceIds = allInvoices.map(inv => inv.id);
-    let allExistingWorkflows: any[] = [];
-    
-    // Fetch in batches of 500 invoice IDs
-    for (let i = 0; i < invoiceIds.length; i += 500) {
-      const batchIds = invoiceIds.slice(i, i + 500);
+    const activeWorkflowByInvoice = new Map<string, any>();
+
+    for (const batchIds of chunkArray(invoiceIds, 500)) {
       const { data: batch, error: batchErr } = await supabaseAdmin
         .from('ai_workflows')
         .select('id, invoice_id, cadence_days, is_active')
+        .eq('is_active', true)
         .in('invoice_id', batchIds.length > 0 ? batchIds : ['00000000-0000-0000-0000-000000000000']);
       
       if (batchErr) {
         console.error('[ENSURE-WORKFLOWS] Error fetching workflows batch:', batchErr);
         throw batchErr;
       }
-      allExistingWorkflows = [...allExistingWorkflows, ...(batch || [])];
-    }
-
-    // Build maps - track ALL active workflows per invoice (not just one)
-    const activeWorkflowsByInvoice = new Map<string, any[]>();
-    
-    for (const wf of allExistingWorkflows) {
-      if (wf.is_active) {
-        if (!activeWorkflowsByInvoice.has(wf.invoice_id)) {
-          activeWorkflowsByInvoice.set(wf.invoice_id, []);
-        }
-        activeWorkflowsByInvoice.get(wf.invoice_id)!.push(wf);
-      }
-    }
-
-    // DEDUPLICATION: For invoices with multiple active workflows, keep only the newest and deactivate the rest
-    let deduplicatedCount = 0;
-    for (const [invId, activeWfs] of activeWorkflowsByInvoice.entries()) {
-      if (activeWfs.length > 1) {
-        // Keep the first, deactivate the rest
-        const toDeactivate = activeWfs.slice(1).map((w: any) => w.id);
-        const { error: deactivateErr } = await supabaseAdmin
-          .from('ai_workflows')
-          .update({ is_active: false })
-          .in('id', toDeactivate);
-        
-        if (!deactivateErr) {
-          deduplicatedCount += toDeactivate.length;
-          // Update map to only have the kept one
-          activeWorkflowsByInvoice.set(invId, [activeWfs[0]]);
+      for (const wf of batch || []) {
+        if (!activeWorkflowByInvoice.has(wf.invoice_id)) {
+          activeWorkflowByInvoice.set(wf.invoice_id, wf);
         }
       }
     }
-    
-    if (deduplicatedCount > 0) {
-      console.log(`[ENSURE-WORKFLOWS] Deduplicated ${deduplicatedCount} redundant ai_workflow records`);
-    }
 
-    console.log(`[ENSURE-WORKFLOWS] Active workflows found: ${activeWorkflowsByInvoice.size} (after dedup)`);
+    console.log(`[ENSURE-WORKFLOWS] Active workflows found: ${activeWorkflowByInvoice.size}`);
 
     // Cache collection workflows by bucket to avoid repeated queries
     const workflowCache = new Map<string, Map<string, any>>();
+    const workflowsToInsert: Array<{
+      invoice_id: string;
+      user_id: string;
+      cadence_days: number[];
+      is_active: boolean;
+      tone: string;
+    }> = [];
 
     for (const invoice of allInvoices) {
       try {
@@ -281,33 +272,18 @@ Deno.serve(async (req) => {
           cadenceDays = [0, 3, 7, 14, 21]; // Default cadence
         }
 
-        const existingActiveList = activeWorkflowsByInvoice.get(invoice.id);
-        const existingActive = existingActiveList?.[0];
+        const existingActive = activeWorkflowByInvoice.get(invoice.id);
 
         if (!existingActive) {
-          // No active workflow - create new one
-          const { error: insertError } = await supabaseAdmin
-            .from('ai_workflows')
-            .insert({
-              invoice_id: invoice.id,
-              user_id: invoice.user_id,
-              cadence_days: cadenceDays,
-              is_active: true,
-              tone: 'friendly'
-            });
-
-          if (insertError) {
-            console.error(`[ENSURE-WORKFLOWS] Error creating workflow for ${invoice.id}:`, insertError);
-            result.errors++;
-            result.errorDetails.push({ invoiceId: invoice.id, error: insertError.message });
-            continue;
-          }
-
-          console.log(`[ENSURE-WORKFLOWS] Created workflow for invoice ${invoice.id}, bucket ${agingBucket}`);
-          result.workflowsAssigned++;
-
+          workflowsToInsert.push({
+            invoice_id: invoice.id,
+            user_id: invoice.user_id,
+            cadence_days: cadenceDays,
+            is_active: true,
+            tone: 'friendly'
+          });
         } else if (bucketChanged) {
-          // Bucket changed - deactivate old workflow and create new one
+          // Bucket changed - cancel old unsent drafts and update existing active workflow in place
           console.log(`[ENSURE-WORKFLOWS] Upgrading workflow for invoice ${invoice.id} due to bucket change`);
 
           // Cancel any pending/approved unsent drafts from the old bucket
@@ -323,27 +299,17 @@ Deno.serve(async (req) => {
             console.log(`[ENSURE-WORKFLOWS] Cancelled ${cancelledDrafts.length} unsent drafts from previous bucket for invoice ${invoice.id}`);
           }
 
-          // Deactivate ALL old workflows for this invoice
-          await supabaseAdmin
+          const { error: upgradeError } = await supabaseAdmin
             .from('ai_workflows')
-            .update({ is_active: false })
-            .eq('invoice_id', invoice.id)
-            .eq('is_active', true);
-
-          // Create new workflow for new bucket
-          const { error: insertError } = await supabaseAdmin
-            .from('ai_workflows')
-            .insert({
-              invoice_id: invoice.id,
-              user_id: invoice.user_id,
+            .update({
               cadence_days: cadenceDays,
-              is_active: true,
-              tone: 'friendly'
-            });
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', existingActive.id);
 
-          if (insertError) {
+          if (upgradeError) {
             result.errors++;
-            result.errorDetails.push({ invoiceId: invoice.id, error: insertError.message });
+            result.errorDetails.push({ invoiceId: invoice.id, error: upgradeError.message });
             continue;
           }
 
@@ -390,6 +356,31 @@ Deno.serve(async (req) => {
         console.error(`[ENSURE-WORKFLOWS] Error processing invoice ${invoice.id}:`, errorMsg);
         result.errors++;
         result.errorDetails.push({ invoiceId: invoice.id, error: errorMsg });
+      }
+    }
+
+    // Batch insert missing active workflows (ignoring 23505 conflicts cleanly)
+    for (const batch of chunkArray(workflowsToInsert, 100)) {
+      const { error: batchInsertErr } = await supabaseAdmin
+        .from('ai_workflows')
+        .insert(batch);
+
+      if (!batchInsertErr) {
+        result.workflowsAssigned += batch.length;
+      } else if (batchInsertErr.code === '23505') {
+        // Concurrent insert raced on one row; fall back per-row ignoring 23505
+        for (const row of batch) {
+          const { error: rowErr } = await supabaseAdmin.from('ai_workflows').insert(row);
+          if (!rowErr) {
+            result.workflowsAssigned++;
+          } else if (rowErr.code !== '23505') {
+            result.errors++;
+            result.errorDetails.push({ invoiceId: row.invoice_id, error: rowErr.message });
+          }
+        }
+      } else {
+        result.errors += batch.length;
+        result.errorDetails.push({ invoiceId: batch[0]?.invoice_id || 'batch', error: batchInsertErr.message });
       }
     }
 

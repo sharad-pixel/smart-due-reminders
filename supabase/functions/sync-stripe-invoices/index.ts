@@ -1,5 +1,11 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { checkRateLimit, rateLimitExceededResponse } from '../_shared/rateLimiting.ts';
+import {
+  chunkArray,
+  hasStripeInvoiceChanged,
+  areLineItemsEqual,
+  type ComparableLineItem,
+} from '../_shared/syncBatching.ts';
 
 type StripeInvoice = any;
 type StripeCustomer = any;
@@ -428,22 +434,31 @@ Deno.serve(async (req) => {
       id: string;
       status: string;
       amount?: number;
+      amount_outstanding?: number | null;
+      subtotal?: number | null;
       due_date?: string;
+      debtor_id?: string | null;
       has_local_overrides?: boolean;
       override_count?: number;
       stripe_invoice_id?: string;
+      stripe_customer_id?: string | null;
+      stripe_hosted_url?: string | null;
+      billing_period_start?: string | null;
+      billing_period_end?: string | null;
+      billing_frequency?: string | null;
       invoice_number?: string;
       external_invoice_id?: string;
     };
     const invoiceByStripeId = new Map<string, ExistingInvRow>();
     const invoiceByNumber = new Map<string, ExistingInvRow>();
     const invoiceByExternalId = new Map<string, ExistingInvRow>();
+    const existingInvoiceIds: string[] = [];
     if (stripeInvoiceIds.size > 0) {
       const idList = Array.from(stripeInvoiceIds);
       const numList = Array.from(invoiceNumbers);
       const { data: invRows } = await supabaseClient
         .from('invoices')
-        .select('id, status, amount, due_date, has_local_overrides, override_count, stripe_invoice_id, invoice_number, external_invoice_id')
+        .select('id, status, amount, amount_outstanding, subtotal, due_date, debtor_id, has_local_overrides, override_count, stripe_invoice_id, stripe_customer_id, stripe_hosted_url, billing_period_start, billing_period_end, billing_frequency, invoice_number, external_invoice_id')
         .eq('user_id', effectiveAccountId)
         .or(
           `stripe_invoice_id.in.(${idList.join(',')}),external_invoice_id.in.(${idList.join(',')}),invoice_number.in.(${numList.map(n => `"${n}"`).join(',')})`
@@ -452,13 +467,47 @@ Deno.serve(async (req) => {
         if (r.stripe_invoice_id) invoiceByStripeId.set(r.stripe_invoice_id, r);
         if (r.invoice_number) invoiceByNumber.set(r.invoice_number, r);
         if (r.external_invoice_id) invoiceByExternalId.set(r.external_invoice_id, r);
+        existingInvoiceIds.push(r.id);
       }
       logStep("Bulk invoice lookup complete", { found: invRows?.length || 0 });
     }
 
+    // Bulk prefetch primary contacts for matched debtors so we don't query per invoice
+    const primaryContactEmailByDebtor = new Map<string, string | null>();
+    const matchedDebtorIds = Array.from(new Set([...debtorByCustomerId.values(), ...debtorByReferenceId.values()]));
+    for (const debtorChunk of chunkArray(matchedDebtorIds, 200)) {
+      const { data: primaryContacts } = await supabaseClient
+        .from('debtor_contacts')
+        .select('debtor_id, email')
+        .in('debtor_id', debtorChunk)
+        .eq('is_primary', true);
+      for (const c of primaryContacts || []) {
+        if (!primaryContactEmailByDebtor.has(c.debtor_id)) {
+          primaryContactEmailByDebtor.set(c.debtor_id, c.email ?? null);
+        }
+      }
+    }
+
+    // Bulk prefetch existing line items so unchanged line items skip DELETE + INSERT churn
+    const existingLineItemsByInvoice = new Map<string, ComparableLineItem[]>();
+    for (const invChunk of chunkArray(existingInvoiceIds, 200)) {
+      const { data: existingLines } = await supabaseClient
+        .from('invoice_line_items')
+        .select('invoice_id, description, quantity, unit_price, line_total, sort_order, billing_period, pricing_model, stripe_price_id, stripe_product_id')
+        .eq('user_id', effectiveAccountId)
+        .in('invoice_id', invChunk);
+      for (const li of existingLines || []) {
+        const arr = existingLineItemsByInvoice.get(li.invoice_id) || [];
+        arr.push(li);
+        existingLineItemsByInvoice.set(li.invoice_id, arr);
+      }
+    }
+
     // PERF: Process invoices in parallel chunks instead of strictly sequentially.
-    // Each chunk runs concurrently; chunks run sequentially to bound DB connections.
-    const PARALLEL_CHUNK_SIZE = 10;
+    // Keep concurrency bounded at 5 to avoid spiking DB write IOPS on large syncs.
+    const PARALLEL_CHUNK_SIZE = 5;
+    let skippedUnchangedInvoices = 0;
+    let skippedUnchangedLineItems = 0;
     const processInvoice = async (stripeInvoice: StripeInvoice) => {
       try {
         if (!stripeInvoice.customer) return;
@@ -534,18 +583,11 @@ Deno.serve(async (req) => {
           logStep('Created new debtor with contact', { debtorId, customerEmail });
         } else {
           debtorId = prefetchedDebtorId;
-          
-          // Only update primary contact email if different in Stripe
-          if (customerEmail) {
-            const { data: existingContact } = await supabaseClient
-              .from('debtor_contacts')
-              .select('email')
-              .eq('debtor_id', debtorId)
-              .eq('is_primary', true)
-              .limit(1)
-              .maybeSingle();
-            
-            if (existingContact && existingContact.email !== customerEmail) {
+
+          // Only update primary contact email if different in Stripe (uses prefetched map)
+          if (customerEmail && primaryContactEmailByDebtor.has(debtorId)) {
+            const currentPrimaryEmail = primaryContactEmailByDebtor.get(debtorId);
+            if (currentPrimaryEmail !== customerEmail) {
               const { error: updateContactError } = await supabaseClient
                 .from('debtor_contacts')
                 .update({ 
@@ -554,11 +596,12 @@ Deno.serve(async (req) => {
                 })
                 .eq('debtor_id', debtorId)
                 .eq('is_primary', true);
-              
+
               if (updateContactError) {
                 logStep('Error updating contact email', { error: updateContactError.message, debtorId });
               } else {
-                logStep('Updated primary contact email from Stripe', { debtorId, oldEmail: existingContact.email, newEmail: customerEmail });
+                primaryContactEmailByDebtor.set(debtorId, customerEmail);
+                logStep('Updated primary contact email from Stripe', { debtorId, oldEmail: currentPrimaryEmail, newEmail: customerEmail });
               }
             }
           }
@@ -631,6 +674,28 @@ Deno.serve(async (req) => {
           }
         } catch (_e) { /* period derivation is best-effort */ }
 
+        // Prepare normalized line items and subtotal up front so subtotal is saved in a single write
+        const stripeLinesRaw = (stripeInvoice as any).lines?.data || [];
+        const preparedLineItems: ComparableLineItem[] = stripeLinesRaw.map((line: any, index: number) => {
+          const ps = line?.period?.start ? new Date(line.period.start * 1000).toISOString().split('T')[0] : null;
+          const pe = line?.period?.end ? new Date(line.period.end * 1000).toISOString().split('T')[0] : null;
+          const interval = line?.price?.recurring?.interval || line?.plan?.interval || null;
+          return {
+            description: line.description || line.plan?.nickname || 'Stripe line item',
+            quantity: line.quantity || 1,
+            unit_price: (line.unit_amount || line.price?.unit_amount || 0) / 100,
+            line_total: (line.amount || 0) / 100,
+            sort_order: index,
+            billing_period: ps && pe ? `${ps} → ${pe}` : null,
+            pricing_model: interval ? 'recurring' : 'one_time',
+            stripe_price_id: line?.price?.id || null,
+            stripe_product_id: (typeof line?.price?.product === 'string' ? line?.price?.product : line?.price?.product?.id) || null,
+          };
+        });
+        const computedSubtotal = preparedLineItems.length > 0
+          ? preparedLineItems.reduce((sum: number, item) => sum + Number(item.line_total ?? 0), 0)
+          : undefined;
+
         const invoiceData: Record<string, any> = {
           user_id: effectiveAccountId,
           debtor_id: debtorId,
@@ -669,6 +734,7 @@ Deno.serve(async (req) => {
           billing_period_end: billingPeriodEnd,
           billing_frequency: billingFrequency,
           next_billing_date: nextBillingDate,
+          ...(computedSubtotal !== undefined ? { subtotal: computedSubtotal } : {}),
         };
 
         if (paymentDate) {
@@ -760,24 +826,28 @@ Deno.serve(async (req) => {
             invoiceData.override_count = 0;
           }
 
-          const { error: updateError } = await supabaseClient
-            .from('invoices')
-            .update(invoiceData)
-            .eq('id', existingInvoice.id);
-
-          if (updateError) {
-            errors.push(`Failed to update invoice ${stripeInvoice.id}: ${updateError.message}`);
-            return;
-          }
-          
           invoiceRecordId = existingInvoice.id;
-          
-          if (existingInvoice.status !== normalizedInvoice.status) {
-            logStep("Status updated", { 
-              invoiceId: stripeInvoice.id, 
-              oldStatus: existingInvoice.status, 
-              newStatus: normalizedInvoice.status 
-            });
+
+          if (hasStripeInvoiceChanged(existingInvoice, invoiceData)) {
+            const { error: updateError } = await supabaseClient
+              .from('invoices')
+              .update(invoiceData)
+              .eq('id', existingInvoice.id);
+
+            if (updateError) {
+              errors.push(`Failed to update invoice ${stripeInvoice.id}: ${updateError.message}`);
+              return;
+            }
+
+            if (existingInvoice.status !== normalizedInvoice.status) {
+              logStep("Status updated", { 
+                invoiceId: stripeInvoice.id, 
+                oldStatus: existingInvoice.status, 
+                newStatus: normalizedInvoice.status 
+              });
+            }
+          } else {
+            skippedUnchangedInvoices++;
           }
         } else {
           // New invoice - set initial override state
@@ -1261,21 +1331,22 @@ Deno.serve(async (req) => {
       createdDebtors, 
       transactionsLogged, 
       newInvoicesCreated, 
+      skippedUnchangedInvoices,
+      skippedUnchangedLineItems,
       conflictsDetected,
       conflictsResolved,
       overridesReset,
       errorCount: errors.length 
     });
 
-    // AUTOMATICALLY trigger ensure-invoice-workflows after sync
-    // This assigns workflows to newly synced invoices
+    // AUTOMATICALLY trigger ensure-invoice-workflows scoped to this account only
     let workflowResult: any = null;
     if (newInvoicesCreated > 0 || statusUpdates.open > 0) {
-      logStep("Triggering workflow assignment for new/open invoices...");
+      logStep("Triggering account-scoped workflow assignment for new/open invoices...");
       try {
         const { data, error: workflowError } = await supabaseClient.functions.invoke(
           'ensure-invoice-workflows',
-          { body: {} }
+          { body: { user_id: effectiveAccountId } }
         );
 
         if (workflowError) {

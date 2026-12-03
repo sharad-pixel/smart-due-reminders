@@ -1,21 +1,11 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 
 import { isAuthorizedCronRequest, unauthorizedResponse } from '../_shared/cronAuth.ts';
+import { chunkArray } from '../_shared/syncBatching.ts';
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
-
-interface Invoice {
-  id: string;
-  user_id: string;
-  due_date: string;
-  status: string;
-  ai_workflows?: Array<{
-    id: string;
-    is_active: boolean;
-  }>;
-}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -33,11 +23,11 @@ Deno.serve(async (req) => {
 
     console.log('[DAILY-WORKFLOW-REASSIGNMENT] Starting daily reassignment process');
 
-    // Get all open invoices with their current workflows
+    // Fetch open invoices directly without nested ai_workflows join
     const { data: invoices, error: invoicesError } = await supabase
       .from('invoices')
-      .select('id, user_id, due_date, status, ai_workflows(id, is_active)')
-      .in('status', ['Open', 'InPaymentPlan'])
+      .select('id, user_id, due_date, status, aging_bucket')
+      .in('status', ['Open', 'InPaymentPlan', 'PartiallyPaid'])
       .order('due_date', { ascending: true });
 
     if (invoicesError) {
@@ -45,14 +35,38 @@ Deno.serve(async (req) => {
       throw invoicesError;
     }
 
-    console.log(`[DAILY-WORKFLOW-REASSIGNMENT] Found ${invoices?.length || 0} invoices to process`);
+    const openInvoices = invoices || [];
+    console.log(`[DAILY-WORKFLOW-REASSIGNMENT] Found ${openInvoices.length} invoices to process`);
+
+    // Bulk-fetch existing active workflows (at most 1 per invoice via partial unique index)
+    const activeWorkflowByInvoice = new Map<string, { id: string }>();
+    for (const idBatch of chunkArray(openInvoices.map((i) => i.id), 500)) {
+      const { data: activeRows, error: wfErr } = await supabase
+        .from('ai_workflows')
+        .select('id, invoice_id')
+        .eq('is_active', true)
+        .in('invoice_id', idBatch);
+      if (wfErr) throw wfErr;
+      for (const row of activeRows || []) {
+        activeWorkflowByInvoice.set(row.invoice_id, { id: row.id });
+      }
+    }
+
+    const workflowCache = new Map<string, { id: string; cadenceDays: number[] } | null>();
 
     let reassignedCount = 0;
     let skippedCount = 0;
     let errorCount = 0;
+    const workflowsToInsert: Array<{
+      invoice_id: string;
+      user_id: string;
+      is_active: boolean;
+      cadence_days: number[];
+      tone: string;
+    }> = [];
 
     // Process each invoice
-    for (const invoice of invoices || []) {
+    for (const invoice of openInvoices) {
       try {
         // Calculate current aging bucket
         const rawDaysPastDue = Math.ceil(
@@ -77,14 +91,8 @@ Deno.serve(async (req) => {
           agingBucket = 'dpd_150_plus';
         }
 
-        // Update the invoice aging_bucket if changed
-        const { data: currentInvoice } = await supabase
-          .from('invoices')
-          .select('aging_bucket')
-          .eq('id', invoice.id)
-          .single();
-
-        if (currentInvoice && currentInvoice.aging_bucket !== agingBucket) {
+        const bucketChanged = invoice.aging_bucket !== agingBucket;
+        if (bucketChanged) {
           await supabase
             .from('invoices')
             .update({ 
@@ -92,87 +100,81 @@ Deno.serve(async (req) => {
               bucket_entered_at: new Date().toISOString()
             })
             .eq('id', invoice.id);
-          console.log(`[DAILY-WORKFLOW-REASSIGNMENT] Updated invoice ${invoice.id} aging_bucket from ${currentInvoice.aging_bucket} to ${agingBucket}`);
+          console.log(`[DAILY-WORKFLOW-REASSIGNMENT] Updated invoice ${invoice.id} aging_bucket from ${invoice.aging_bucket} to ${agingBucket}`);
         }
 
-        // Find the workflow for this aging bucket
-        const { data: workflow, error: workflowError } = await supabase
-          .from('collection_workflows')
-          .select('id, aging_bucket')
-          .eq('aging_bucket', agingBucket)
-          .eq('is_active', true)
-          .or(`user_id.eq.${invoice.user_id},user_id.is.null`)
-          .order('user_id', { ascending: false, nullsFirst: false })
-          .limit(1)
-          .maybeSingle();
-
-        if (workflowError) {
-          console.error(`[DAILY-WORKFLOW-REASSIGNMENT] Error finding workflow for invoice ${invoice.id}:`, workflowError);
-          errorCount++;
-          continue;
-        }
-
-        if (!workflow) {
-          console.log(`[DAILY-WORKFLOW-REASSIGNMENT] No workflow found for bucket ${agingBucket}, skipping invoice ${invoice.id}`);
+        if (agingBucket === 'current') {
           skippedCount++;
           continue;
         }
 
-        // Check if invoice already has an active workflow
-        const activeWorkflow = (invoice.ai_workflows || []).find(w => w.is_active);
+        const cacheKey = `${invoice.user_id}:${agingBucket}`;
+        if (!workflowCache.has(cacheKey)) {
+          const { data: workflow, error: workflowError } = await supabase
+            .from('collection_workflows')
+            .select('id, aging_bucket, collection_workflow_steps(day_offset, step_order)')
+            .eq('aging_bucket', agingBucket)
+            .eq('is_active', true)
+            .or(`user_id.eq.${invoice.user_id},user_id.is.null`)
+            .order('user_id', { ascending: false, nullsFirst: false })
+            .limit(1)
+            .maybeSingle();
+
+          if (workflowError) {
+            console.error(`[DAILY-WORKFLOW-REASSIGNMENT] Error finding workflow for invoice ${invoice.id}:`, workflowError);
+            errorCount++;
+            continue;
+          }
+
+          if (!workflow) {
+            workflowCache.set(cacheKey, null);
+          } else {
+            const steps = (workflow.collection_workflow_steps as Array<{ day_offset: number; step_order: number }>) || [];
+            const cadenceDays = steps
+              .sort((a, b) => a.step_order - b.step_order)
+              .map((s) => s.day_offset);
+            workflowCache.set(cacheKey, {
+              id: workflow.id,
+              cadenceDays: cadenceDays.length > 0 ? cadenceDays : [0, 3, 7, 14, 21],
+            });
+          }
+        }
+
+        const workflow = workflowCache.get(cacheKey);
+        if (!workflow) {
+          skippedCount++;
+          continue;
+        }
+
+        const activeWorkflow = activeWorkflowByInvoice.get(invoice.id);
 
         if (!activeWorkflow) {
-          // No active workflow, create one
-          const { error: insertError } = await supabase
+          workflowsToInsert.push({
+            invoice_id: invoice.id,
+            user_id: invoice.user_id,
+            is_active: true,
+            cadence_days: workflow.cadenceDays,
+            tone: 'friendly',
+          });
+        } else if (bucketChanged) {
+          // Update existing active workflow in place instead of creating duplicate rows
+          const { error: updateError } = await supabase
             .from('ai_workflows')
-            .insert({
-              invoice_id: invoice.id,
-              user_id: invoice.user_id,
-              is_active: true,
-              cadence_days: [],
-              tone: 'friendly',
-            });
-
-          if (insertError) {
-            console.error(`[DAILY-WORKFLOW-REASSIGNMENT] Error creating workflow for invoice ${invoice.id}:`, insertError);
-            errorCount++;
-          } else {
-            console.log(`[DAILY-WORKFLOW-REASSIGNMENT] Created workflow for invoice ${invoice.id} in bucket ${agingBucket}`);
-            reassignedCount++;
-          }
-        } else {
-          // Has active workflow - we need to verify if it's still in the right bucket
-          // Since ai_workflows doesn't store the bucket directly, we skip comparison
-          // The workflow assignment is already correct if it exists
-          // We only need to check if the target workflow (for the current bucket) matches
-          
-          // For simplicity: deactivate current and create new one to ensure correct assignment
-          // This ensures the invoice is always in the workflow matching its current aging bucket
-          
-          // Deactivate old workflow
-          await supabase
-            .from('ai_workflows')
-            .update({ is_active: false })
+            .update({
+              cadence_days: workflow.cadenceDays,
+              updated_at: new Date().toISOString(),
+            })
             .eq('id', activeWorkflow.id);
 
-          // Create new workflow assignment
-          const { error: insertError } = await supabase
-            .from('ai_workflows')
-            .insert({
-              invoice_id: invoice.id,
-              user_id: invoice.user_id,
-              is_active: true,
-              cadence_days: [],
-              tone: 'friendly',
-            });
-
-          if (insertError) {
-            console.error(`[DAILY-WORKFLOW-REASSIGNMENT] Error reassigning workflow for invoice ${invoice.id}:`, insertError);
+          if (updateError) {
+            console.error(`[DAILY-WORKFLOW-REASSIGNMENT] Error updating workflow for invoice ${invoice.id}:`, updateError);
             errorCount++;
           } else {
             console.log(`[DAILY-WORKFLOW-REASSIGNMENT] Reassigned invoice ${invoice.id} to bucket ${agingBucket}`);
             reassignedCount++;
           }
+        } else {
+          skippedCount++;
         }
       } catch (error) {
         console.error(`[DAILY-WORKFLOW-REASSIGNMENT] Error processing invoice ${invoice.id}:`, error);
@@ -180,8 +182,23 @@ Deno.serve(async (req) => {
       }
     }
 
+    for (const batch of chunkArray(workflowsToInsert, 100)) {
+      const { error: batchErr } = await supabase.from('ai_workflows').insert(batch);
+      if (!batchErr) {
+        reassignedCount += batch.length;
+      } else if (batchErr.code === '23505') {
+        for (const row of batch) {
+          const { error: rowErr } = await supabase.from('ai_workflows').insert(row);
+          if (!rowErr) reassignedCount++;
+          else if (rowErr.code !== '23505') errorCount++;
+        }
+      } else {
+        errorCount += batch.length;
+      }
+    }
+
     const summary = {
-      totalProcessed: invoices?.length || 0,
+      totalProcessed: openInvoices.length,
       reassigned: reassignedCount,
       skipped: skippedCount,
       errors: errorCount,

@@ -12686,6 +12686,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      cleanup_background_logs: {
+        Args: { p_batch_limit?: number; p_retention_days?: number }
+        Returns: Json
+      }
       cleanup_dismissed_user_alerts: {
         Args: Record<PropertyKey, never>
         Returns: undefined
