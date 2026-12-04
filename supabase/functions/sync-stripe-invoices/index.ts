@@ -456,13 +456,14 @@ Deno.serve(async (req) => {
     if (stripeInvoiceIds.size > 0) {
       const idList = Array.from(stripeInvoiceIds);
       const numList = Array.from(invoiceNumbers);
-      const { data: invRows } = await supabaseClient
+      const { data: invRows, error: invoiceLookupError } = await supabaseClient
         .from('invoices')
-        .select('id, status, amount, amount_outstanding, subtotal, due_date, debtor_id, has_local_overrides, override_count, stripe_invoice_id, stripe_customer_id, stripe_hosted_url, billing_period_start, billing_period_end, billing_frequency, invoice_number, external_invoice_id')
+        .select('id, status, amount, amount_outstanding, subtotal, due_date, debtor_id, has_local_overrides, override_count, stripe_invoice_id, stripe_customer_id, stripe_hosted_url, billing_period_start, billing_period_end, billing_frequency, invoice_number, external_invoice_id, amount_original, currency, issue_date, normalized_status, is_collectible, terminal_reason, payment_origin, source_system, external_link, product_description, reference_id, integration_source, integration_id, integration_url, original_amount, original_due_date, next_billing_date, payment_date, paid_date, notes')
         .eq('user_id', effectiveAccountId)
         .or(
           `stripe_invoice_id.in.(${idList.join(',')}),external_invoice_id.in.(${idList.join(',')}),invoice_number.in.(${numList.map(n => `"${n}"`).join(',')})`
         );
+      if (invoiceLookupError) throw invoiceLookupError;
       for (const r of (invRows || []) as ExistingInvRow[]) {
         if (r.stripe_invoice_id) invoiceByStripeId.set(r.stripe_invoice_id, r);
         if (r.invoice_number) invoiceByNumber.set(r.invoice_number, r);
@@ -491,11 +492,12 @@ Deno.serve(async (req) => {
     // Bulk prefetch existing line items so unchanged line items skip DELETE + INSERT churn
     const existingLineItemsByInvoice = new Map<string, ComparableLineItem[]>();
     for (const invChunk of chunkArray(existingInvoiceIds, 200)) {
-      const { data: existingLines } = await supabaseClient
+      const { data: existingLines, error: linesLookupError } = await supabaseClient
         .from('invoice_line_items')
         .select('invoice_id, description, quantity, unit_price, line_total, sort_order, billing_period, pricing_model, stripe_price_id, stripe_product_id')
         .eq('user_id', effectiveAccountId)
         .in('invoice_id', invChunk);
+      if (linesLookupError) throw linesLookupError;
       for (const li of existingLines || []) {
         const arr = existingLineItemsByInvoice.get(li.invoice_id) || [];
         arr.push(li);
@@ -1243,57 +1245,26 @@ Deno.serve(async (req) => {
           logStep("Error syncing transactions", { invoiceId: stripeInvoice.id, error: String(txError) });
         }
 
-        // ============================================================
-        // SYNC LINE ITEMS: Stripe invoice.lines → invoice_line_items
-        // ============================================================
+        // Preserve unchanged line items and avoid a second invoice subtotal write.
         try {
-          const stripeLines = stripeInvoice.lines?.data || [];
-          if (stripeLines.length > 0) {
-            // Delete existing synced line items for this invoice to avoid duplicates
-            await supabaseClient
-              .from('invoice_line_items')
-              .delete()
-              .eq('invoice_id', invoiceRecordId)
-              .eq('user_id', effectiveAccountId);
-
-            const lineItemsToInsert = stripeLines.map((line: any, index: number) => {
-              const ps = line?.period?.start ? new Date(line.period.start * 1000).toISOString().split('T')[0] : null;
-              const pe = line?.period?.end ? new Date(line.period.end * 1000).toISOString().split('T')[0] : null;
-              const interval = line?.price?.recurring?.interval || line?.plan?.interval || null;
-              return {
-                invoice_id: invoiceRecordId,
-                user_id: effectiveAccountId,
-                description: line.description || line.plan?.nickname || 'Stripe line item',
-                quantity: line.quantity || 1,
-                unit_price: (line.unit_amount || line.price?.unit_amount || 0) / 100,
-                line_total: (line.amount || 0) / 100,
-                sort_order: index,
-                billing_period: ps && pe ? `${ps} → ${pe}` : null,
-                pricing_model: interval ? 'recurring' : 'one_time',
-                stripe_price_id: line?.price?.id || null,
-                stripe_product_id: (typeof line?.price?.product === 'string' ? line.price.product : line?.price?.product?.id) || null,
-              };
-            });
-
-            const { error: lineItemsError } = await supabaseClient
-              .from('invoice_line_items')
-              .insert(lineItemsToInsert);
-
-            if (lineItemsError) {
-              logStep("Error syncing line items", { invoiceId: stripeInvoice.id, error: lineItemsError.message });
+          if (preparedLineItems.length > 0) {
+            const existingLines = existingLineItemsByInvoice.get(invoiceRecordId);
+            if (!isNewInvoice && areLineItemsEqual(existingLines, preparedLineItems)) {
+              skippedUnchangedLineItems++;
             } else {
-              logStep("Line items synced", { invoiceId: stripeInvoice.id, count: lineItemsToInsert.length });
+              if (!isNewInvoice) {
+                const { error: deleteError } = await supabaseClient
+                  .from('invoice_line_items').delete()
+                  .eq('invoice_id', invoiceRecordId).eq('user_id', effectiveAccountId);
+                if (deleteError) throw deleteError;
+              }
+              const { error: lineError } = await supabaseClient.from('invoice_line_items')
+                .insert(preparedLineItems.map(item => ({ ...item, invoice_id: invoiceRecordId, user_id: effectiveAccountId })));
+              if (lineError) throw lineError;
             }
-
-            // Update invoice subtotal from line items
-            const subtotal = lineItemsToInsert.reduce((sum: number, item: any) => sum + item.line_total, 0);
-            await supabaseClient
-              .from('invoices')
-              .update({ subtotal })
-              .eq('id', invoiceRecordId);
           }
         } catch (lineItemError) {
-          logStep("Error syncing line items", { invoiceId: stripeInvoice.id, error: String(lineItemError) });
+          errors.push(`Failed to sync line items ${stripeInvoice.id}: ${String(lineItemError)}`);
         }
 
         syncedCount++;

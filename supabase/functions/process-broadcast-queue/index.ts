@@ -23,12 +23,13 @@ serve(async (req) => {
 
   try {
     // Find broadcasts that still have pending recipients
-    const { data: rows } = await supabase
+    const { data: rows, error: queueError } = await supabase
       .from("broadcast_recipients")
       .select("broadcast_id")
       .eq("status", "pending")
       .limit(2000);
 
+    if (queueError) throw queueError;
     const ids = Array.from(new Set((rows || []).map((r: any) => r.broadcast_id)));
     console.log(`[broadcast-queue] Found ${ids.length} broadcasts with pending recipients`);
 
@@ -50,6 +51,8 @@ serve(async (req) => {
       }
     }
 
+    const { error: idleError } = await supabase.rpc('stop_idle_broadcast_worker');
+    if (idleError) throw idleError;
     return new Response(JSON.stringify({ processed: ids.length, results }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (e: any) {

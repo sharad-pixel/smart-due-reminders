@@ -35,6 +35,14 @@ describe("syncBatching helpers", () => {
     expect(hasStripeInvoiceChanged({ ...base, has_local_overrides: true }, { ...base })).toBe(true);
   });
 
+  test("source detail changes are not skipped while sync timestamps are ignored", () => {
+    const base = { status: "Paid", amount: 250, product_description: "Original", currency: "USD", payment_date: "2026-12-01", last_synced_at: "old" };
+    expect(hasStripeInvoiceChanged(base, { ...base, last_synced_at: "new" })).toBe(false);
+    expect(hasStripeInvoiceChanged(base, { ...base, product_description: "Updated" })).toBe(true);
+    expect(hasStripeInvoiceChanged(base, { ...base, currency: "CAD" })).toBe(true);
+    expect(hasStripeInvoiceChanged(base, { ...base, payment_date: "2026-12-02" })).toBe(true);
+  });
+
   test("areLineItemsEqual detects identical vs modified line items regardless of order", () => {
     const existing = [
       { description: "Plan B", quantity: 1, unit_price: 50, line_total: 50, sort_order: 1, billing_period: "2026-12-01 → 2026-12-31" },

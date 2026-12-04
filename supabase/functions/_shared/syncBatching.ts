@@ -40,18 +40,19 @@ export function hasStripeInvoiceChanged(
   next: StripeComparableInvoice
 ): boolean {
   if (existing.has_local_overrides) return true;
-  if (!strEq(existing.status, next.status)) return true;
-  if (!numEq(existing.amount, next.amount)) return true;
-  if (!numEq(existing.amount_outstanding, next.amount_outstanding)) return true;
-  if (!strEq(existing.due_date, next.due_date)) return true;
-  if (next.subtotal !== undefined && !numEq(existing.subtotal, next.subtotal)) return true;
-  if (!strEq(existing.debtor_id, next.debtor_id)) return true;
-  if (!strEq(existing.stripe_invoice_id, next.stripe_invoice_id)) return true;
-  if (!strEq(existing.stripe_customer_id, next.stripe_customer_id)) return true;
-  if (!strEq(existing.stripe_hosted_url, next.stripe_hosted_url)) return true;
-  if (!strEq(existing.billing_period_start, next.billing_period_start)) return true;
-  if (!strEq(existing.billing_period_end, next.billing_period_end)) return true;
-  if (!strEq(existing.billing_frequency, next.billing_frequency)) return true;
+  // Compare every incoming source field; timestamps do not justify a rewrite.
+  const ignored = new Set(['last_synced_at', 'sync_log_id', 'updated_at']);
+  const numeric = new Set(['amount', 'amount_outstanding', 'subtotal', 'amount_original', 'original_amount']);
+  const oldFields = existing as Record<string, unknown>;
+  const nextFields = next as Record<string, unknown>;
+  for (const [key, value] of Object.entries(nextFields)) {
+    if (ignored.has(key)) continue;
+    if (numeric.has(key)) {
+      if (!numEq(oldFields[key] as number | null | undefined, value as number | null | undefined)) return true;
+    } else if (JSON.stringify(oldFields[key] ?? null) !== JSON.stringify(value ?? null)) {
+      return true;
+    }
+  }
   return false;
 }
 

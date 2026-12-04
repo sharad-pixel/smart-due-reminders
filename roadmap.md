@@ -19,3 +19,10 @@
 - [x] Add subtle offering-tab motion: sliding tab indicator, staggered panel cascade, stage-by-stage diagram entry.
 - [x] Diagnose signed-in loading delays, reduce repeated account reads, and verify populated workspace pages.
 - [ ] Confirm consistently fast workspace navigation after intermittent Lovable Cloud connection timeouts recover (blocked by backend availability).
+
+- [x] Deploy background polling reductions and atomic wake-on-enqueue broadcast retry controls.
+- [x] Verify workflow uniqueness after deduplication and repeated Stripe sync.
+- [x] Deploy bounded Stripe/QuickBooks sync writes; verify Stripe sync twice and source-field regression tests.
+- [ ] Verify live QuickBooks sync on a fresh run (blocked by expired QuickBooks connection).
+- [x] Confirm bounded background log deletion advanced oldest run; preserve current instance size.
+- [ ] Verify sustained resource recovery and complete historical log backlog cleanup (requires representative post-change load window; daily bounded cleanup remains scheduled).

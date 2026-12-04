@@ -271,15 +271,17 @@ Deno.serve(async (req) => {
 
       // Prefetch existing primary contacts in bulk and batch-upsert QB contacts
       const debtorsWithPrimary = new Set<string>();
+      const primaryExternalIdByDebtor = new Map<string, string | null>();
       const allDebtorIds = Array.from(new Set(debtorMap.values()));
       for (const idChunk of chunkArray(allDebtorIds, 200)) {
         const { data: existingPrimaries } = await supabaseAdmin
           .from('debtor_contacts')
-          .select('debtor_id')
+          .select('debtor_id, external_contact_id')
           .in('debtor_id', idChunk)
           .eq('is_primary', true);
         for (const p of existingPrimaries || []) {
           debtorsWithPrimary.add(p.debtor_id);
+          primaryExternalIdByDebtor.set(p.debtor_id, p.external_contact_id);
         }
       }
 
@@ -295,7 +297,7 @@ Deno.serve(async (req) => {
         const externalPrimaryId = `${customer.Id}:primary`;
 
         if (primaryEmail) {
-          const shouldBePrimary = !debtorsWithPrimary.has(debtorIdForContacts);
+          const shouldBePrimary = !debtorsWithPrimary.has(debtorIdForContacts) || primaryExternalIdByDebtor.get(debtorIdForContacts) === externalPrimaryId;
           if (shouldBePrimary) debtorsWithPrimary.add(debtorIdForContacts);
           contactsToUpsert.push({
             user_id: userId,
@@ -495,7 +497,7 @@ Deno.serve(async (req) => {
             external_link: qbInvoiceLink,
             integration_url: qbIntegrationUrl,
             last_synced_at: syncTimestamp,
-            notes,
+            ...(notes ? { notes } : {}),
           };
 
           invoicePayloads.push({ qbInvoice: invoice, normalized: normalizedInvoice, row: upsertData });

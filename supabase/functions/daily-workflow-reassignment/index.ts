@@ -23,19 +23,16 @@ Deno.serve(async (req) => {
 
     console.log('[DAILY-WORKFLOW-REASSIGNMENT] Starting daily reassignment process');
 
-    // Fetch open invoices directly without nested ai_workflows join
-    const { data: invoices, error: invoicesError } = await supabase
-      .from('invoices')
-      .select('id, user_id, due_date, status, aging_bucket')
-      .in('status', ['Open', 'InPaymentPlan', 'PartiallyPaid'])
-      .order('due_date', { ascending: true });
-
-    if (invoicesError) {
-      console.error('[DAILY-WORKFLOW-REASSIGNMENT] Error fetching invoices:', invoicesError);
-      throw invoicesError;
+    const openInvoices: Array<{ id: string; user_id: string; due_date: string; status: string; aging_bucket: string | null }> = [];
+    for (let offset = 0; ; offset += 500) {
+      const { data, error } = await supabase.from('invoices')
+        .select('id, user_id, due_date, status, aging_bucket')
+        .in('status', ['Open', 'InPaymentPlan', 'PartiallyPaid'])
+        .order('id').range(offset, offset + 499);
+      if (error) throw error;
+      openInvoices.push(...(data || []));
+      if (!data || data.length < 500) break;
     }
-
-    const openInvoices = invoices || [];
     console.log(`[DAILY-WORKFLOW-REASSIGNMENT] Found ${openInvoices.length} invoices to process`);
 
     // Bulk-fetch existing active workflows (at most 1 per invoice via partial unique index)
@@ -93,13 +90,14 @@ Deno.serve(async (req) => {
 
         const bucketChanged = invoice.aging_bucket !== agingBucket;
         if (bucketChanged) {
-          await supabase
+          const { error: agingError } = await supabase
             .from('invoices')
             .update({ 
               aging_bucket: agingBucket,
               bucket_entered_at: new Date().toISOString()
             })
             .eq('id', invoice.id);
+          if (agingError) throw agingError;
           console.log(`[DAILY-WORKFLOW-REASSIGNMENT] Updated invoice ${invoice.id} aging_bucket from ${invoice.aging_bucket} to ${agingBucket}`);
         }
 

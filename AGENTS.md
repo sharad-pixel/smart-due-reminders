@@ -15,3 +15,6 @@
 - Render offering-specific operating diagrams separately from hero copy; this keeps illustrative visuals distinct from live customer data and preserves shared navigation.
 - Resolve effective-account presentation once through its app-level provider; this avoids repeated organization, branding, and subscription waterfalls across workspace widgets.
 - Batch and deduplicate task assignee profile reads through the shared team-profile loader; this keeps team size from multiplying page-load requests.
+- Enforce one active invoice workflow in the database and update assignments in place; this prevents concurrent schedulers and syncs from multiplying rows.
+- Keep sync writes bounded and compare source fields before skipping writes; this reduces write amplification without losing payment or invoice detail changes.
+- Wake broadcast retries on pending recipients and stop them atomically on queue drain; this retains recovery without idle polling.

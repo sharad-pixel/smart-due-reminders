@@ -71,6 +71,13 @@
       "when": 1796318254811,
       "tag": "0009_optimize_cleanup_background_logs_index_scan",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796366788236,
+      "tag": "0010_wake_broadcast_worker_on_enqueue",
+      "breakpoints": true
     }
   ]
 }

@@ -12975,6 +12975,10 @@ export type Database = {
         }
         Returns: string
       }
+      stop_idle_broadcast_worker: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       submit_clm_review_batch: {
         Args: {
           p_approver_email: string
