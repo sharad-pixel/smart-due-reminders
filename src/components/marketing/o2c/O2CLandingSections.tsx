@@ -7,6 +7,7 @@ import StripeLogo from "@/components/brand/StripeLogo";
 import QuickBooksLogo from "@/components/brand/QuickBooksLogo";
 import { PlatformAudienceSelector } from "./PlatformAudienceSelector";
 import { OfferingDesignView } from "./OfferingDesignView";
+import { BUSINESS_IMAGERY } from "./businessImagery";
 import { PLATFORM_AUDIENCES, HERO_NAVIGATION_MODE, nextOffering, type PlatformAudience } from "./platformAudience";
 
 export const O2C_DOMAINS = [
@@ -108,15 +109,23 @@ export function O2CHomeHero({ audience, onAudienceChange }: {
   const titleEnd = offering.title.slice(highlightStart + offering.highlight.length);
 
   return (
+    <>
     <section
       aria-label="Recouply.ai offerings"
       data-navigation={HERO_NAVIGATION_MODE}
       className="relative overflow-hidden border-b border-border/80 bg-card"
     >
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-0 bg-grid-pattern opacity-[0.35] [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" />
+      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+        {HOME_OFFERINGS.map((item, index) => (
+          <motion.img key={item.id} src={BUSINESS_IMAGERY[item.id].hero} alt=""
+            width={1920} height={1440} decoding="async" fetchPriority={index === 0 ? "high" : "low"}
+            className="absolute inset-0 h-full w-full object-cover object-[70%_center]"
+            initial={false} animate={{ opacity: offering.id === item.id ? 1 : 0 }}
+            transition={{ duration: still ? 0 : 0.45 }} />
+        ))}
+        <div className="business-photo-wash absolute inset-0" />
       </div>
-      <div className="container relative mx-auto px-4 py-8 text-center sm:px-6 sm:py-10 lg:py-12">
+      <div className="container relative mx-auto px-4 py-8 text-center sm:px-6 sm:py-10 lg:py-10 lg:text-left">
         <div className="mx-auto mb-6 inline-flex rounded-lg border border-border bg-muted/70 p-1" role="tablist" aria-label="Recouply offerings"
           onKeyDown={(event) => {
             if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
@@ -166,7 +175,7 @@ export function O2CHomeHero({ audience, onAudienceChange }: {
         </div>
 
         <div id="offering-panel" role="tabpanel" aria-labelledby={`offering-tab-${offering.id}`}
-          className="relative mx-auto max-w-5xl" aria-live="polite">
+          className="relative max-w-2xl mx-auto lg:mx-0" aria-live="polite">
           {offering.id === "platform" && (
             <div className="mb-5">
               <PlatformAudienceSelector value={audience} onChange={selectAudience} label="Platform business size" />
@@ -183,16 +192,16 @@ export function O2CHomeHero({ audience, onAudienceChange }: {
               <motion.div variants={itemVariants} className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
                 {offering.eyebrow}
               </motion.div>
-              <motion.h1 variants={itemVariants} className="mx-auto mt-4 max-w-4xl font-display text-4xl font-bold tracking-tight leading-[1.06] text-foreground sm:text-5xl lg:text-[56px]">
+              <motion.h1 variants={itemVariants} className="mt-4 font-display text-4xl font-bold leading-[1.08] text-foreground sm:text-5xl lg:text-[48px]">
                 {titleStart}
                 <span className="text-primary">{offering.highlight}</span>
                 {titleEnd}
               </motion.h1>
-              <motion.p variants={itemVariants} className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+              <motion.p variants={itemVariants} className="mt-4 max-w-xl text-base leading-relaxed text-foreground/80 sm:text-lg">
                 {offering.summary}
               </motion.p>
               {"showDirectIntegrations" in offering && offering.showDirectIntegrations && (
-                <motion.div variants={itemVariants} className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                <motion.div variants={itemVariants} className="mt-5 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
                   <span className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
                     Direct integration with
                   </span>
@@ -206,7 +215,7 @@ export function O2CHomeHero({ audience, onAudienceChange }: {
 
                 </motion.div>
               )}
-              <motion.div variants={itemVariants} className="mt-6 flex flex-col flex-wrap justify-center gap-3 sm:flex-row">
+              <motion.div variants={itemVariants} className="mt-6 flex flex-col flex-wrap justify-center gap-3 sm:flex-row lg:justify-start">
                 <Button asChild size="lg" className="px-7 text-sm font-semibold shadow-sm">
                   <Link to={offering.primaryHref}>{offering.primaryLabel} <ArrowRight className="ml-2 h-4 w-4" /></Link>
                 </Button>
@@ -222,12 +231,11 @@ export function O2CHomeHero({ audience, onAudienceChange }: {
                   </Link>
                 </Button>
               </motion.div>
-              <OfferingDesignView offering={offering.id} audience={audience} />
             </motion.div>
           </AnimatePresence>
         </div>
 
-        <div className="mt-6 flex items-center justify-center gap-3" aria-label="Offering playback">
+        <div className="mt-5 flex items-center justify-center gap-3 lg:justify-start" aria-label="Offering playback">
           <Button type="button" variant="ghost" size="icon" aria-label="Previous offering" title="Previous offering"
             onClick={() => selectOffering(nextOffering(activeOffering, -1, HOME_OFFERINGS.length))}>
             <ChevronLeft className="h-4 w-4" />
@@ -240,6 +248,12 @@ export function O2CHomeHero({ audience, onAudienceChange }: {
         </div>
       </div>
     </section>
+    <div className="border-b border-border/80 bg-card px-4 sm:px-6">
+      <motion.div key={`design-${offering.id}-${audience}`} initial="initial" animate="animate">
+        <OfferingDesignView offering={offering.id} audience={audience} />
+      </motion.div>
+    </div>
+    </>
   );
 }
 

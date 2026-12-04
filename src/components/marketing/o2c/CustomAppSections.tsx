@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PLATFORM_AUDIENCES, type PlatformAudience } from "./platformAudience";
+import { BUSINESS_IMAGERY } from "./businessImagery";
 
 export const CUSTOM_APPS_HREF = "/o2c-transformation#custom-applications";
 export const USE_CASE_HREF = "/o2c-transformation#assessment";
@@ -18,19 +19,19 @@ export function ThreeWaysSection({ audience = "small-business" }: { audience?: P
   const profile = PLATFORM_AUDIENCES[audience];
   const cards = [
     {
-      icon: Layers, tag: "Recouply.ai Platform", title: profile.sectionTitle,
+      icon: Layers, image: BUSINESS_IMAGERY.platform, tag: "Recouply.ai Platform", title: profile.sectionTitle,
       text: profile.summary,
       items: [...profile.features, "Inbound reply AI & promise tracking", "Aging, DSO & cash-flow visibility"],
       cta: "Start Free", href: "/signup", featured: true,
     },
     {
-      icon: Workflow, tag: "O2C Transformation", title: "Transform the Revenue Lifecycle",
+      icon: Workflow, image: BUSINESS_IMAGERY.transformation, tag: "O2C Transformation", title: "Transform the Revenue Lifecycle",
       text: "Redesign fragmented Order-to-Cash processes across people, systems, data, controls, and workflows.",
       items: ["Quote-to-Cash", "Deal Desk", "Contract Operations", "Billing", "Collections", "Cash Application", "Revenue Operations", "Renewals", "Finance Systems"],
       cta: "Explore O2C Transformation", href: "/o2c-transformation", featured: false,
     },
     {
-      icon: Boxes, tag: "Custom Business Applications", title: "Build What Your Business Actually Needs",
+      icon: Boxes, image: BUSINESS_IMAGERY.apps, tag: "Custom Business Applications", title: "Build What Your Business Actually Needs",
       text: "Create purpose-built applications around your unique finance and operational workflows without forcing teams into another rigid enterprise platform.",
       items: ["Deal approval applications", "Billing readiness tools", "Revenue exception management", "Collections workspaces", "Contract workflow applications", "RACI / RAID applications", "Finance approval workflows", "Operational & executive dashboards", "Reconciliation tools", "AI-enabled workflow applications"],
       cta: "Build a Custom Application", href: CUSTOM_APPS_HREF, featured: false,
@@ -46,10 +47,13 @@ export function ThreeWaysSection({ audience = "small-business" }: { audience?: P
         {cards.map((c) => (
           <div
             key={c.tag}
-            className={`enterprise-card p-7 flex flex-col ${
+            className={`enterprise-card overflow-hidden flex flex-col ${
               c.featured ? "border-primary/40 border-t-2 border-t-primary shadow-md" : ""
             }`}
           >
+            <img src={c.image.card} alt={c.image.alt} loading="lazy" decoding="async"
+              width={800} height={600} className="aspect-[16/9] w-full object-cover" />
+            <div className="flex flex-1 flex-col p-7">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-primary">
               <c.icon className="h-4 w-4" /> {c.tag}
             </div>
@@ -64,6 +68,7 @@ export function ThreeWaysSection({ audience = "small-business" }: { audience?: P
               <Button asChild className="w-full" variant={c.featured ? "default" : "outline"}>
                 <Link to={c.href}>{c.cta} <ArrowRight className="ml-2 h-4 w-4" /></Link>
               </Button>
+            </div>
             </div>
           </div>
         ))}

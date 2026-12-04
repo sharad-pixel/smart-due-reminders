@@ -60,7 +60,7 @@ export function OfferingDesignView({ offering, audience }: { offering: keyof typ
     <motion.figure
       aria-label={`${offering} operating view`}
       variants={container}
-      className="mx-auto mt-6 max-w-5xl border-y border-border bg-muted/25 py-5 text-left sm:py-6"
+      className="mx-auto max-w-5xl py-5 text-left sm:py-6"
     >
       <motion.figcaption variants={caption} className="mb-5 flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6">
         <span className="text-xs font-semibold uppercase text-primary">{design.label}</span>

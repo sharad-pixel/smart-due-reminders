@@ -18,3 +18,4 @@
 - Enforce one active invoice workflow in the database and update assignments in place; this prevents concurrent schedulers and syncs from multiplying rows.
 - Keep sync writes bounded and compare source fields before skipping writes; this reduces write amplification without losing payment or invoice detail changes.
 - Wake broadcast retries on pending recipients and stop them atomically on queue drain; this retains recovery without idle polling.
+- Keep marketing photography in a shared asset-pointer configuration with optimized banner/card variants and documented sources; this preserves consistent visuals without hotlinks or heavy downloads.

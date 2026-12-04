@@ -26,3 +26,4 @@
 - [ ] Verify live QuickBooks sync on a fresh run (blocked by expired QuickBooks connection).
 - [x] Confirm bounded background log deletion advanced oldest run; preserve current instance size.
 - [ ] Verify sustained resource recovery and complete historical log backlog cleanup (requires representative post-change load window; daily bounded cleanup remains scheduled).
+- [x] Add relevant business photography to the homepage banner and service sections; verify desktop/mobile and preserve manual navigation.

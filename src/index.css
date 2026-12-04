@@ -63,6 +63,7 @@ All colors MUST be HSL.
 
     --shadow-card: 0 1px 2px 0 hsl(222 47% 11% / 0.04), 0 1px 3px 0 hsl(222 47% 11% / 0.03);
     --shadow-elevated: 0 8px 24px -6px hsl(222 47% 11% / 0.08), 0 2px 6px -2px hsl(222 47% 11% / 0.04);
+    --business-photo-wash: linear-gradient(90deg, hsl(var(--card)) 0%, hsl(var(--card) / 0.97) 30%, hsl(var(--card) / 0.9) 48%, hsl(var(--card) / 0.35) 70%, hsl(var(--card) / 0.04) 100%);
   }
 
   .dark {
@@ -145,6 +146,16 @@ All colors MUST be HSL.
 }
 
 /* Grid pattern background for hero sections */
+.business-photo-wash {
+  background: var(--business-photo-wash);
+}
+
+@media (max-width: 767px) {
+  .business-photo-wash {
+    background: linear-gradient(180deg, hsl(var(--card) / 0.82), hsl(var(--card) / 0.96) 45%, hsl(var(--card)) 100%);
+  }
+}
+
 .bg-grid-pattern {
   background-image: 
     linear-gradient(to right, hsl(var(--border)) 1px, transparent 1px),
