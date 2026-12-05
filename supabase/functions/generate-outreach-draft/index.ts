@@ -369,6 +369,8 @@ serve(async (req) => {
       const formattedPaid = formatCurrency(totalPaid, invoice.currency || 'USD');
       const formattedBalance = formatCurrency(amountOutstanding, invoice.currency || 'USD');
       const formattedDueDate = new Date(invoice.due_date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+      const senderIndustry = (branding as any)?.industry?.trim() || '';
+      const senderOfferings = (branding as any)?.business_description?.trim() || '';
       
       const systemPrompt = `You are ${personaName}, drafting a professional collections message on behalf of ${businessName} (the SENDER company).
 You are contacting "${contactName}" at "${companyName || contactName}" (the CUSTOMER/RECIPIENT who owes money).
@@ -390,6 +392,7 @@ CRITICAL COMPLIANCE RULES:
 - Include the payment link once in the email BODY if available
 - Encourage the customer to pay or reply if there is a dispute or issue
 - If a Product/Service description is provided, mention it briefly (one short clause) to reduce confusion
+- If Sender Business Offerings context is provided below, reference your company's products or services naturally and briefly so the outreach feels authentic and specific to ${businessName}, without turning the email into a sales pitch
 
 ABSOLUTELY CRITICAL - USE REAL VALUES, NO PLACEHOLDERS:
 - DO NOT USE ANY PLACEHOLDERS like {{variable}}, {variable}, [Name], [Your Name], or similar
@@ -455,6 +458,8 @@ INVOICE DETAILS:
 
 YOUR BUSINESS:
 - Business Name: ${businessName}
+${senderIndustry ? `- Industry: ${senderIndustry}` : ''}
+${senderOfferings ? `- Business Offerings Context: ${senderOfferings}` : ''}
 - Sign as: ${personaName}
 ${profile.stripe_payment_link_url ? `- Payment link: ${profile.stripe_payment_link_url}` : ''}
 ${invoiceLink ? `- Invoice link: ${invoiceLink}` : ''}

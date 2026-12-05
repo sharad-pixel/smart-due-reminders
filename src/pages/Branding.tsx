@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import Layout from "@/components/layout/Layout";
@@ -29,8 +30,11 @@ import {
   Bot,
   Zap,
   AlertTriangle,
-  Link2
+  Link2,
+  Loader2,
+  Sparkles
 } from "lucide-react";
+import { cleanDomainInput } from "@/lib/creditLimit";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useEffectiveAccount } from "@/hooks/useEffectiveAccount";
 import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
@@ -40,6 +44,7 @@ interface BrandingSettings {
   id: string;
   user_id: string;
   business_name: string;
+  business_domain: string | null;
   industry: string | null;
   business_description: string | null;
   logo_url: string | null;
@@ -86,6 +91,7 @@ export default function Branding() {
   const onboardingStatus = useOnboardingStatus();
   const [formData, setFormData] = useState<Partial<BrandingSettings>>({});
   const [hasChanges, setHasChanges] = useState(false);
+  const [pullingOfferings, setPullingOfferings] = useState(false);
 
   const { data: branding, isLoading } = useQuery({
     queryKey: ["branding-settings", effectiveAccountId],
@@ -170,6 +176,51 @@ export default function Branding() {
     updateMutation.mutate(formData);
   };
 
+  const handlePullOfferingsFromDomain = async () => {
+    const cleaned = cleanDomainInput(formData.business_domain || "");
+    if (!cleaned || !cleaned.includes(".")) {
+      toast.error("Enter a valid website domain (e.g. recouply.ai)");
+      return;
+    }
+    setPullingOfferings(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("enrich-business-offerings", {
+        body: { domain: cleaned },
+      });
+      if (error) {
+        let message = error.message;
+        if (error instanceof FunctionsHttpError) {
+          try {
+            const parsed = JSON.parse(await error.context.text());
+            if (parsed?.error) message = parsed.error;
+          } catch {
+            // keep default error message
+          }
+        }
+        throw new Error(message);
+      }
+      const enriched = data?.data;
+      if (!enriched) throw new Error("No business offerings were returned.");
+      setFormData((prev) => ({
+        ...prev,
+        business_domain: enriched.domain || cleaned,
+        business_name: enriched.business_name || prev.business_name,
+        industry: enriched.industry || prev.industry,
+        business_description: enriched.business_description?.slice(0, 1000) || prev.business_description,
+      }));
+      setHasChanges(true);
+      toast.success(
+        enriched.website_verified
+          ? `Pulled offerings from ${enriched.pages_analyzed?.length || 1} page(s) on ${enriched.domain}. Click Save Changes to apply.`
+          : `Drafted offerings for ${enriched.domain}. Review and click Save Changes.`,
+      );
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to pull business offerings");
+    } finally {
+      setPullingOfferings(false);
+    }
+  };
+
   const copyPublicLink = () => {
     if (!formData.ar_page_public_token) return;
     const link = `${window.location.origin}/ar/${formData.ar_page_public_token}`;
@@ -248,6 +299,35 @@ export default function Branding() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
+                <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
+                  <Label htmlFor="business_domain" className="flex items-center gap-1.5 text-sm">
+                    <Globe className="h-4 w-4 text-primary" />
+                    Website Domain (AI Auto-Fill Offerings)
+                  </Label>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <Input
+                      id="business_domain"
+                      value={formData.business_domain || ""}
+                      onChange={(e) => handleChange("business_domain", e.target.value)}
+                      placeholder="e.g. recouply.ai"
+                      className="bg-background"
+                      disabled={pullingOfferings}
+                    />
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={handlePullOfferingsFromDomain}
+                      disabled={pullingOfferings || !formData.business_domain?.trim()}
+                      className="shrink-0 gap-1.5"
+                    >
+                      {pullingOfferings ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4 text-primary" />}
+                      {pullingOfferings ? "Scanning..." : "Pull Web Info with AI"}
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Enter your domain to pull your company's offerings into Outreach AI automatically.
+                  </p>
+                </div>
                 <div>
                   <Label htmlFor="business_name" className="flex items-center gap-2">
                     Business Name

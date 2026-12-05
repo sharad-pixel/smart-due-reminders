@@ -61,17 +61,21 @@ serve(async (req) => {
     // Fetch branding for business name
     const { data: branding } = await supabase
       .from("branding_settings")
-      .select("business_name, from_name, email_signature")
+      .select("business_name, from_name, email_signature, industry, business_description")
       .eq("user_id", user.id)
       .maybeSingle();
 
     const companyName = branding?.business_name || branding?.from_name || "Our Team";
     const signature = branding?.email_signature || companyName;
+    const senderIndustry = (branding as any)?.industry?.trim() || "";
+    const senderOfferings = (branding as any)?.business_description?.trim() || "";
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
     const systemPrompt = `You are an AI assistant for ${companyName}, a finance team that manages accounts receivable and customer relationships.
+${senderIndustry ? `Industry: ${senderIndustry}` : ""}
+${senderOfferings ? `Business Offerings: ${senderOfferings}` : ""}
 
 Generate a professional outreach email to a customer (${debtor_name || "the customer"}) that:
 1. Acknowledges the customer's interest in expanding their business relationship (${expansion_type || "new purchase/service"} worth $${(expansion_amount || 0).toLocaleString()})
@@ -79,6 +83,7 @@ Generate a professional outreach email to a customer (${debtor_name || "the cust
 3. Proposes the recommended payment terms from the risk assessment
 4. Maintains a positive, relationship-building tone while being clear about payment expectations
 5. Offers flexible payment options based on the risk assessment recommendations
+6. Where helpful, naturally references ${companyName}'s relevant offerings so the message feels tailored to the business relationship
 
 The tone should be professional and constructive — this is about growing the relationship while protecting cash flow.
 

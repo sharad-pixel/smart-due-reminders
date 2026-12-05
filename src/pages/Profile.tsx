@@ -47,6 +47,7 @@ import nicolasAvatar from "@/assets/personas/nicolas.png";
 import { TrialCountdown } from "@/components/billing/TrialCountdown";
 import { useOnboardingCompletion } from "@/hooks/useOnboardingCompletion";
 import { Progress } from "@/components/ui/progress";
+import { BusinessOfferingsCard } from "@/components/profile/BusinessOfferingsCard";
 
 type AppRole = "owner" | "admin" | "member" | "viewer";
 type PlanType = "free" | "solo_pro" | "starter" | "growth" | "pro" | "professional" | "enterprise";
@@ -927,6 +928,9 @@ const Profile = () => {
             </div>
           </CardContent>
         </Card>
+
+        {/* Business Offerings & Outreach AI Context */}
+        <BusinessOfferingsCard />
 
         {/* Security & Authentication Section */}
         <Card>

@@ -125,6 +125,16 @@ serve(async (req) => {
       }));
     const openBalance = debtor.current_balance || 0;
     const hasZeroOpenBalance = openBalance <= 0 && openInvoices.length === 0;
+    const activeCreditLimit = debtor.credit_limit != null ? Number(debtor.credit_limit) : null;
+    const recommendedCreditLimit = debtor.credit_limit_recommendation != null ? Number(debtor.credit_limit_recommendation) : null;
+    const projectedBalanceWithExpansion = openBalance + Number(expansion_amount);
+    const exceedsCreditLimit = activeCreditLimit != null && activeCreditLimit > 0 && projectedBalanceWithExpansion > activeCreditLimit;
+    const overLimitAmount = exceedsCreditLimit && activeCreditLimit != null
+      ? Math.max(0, projectedBalanceWithExpansion - activeCreditLimit)
+      : 0;
+    const projectedUtilizationPct = activeCreditLimit != null && activeCreditLimit > 0
+      ? Math.round((projectedBalanceWithExpansion / activeCreditLimit) * 100)
+      : null;
 
 
     // ---- CLM Contract context (if entitled & contracts linked) -----------
@@ -200,15 +210,24 @@ serve(async (req) => {
     const contextPayload = {
       debtor: {
         company_name: debtor.company_name,
+        domain: debtor.domain || null,
+        industry: debtor.industry || aiContext?.industry || null,
         payment_score: debtor.payment_score,
         payment_risk_tier: debtor.payment_risk_tier,
         avg_days_to_pay: debtor.avg_days_to_pay,
         max_days_past_due: debtor.max_days_past_due,
         current_balance: openBalance,
+        credit_limit: activeCreditLimit,
+        credit_limit_recommendation: recommendedCreditLimit,
+        projected_balance_with_expansion: projectedBalanceWithExpansion,
+        exceeds_credit_limit: exceedsCreditLimit,
+        over_limit_amount: overLimitAmount,
+        projected_utilization_pct: projectedUtilizationPct,
         open_invoices_count: debtor.open_invoices_count,
         disputed_invoices_count: debtor.disputed_invoices_count,
         has_zero_open_balance: hasZeroOpenBalance,
       },
+      public_credit_assessment: debtor.credit_assessment_data || null,
       ai_context: aiContext ? {
         industry: aiContext.industry,
         annual_revenue: aiContext.annual_revenue,
@@ -289,6 +308,7 @@ Risk assessment MUST factor in:
 - **Days past due history**: max_historical_days_late and avg_payment_days_vs_due describe how delinquent the customer has been historically, not just right now.
 - **Historical contracts (even fully termed/expired)**: historical_contracts, historical_list, and historical_key_dates indicate the depth of the relationship and prior commitments. Long, completed contract history with on-time settlements is a positive signal. Prior disputes, terminations, early opt-outs, or unfavorable historical flags are negative signals — call them out even when the contract is no longer active.
 - **Active contracts (CLM)**: total contracted value (TCV/ACV/ARR/MRR), upcoming renewal/termination dates, contract risk flags. Treat active contracted obligations as additional exposure on top of open AR. Flag concentration risk when expansion meaningfully increases total committed value.
+- **Credit limit & public company profile**: If credit_limit is set, evaluate projected_balance_with_expansion against credit_limit. If exceeds_credit_limit is true, explicitly call out the over-limit breach ($over_limit_amount over the $credit_limit limit) and recommend mitigation (upfront deposit, settling open balance first, staged milestone billing, or a formal credit limit review). If public_credit_assessment is present, factor in the customer's industry, employee scale, estimated annual revenue, and public risk signals.
 - **Other risk factors**: disputes, industry/financial health from ai_context, payment_risk_tier, payment_score.
 
 Output ONLY valid JSON matching this schema:
@@ -296,33 +316,6 @@ Output ONLY valid JSON matching this schema:
   "risk_level": "Low|Medium|High|Critical",
   "risk_score": number (0-100, higher = riskier),
   "risk_summary": "string (2-3 sentences — explicitly mention zero-balance status if applicable, and reference settlement history)",
-  "recommended_terms": {
-    "payment_terms": "string",
-    "billing_structure": "string",
-    "credit_limit_guidance": "string",
-    "deposit_recommendation": "string"
-  },
-  "strategic_guidance": [
-    { "action": "string", "rationale": "string" }
-  ],
-  "conditions": [
-    "string"
-  ],
-  "expansion_impact": {
-    "total_exposure": number,
-    "exposure_increase_pct": number,
-    "projected_cash_at_risk": number
-  }
-}
-
-Return ONLY valid JSON. No markdown, no code fences.`;
-
-
-Output ONLY valid JSON matching this schema:
-{
-  "risk_level": "Low|Medium|High|Critical",
-  "risk_score": number (0-100, higher = riskier),
-  "risk_summary": "string (2-3 sentences)",
   "recommended_terms": {
     "payment_terms": "string (e.g., 'Net 30', 'Due on Receipt', '50% upfront, Net 30 on balance')",
     "billing_structure": "string (e.g., 'milestone-based', 'monthly', 'upfront + balance')",
@@ -377,6 +370,14 @@ Return ONLY valid JSON. No markdown, no code fences.`;
       console.error("Failed to parse AI JSON:", content);
       result = buildFallback(contextPayload, openBalance, expansion_amount);
     }
+
+    result.expansion_impact = {
+      ...(result.expansion_impact || {}),
+      credit_limit: activeCreditLimit,
+      projected_utilization_pct: projectedUtilizationPct,
+      exceeds_credit_limit: exceedsCreditLimit,
+      over_limit_amount: overLimitAmount,
+    };
 
     return new Response(JSON.stringify(result), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -450,6 +451,10 @@ function buildFallback(ctx: any, openBalance: number, expansionAmount: number) {
           ? Math.round((expansionAmount / contractedValue) * 100)
           : 100,
       projected_cash_at_risk: Math.round(totalExposure * ((100 - score) / 100)),
+      credit_limit: ctx.debtor?.credit_limit ?? null,
+      projected_utilization_pct: ctx.debtor?.projected_utilization_pct ?? null,
+      exceeds_credit_limit: ctx.debtor?.exceeds_credit_limit ?? false,
+      over_limit_amount: ctx.debtor?.over_limit_amount ?? 0,
     },
   };
 }

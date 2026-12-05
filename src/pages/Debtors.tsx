@@ -28,6 +28,7 @@ import { useAccountsAvgDPD, getAccountAvgDPD } from "@/hooks/useAvgDPD";
 
 import { AIInsightsCard } from "@/components/ai/AIInsightsCard";
 import { DebtorMergeDialog } from "@/components/accounts/DebtorMergeDialog";
+import { calculateCreditUtilization } from "@/lib/creditLimit";
 import { DebtorDuplicateDetector } from "@/components/accounts/DebtorDuplicateDetector";
 import { DebtorManualMerge } from "@/components/accounts/DebtorManualMerge";
 
@@ -1118,6 +1119,15 @@ const Debtors = () => {
                         Balance
                       </SortableTableHead>
                       <SortableTableHead
+                        sortKey="credit_limit"
+                        currentSortKey={sortKey}
+                        currentSortDirection={sortDirection}
+                        onSort={handleSort}
+                        className="text-right"
+                      >
+                        Credit Limit
+                      </SortableTableHead>
+                      <SortableTableHead
                         sortKey="open_invoices_count"
                         currentSortKey={sortKey}
                         currentSortDirection={sortDirection}
@@ -1256,6 +1266,32 @@ const Debtors = () => {
                         </TableCell>
                         <TableCell className="text-right font-medium tabular-nums" onClick={() => navigate(`/debtors/${debtor.id}`)}>
                           {currencyFilter !== "all" ? getCurrencySymbol(currencyFilter) : "$"}{(debtor.total_open_balance || debtor.current_balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums" onClick={() => navigate(`/debtors/${debtor.id}`)}>
+                          {debtor.credit_limit != null && debtor.credit_limit > 0 ? (() => {
+                            const util = calculateCreditUtilization(
+                              debtor.total_open_balance || debtor.current_balance || 0,
+                              debtor.credit_limit,
+                            );
+                            return (
+                              <div className="flex flex-col items-end">
+                                <span className="font-medium text-sm">
+                                  ${debtor.credit_limit.toLocaleString("en-US", { maximumFractionDigits: 0 })}
+                                </span>
+                                <span className={`text-[11px] ${
+                                  util.status === "critical"
+                                    ? "text-destructive font-medium"
+                                    : util.status === "warning"
+                                      ? "text-amber-600"
+                                      : "text-muted-foreground"
+                                }`}>
+                                  {util.utilizationPct}% used
+                                </span>
+                              </div>
+                            );
+                          })() : (
+                            <span className="text-xs text-muted-foreground">—</span>
+                          )}
                         </TableCell>
                         <TableCell className="text-center tabular-nums" onClick={() => navigate(`/debtors/${debtor.id}`)}>
                           {debtor.open_invoices_count || 0}

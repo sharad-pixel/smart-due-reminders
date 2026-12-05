@@ -1038,6 +1038,7 @@ export type Database = {
           ar_page_public_token: string | null
           auto_approve_drafts: boolean
           business_description: string | null
+          business_domain: string | null
           business_name: string
           created_at: string | null
           email_footer: string | null
@@ -1078,6 +1079,7 @@ export type Database = {
           ar_page_public_token?: string | null
           auto_approve_drafts?: boolean
           business_description?: string | null
+          business_domain?: string | null
           business_name: string
           created_at?: string | null
           email_footer?: string | null
@@ -1117,6 +1119,7 @@ export type Database = {
           ar_page_public_token?: string | null
           auto_approve_drafts?: boolean
           business_description?: string | null
+          business_domain?: string | null
           business_name?: string
           created_at?: string | null
           email_footer?: string | null
@@ -4108,13 +4111,17 @@ export type Database = {
           company_name: string
           country: string | null
           created_at: string | null
+          credit_assessment_data: Json | null
           credit_limit: number | null
+          credit_limit_notes: string | null
           credit_limit_recommendation: number | null
+          credit_limit_updated_at: string | null
           crm_account_id: string | null
           crm_account_id_external: string | null
           crm_system: string | null
           current_balance: number | null
           disputed_invoices_count: number | null
+          domain: string | null
           duns_number: string | null
           email: string
           email_bounce_count: number | null
@@ -4229,13 +4236,17 @@ export type Database = {
           company_name: string
           country?: string | null
           created_at?: string | null
+          credit_assessment_data?: Json | null
           credit_limit?: number | null
+          credit_limit_notes?: string | null
           credit_limit_recommendation?: number | null
+          credit_limit_updated_at?: string | null
           crm_account_id?: string | null
           crm_account_id_external?: string | null
           crm_system?: string | null
           current_balance?: number | null
           disputed_invoices_count?: number | null
+          domain?: string | null
           duns_number?: string | null
           email: string
           email_bounce_count?: number | null
@@ -4349,13 +4360,17 @@ export type Database = {
           company_name?: string
           country?: string | null
           created_at?: string | null
+          credit_assessment_data?: Json | null
           credit_limit?: number | null
+          credit_limit_notes?: string | null
           credit_limit_recommendation?: number | null
+          credit_limit_updated_at?: string | null
           crm_account_id?: string | null
           crm_account_id_external?: string | null
           crm_system?: string | null
           current_balance?: number | null
           disputed_invoices_count?: number | null
+          domain?: string | null
           duns_number?: string | null
           email?: string
           email_bounce_count?: number | null

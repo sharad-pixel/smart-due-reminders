@@ -2,12 +2,15 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, Sparkles } from "lucide-react";
+import { Globe, Loader2, Sparkles } from "lucide-react";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { cleanDomainInput } from "@/lib/creditLimit";
 
 const INDUSTRIES = [
   "Accounting & Finance",
@@ -47,6 +50,8 @@ interface IndustryOutreachDialogProps {
 }
 
 export function IndustryOutreachDialog({ open, onOpenChange, onGenerate }: IndustryOutreachDialogProps) {
+  const [domain, setDomain] = useState("");
+  const [pullingDomain, setPullingDomain] = useState(false);
   const [industry, setIndustry] = useState("");
   const [businessDescription, setBusinessDescription] = useState("");
   const [replaceScheduled, setReplaceScheduled] = useState(false);
@@ -65,17 +70,54 @@ export function IndustryOutreachDialog({ open, onOpenChange, onGenerate }: Indus
         if (!user) return;
         const { data } = await supabase
           .from("branding_settings")
-          .select("industry, business_description")
+          .select("industry, business_description, business_domain")
           .eq("user_id", accountId)
           .single();
         if (data) {
           setIndustry((data as any).industry || "");
           setBusinessDescription((data as any).business_description || "");
+          setDomain((data as any).business_domain || "");
         }
         setLoaded(true);
       })();
     }
   }, [open, loaded]);
+
+  const handlePullDomain = async () => {
+    const cleaned = cleanDomainInput(domain);
+    if (!cleaned || !cleaned.includes(".")) {
+      toast.error("Enter a valid website domain (e.g. recouply.ai)");
+      return;
+    }
+    setPullingDomain(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("enrich-business-offerings", {
+        body: { domain: cleaned },
+      });
+      if (error) {
+        let msg = error.message;
+        if (error instanceof FunctionsHttpError) {
+          try {
+            const parsed = JSON.parse(await error.context.text());
+            if (parsed?.error) msg = parsed.error;
+          } catch {
+            // keep default error message
+          }
+        }
+        throw new Error(msg);
+      }
+      const enriched = data?.data;
+      if (!enriched) throw new Error("No business info returned");
+      setDomain(enriched.domain || cleaned);
+      if (enriched.industry) setIndustry(enriched.industry);
+      if (enriched.business_description) setBusinessDescription(enriched.business_description.slice(0, 1000));
+      toast.success("Pulled business offerings from your website — review before generating.");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to pull website info");
+    } finally {
+      setPullingDomain(false);
+    }
+  };
 
   const handleGenerate = async () => {
     if (!industry) {
@@ -100,7 +142,8 @@ export function IndustryOutreachDialog({ open, onOpenChange, onGenerate }: Indus
           .from("branding_settings")
           .update({ 
             industry: industry, 
-            business_description: businessDescription 
+            business_description: businessDescription,
+            business_domain: cleanDomainInput(domain) || null,
           } as any)
           .eq("user_id", accountId);
         if (saveError) {
@@ -137,6 +180,34 @@ export function IndustryOutreachDialog({ open, onOpenChange, onGenerate }: Indus
         </DialogHeader>
 
         <div className="space-y-4 py-2">
+          <div className="space-y-2 rounded-md border bg-muted/30 p-3">
+            <Label htmlFor="dialog-domain" className="text-xs font-medium flex items-center gap-1.5">
+              <Globe className="h-3.5 w-3.5 text-primary" />
+              Auto-Fill Offerings from Your Website Domain (Optional)
+            </Label>
+            <div className="flex gap-2">
+              <Input
+                id="dialog-domain"
+                placeholder="e.g. recouply.ai"
+                value={domain}
+                onChange={(e) => setDomain(e.target.value)}
+                disabled={pullingDomain}
+                className="bg-background"
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={handlePullDomain}
+                disabled={pullingDomain || !domain.trim()}
+                className="shrink-0 gap-1.5"
+              >
+                {pullingDomain ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5 text-primary" />}
+                {pullingDomain ? "Scanning..." : "Pull Info"}
+              </Button>
+            </div>
+          </div>
+
           <div className="space-y-2">
             <Label htmlFor="industry">Industry</Label>
             <Select value={industry} onValueChange={setIndustry}>

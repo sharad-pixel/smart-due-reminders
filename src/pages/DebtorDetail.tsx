@@ -30,6 +30,8 @@ import { CustomerCaseFeed } from "@/components/contacts/CustomerCaseFeed";
 import { AccountIntelligencePanel } from "@/components/accounts/AccountIntelligencePanel";
 import { CustomerAIContext } from "@/components/accounts/CustomerAIContext";
 import { ExpansionRiskAdvisor } from "@/components/accounts/ExpansionRiskAdvisor";
+import { AccountCreditLimitCard } from "@/components/accounts/AccountCreditLimitCard";
+import { parseCreditAssessmentData } from "@/lib/creditLimit";
 import { AccountOutreachSettings } from "@/components/outreach/AccountOutreachSettings";
 import { SalesRepCard } from "@/components/accounts/SalesRepCard";
 import { InternalAccountOwnerBadge } from "@/components/accounts/InternalAccountOwnerBadge";
@@ -106,6 +108,13 @@ interface Debtor {
   sales_rep_email: string | null;
   sales_rep_alerts_enabled: boolean | null;
   duns_number: string | null;
+  // Credit limit & AI domain assessment fields
+  credit_limit: number | null;
+  credit_limit_recommendation: number | null;
+  credit_limit_updated_at: string | null;
+  credit_limit_notes: string | null;
+  domain: string | null;
+  credit_assessment_data: unknown;
 }
 
 interface DebtorContact {
@@ -178,6 +187,7 @@ const DebtorDetail = () => {
   const [isAccountSummaryOpen, setIsAccountSummaryOpen] = useState(false);
   const [isCreateTaskOpen, setIsCreateTaskOpen] = useState(false);
   const [isCreateInvoiceOpen, setIsCreateInvoiceOpen] = useState(false);
+  const [aiContextRefreshKey, setAiContextRefreshKey] = useState(0);
   const [isManualContractOpen, setIsManualContractOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<CollectionTask | null>(null);
   const [isTaskDetailOpen, setIsTaskDetailOpen] = useState(false);
@@ -1146,7 +1156,7 @@ const DebtorDetail = () => {
         {/* CLM Workspaces card hidden — feature gated until Contract Intelligence GA */}
 
         {/* Customer Intelligence Data for AI */}
-        <CustomerAIContext debtorId={debtor.id} />
+        <CustomerAIContext key={aiContextRefreshKey} debtorId={debtor.id} />
 
         {/* Revenue Intelligence Panel (Consolidated Scorecard + Report) */}
         <AccountIntelligencePanel 
@@ -1216,6 +1226,24 @@ const DebtorDetail = () => {
         {/* Customer Case Feed */}
         <CustomerCaseFeed debtorId={id} />
 
+        {/* Credit Limit & AI Domain Credit Assessment */}
+        <AccountCreditLimitCard
+          debtorId={debtor.id}
+          debtorName={debtor.company_name || debtor.name}
+          debtorEmail={debtor.email}
+          openBalance={debtor.current_balance || 0}
+          creditLimit={debtor.credit_limit}
+          creditLimitRecommendation={debtor.credit_limit_recommendation}
+          creditLimitNotes={debtor.credit_limit_notes}
+          creditLimitUpdatedAt={debtor.credit_limit_updated_at}
+          domain={debtor.domain}
+          creditAssessmentData={debtor.credit_assessment_data}
+          onUpdated={() => {
+            fetchDebtor();
+            setAiContextRefreshKey((k) => k + 1);
+          }}
+        />
+
         {/* Expansion Risk Advisor */}
         <ExpansionRiskAdvisor
           debtorId={debtor.id}
@@ -1223,6 +1251,7 @@ const DebtorDetail = () => {
           currentBalance={debtor.current_balance || 0}
           paymentScore={debtor.payment_score}
           riskTier={debtor.payment_risk_tier}
+          creditLimit={debtor.credit_limit}
         />
 
         <Tabs defaultValue="invoices" className="space-y-4">

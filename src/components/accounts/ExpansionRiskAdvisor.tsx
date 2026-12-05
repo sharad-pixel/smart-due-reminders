@@ -12,6 +12,7 @@ import { TrendingUp, ShieldCheck, AlertTriangle, DollarSign, Loader2, Lightbulb,
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import { ExpansionOutreachDraft } from "./ExpansionOutreachDraft";
+import { calculateCreditUtilization } from "@/lib/creditLimit";
 
 interface ExpansionRiskAdvisorProps {
   debtorId: string;
@@ -19,6 +20,7 @@ interface ExpansionRiskAdvisorProps {
   currentBalance: number;
   paymentScore: number | null;
   riskTier: string | null;
+  creditLimit?: number | null;
 }
 
 interface AdvisoryResult {
@@ -37,6 +39,10 @@ interface AdvisoryResult {
     total_exposure: number;
     exposure_increase_pct: number;
     projected_cash_at_risk: number;
+    credit_limit?: number | null;
+    projected_utilization_pct?: number | null;
+    exceeds_credit_limit?: boolean;
+    over_limit_amount?: number;
   };
 }
 
@@ -54,7 +60,14 @@ const riskIcons: Record<string, any> = {
   Critical: AlertTriangle,
 };
 
-export function ExpansionRiskAdvisor({ debtorId, debtorName, currentBalance, paymentScore, riskTier }: ExpansionRiskAdvisorProps) {
+export function ExpansionRiskAdvisor({
+  debtorId,
+  debtorName,
+  currentBalance,
+  paymentScore,
+  riskTier,
+  creditLimit,
+}: ExpansionRiskAdvisorProps) {
   const [amount, setAmount] = useState("");
   const [type, setType] = useState("product");
   const [notes, setNotes] = useState("");
@@ -118,6 +131,8 @@ export function ExpansionRiskAdvisor({ debtorId, debtorName, currentBalance, pay
   };
 
   const RiskIcon = result ? (riskIcons[result.risk_level] || AlertTriangle) : ShieldCheck;
+  const liveExpansionAmount = parseFloat(amount) || 0;
+  const liveCreditCheck = calculateCreditUtilization(currentBalance, creditLimit, liveExpansionAmount);
 
   return (
     <Card className="border-border/50">
@@ -149,11 +164,29 @@ export function ExpansionRiskAdvisor({ debtorId, debtorName, currentBalance, pay
         </div>
 
         {/* Current snapshot */}
-        <div className="flex items-center gap-4 text-xs text-muted-foreground bg-muted/40 rounded-md px-3 py-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground bg-muted/40 rounded-md px-3 py-2">
           <span>Open Balance: <strong className="text-foreground">${(currentBalance || 0).toLocaleString()}</strong></span>
+          <span>
+            Credit Limit:{" "}
+            <strong className="text-foreground">
+              {creditLimit != null && creditLimit > 0 ? `$${creditLimit.toLocaleString()}` : "Not set"}
+            </strong>
+          </span>
           <span>Payment Score: <strong className="text-foreground">{paymentScore ?? "N/A"}</strong></span>
           <span>Risk Tier: <Badge variant="outline" className="text-[10px] px-1.5 py-0">{riskTier || "Unscored"}</Badge></span>
         </div>
+
+        {liveExpansionAmount > 0 && liveCreditCheck.exceedsOnExpansion && liveCreditCheck.creditLimit != null && (
+          <div className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+            <span>
+              This ${liveExpansionAmount.toLocaleString()} expansion pushes projected exposure to{" "}
+              <strong>${liveCreditCheck.projectedBalance.toLocaleString()}</strong> (
+              {liveCreditCheck.projectedUtilizationPct}% of the ${liveCreditCheck.creditLimit.toLocaleString()} credit limit —{" "}
+              <strong>${liveCreditCheck.overLimitAmount.toLocaleString()} over limit</strong>).
+            </span>
+          </div>
+        )}
 
         {/* Input form */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
