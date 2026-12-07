@@ -379,15 +379,19 @@ export const InvoiceTemplateBuilder = ({
           <Separator />
 
           {/* Payment Instructions */}
-          {formData.show_payment_instructions && (
+          {(
             <div>
-              <h3 className="text-sm font-semibold mb-3">Payment Instructions</h3>
+              <h3 className="text-sm font-semibold mb-1">Payment Instructions</h3>
+              <p className="text-xs text-muted-foreground mb-3">
+                Upload your wire instructions and the bank details appear on every invoice that uses this template.
+              </p>
               <div className="space-y-3">
                 <PaymentInstructionsOCR
                   wireValue={formData.payment_instructions_wire}
                   checkValue={formData.payment_instructions_check}
                   onExtracted={({ wire, check }) => {
                     if (wire !== undefined) handleChange("payment_instructions_wire", wire);
+                    if (wire || check) handleChange("show_payment_instructions", true);
                     if (check !== undefined) handleChange("payment_instructions_check", check);
                   }}
                 />

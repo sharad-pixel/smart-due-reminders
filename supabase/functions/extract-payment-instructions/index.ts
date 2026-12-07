@@ -29,6 +29,17 @@ Deno.serve(async (req) => {
       });
     }
 
+    const { createClient } = await import('npm:@supabase/supabase-js@2');
+    const authClient = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: userData, error: userErr } = await authClient.auth.getUser(authHeader.replace(/^Bearer\s+/i, ''));
+    if (userErr || !userData?.user) {
+      return new Response(JSON.stringify({ error: 'Not authenticated' }), {
+        status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     const body = await req.json().catch(() => null) as
       | { fileBase64: string; mimeType: string; fileName?: string }
       | null;
