@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { AccountsRiskOverview } from "@/components/accounts/AccountsRiskOverview";
+import { riskTier, type RiskTier } from "@/lib/accounts/portfolioRisk";
 import { useAccountId } from "@/hooks/useAccountId";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { supabase } from "@/integrations/supabase/client";
@@ -100,6 +102,7 @@ const Debtors = () => {
   const [filteredDebtors, setFilteredDebtors] = useState<Debtor[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  const [riskTierFilter, setRiskTierFilter] = useState<RiskTier | null>(null);
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [outreachFilter, setOutreachFilter] = useState<string>("all");
   const [balanceFilter, setBalanceFilter] = useState<string>("with_balance");
@@ -152,7 +155,7 @@ const Debtors = () => {
   useEffect(() => {
     filterDebtors();
     setCurrentPage(1); // Reset to first page when filters change
-  }, [debtors, searchTerm, typeFilter, outreachFilter, balanceFilter, currencyFilter, archivedFilter, debtorCurrencyMap]);
+  }, [debtors, searchTerm, typeFilter, outreachFilter, balanceFilter, currencyFilter, archivedFilter, debtorCurrencyMap, riskTierFilter]);
 
   const fetchDebtors = async (force = true) => {
     try {
@@ -217,6 +220,10 @@ const Debtors = () => {
           d.external_customer_id?.toLowerCase().includes(term) ||
           (d as any).recouply_customer_id?.toLowerCase().includes(term)
       );
+    }
+
+    if (riskTierFilter) {
+      filtered = filtered.filter((d) => (d.total_open_balance || 0) > 0 && riskTier(d.payment_score) === riskTierFilter);
     }
 
     if (typeFilter !== "all") {
@@ -682,6 +689,8 @@ const Debtors = () => {
             </Dialog>
           </div>
         </div>
+
+        <AccountsRiskOverview accounts={debtors} activeTier={riskTierFilter} onTierSelect={setRiskTierFilter} />
 
         <AIInsightsCard scope="accounts" compact className="mb-4" />
 
