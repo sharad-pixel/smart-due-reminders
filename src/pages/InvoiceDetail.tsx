@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { ArrowLeft, CheckCircle, AlertCircle, XCircle, Info, Copy, Check, Sparkles, Edit, DollarSign, Mail, FileText, X, PauseCircle, PlayCircle, Search, MessageSquare, CreditCard, FileX, Undo2, ExternalLink, Lock, FileEdit } from "lucide-react";
 import { InvoiceTransactionLog } from "@/components/invoices/InvoiceTransactionLog";
 import { InvoiceProductBreakdown } from "@/components/invoices/InvoiceProductBreakdown";
+import { EditableLineItems, linesSubtotal, lineTotal, type EditableLine } from "@/components/invoices/EditableLineItems";
 import { PersonaAvatar } from "@/components/ai/PersonaAvatar";
 import { getPersonaByDaysPastDue } from "@/lib/personaConfig";
 import { PersonaCommandInput } from "@/components/ai/PersonaCommandInput";
@@ -246,6 +247,9 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
   const [editDueDate, setEditDueDate] = useState("");
   const [editDueDateTouched, setEditDueDateTouched] = useState(false);
   const [savingInvoiceEdit, setSavingInvoiceEdit] = useState(false);
+  const [editLines, setEditLines] = useState<EditableLine[]>([]);
+  const [editLinesOriginalCount, setEditLinesOriginalCount] = useState(0);
+  const [productsVersion, setProductsVersion] = useState(0);
 
   // Auto-calc Due Date from Issue Date + Payment Terms while the edit dialog is
   // open — unless the user has manually typed a due date (override).
@@ -838,7 +842,30 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
     // Reset "touched" so opening the dialog resumes auto-calc unless the user
     // edits the due date directly in this session.
     setEditDueDateTouched(true);
+    setEditLines([]);
+    setEditLinesOriginalCount(0);
     setEditInvoiceDialogOpen(true);
+    void (async () => {
+      const { data } = await supabase
+        .from("invoice_line_items")
+        .select("description, quantity, unit_price, product_id, product_description, unit_type, pricing_model, billing_period, line_type")
+        .eq("invoice_id", invoice.id)
+        .neq("line_type", "tax")
+        .order("sort_order", { ascending: true });
+      const rows = (data || []).map((r: any) => ({
+        key: crypto.randomUUID(),
+        description: r.description || "",
+        quantity: String(r.quantity ?? 1),
+        unit_price: String(r.unit_price ?? 0),
+        product_id: r.product_id,
+        product_description: r.product_description,
+        unit_type: r.unit_type,
+        pricing_model: r.pricing_model,
+        billing_period: r.billing_period,
+      }));
+      setEditLines(rows);
+      setEditLinesOriginalCount(rows.length);
+    })();
   };
 
   const handlePostInvoice = async () => {
@@ -864,7 +891,12 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
     const isManualInvoice = isRecouplyManualInvoice(invoice);
     const isDraftInvoice = usesPostingLifecycle(invoice as any) && getPostingState(invoice as any) === "draft";
     const allowFullEdit = isManualInvoice || isDraftInvoice;
-    const subtotal = parseFloat(editAmount) || 0;
+    const useLines = allowFullEdit && editLines.length > 0;
+    if (useLines && editLines.some((l) => !l.description.trim() || lineTotal(l) <= 0)) {
+      toast.error("Each product needs a description, quantity and price.");
+      return;
+    }
+    const subtotal = useLines ? linesSubtotal(editLines) : parseFloat(editAmount) || 0;
     const feePercent = allowFullEdit
       ? Math.max(0, Math.min(100, parseFloat(editProcessingFeePercent) || 0))
       : 0;
@@ -873,7 +905,7 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
       ? Math.round((subtotal + feeAmount) * 100) / 100
       : subtotal;
 
-    if (!editInvoiceNumber.trim() || !editIssueDate || !editDueDate || !Number.isFinite(Number(editAmount)) || subtotal <= 0) {
+    if (!editInvoiceNumber.trim() || !editIssueDate || !editDueDate || (!useLines && !Number.isFinite(Number(editAmount))) || subtotal <= 0) {
       toast.error("Enter an invoice number, valid dates, and an amount greater than zero.");
       return;
     }
@@ -962,6 +994,36 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
 
 
         if (error) throw error;
+
+        if (allowFullEdit && (editLines.length > 0 || editLinesOriginalCount > 0)) {
+          const { error: delErr } = await supabase
+            .from("invoice_line_items")
+            .delete()
+            .eq("invoice_id", invoice.id)
+            .neq("line_type", "tax");
+          if (delErr) throw delErr;
+          if (editLines.length > 0) {
+            const { error: insErr } = await supabase.from("invoice_line_items").insert(
+              editLines.map((l, i) => ({
+                invoice_id: invoice.id,
+                user_id: accountId as string,
+                description: l.description.trim(),
+                quantity: parseFloat(l.quantity) || 0,
+                unit_price: parseFloat(l.unit_price) || 0,
+                line_total: lineTotal(l),
+                sort_order: i,
+                line_type: "item",
+                product_id: l.product_id ?? null,
+                product_description: l.product_description ?? null,
+                unit_type: l.unit_type ?? null,
+                pricing_model: l.pricing_model ?? null,
+                billing_period: l.billing_period ?? null,
+              })) as any
+            );
+            if (insErr) throw insErr;
+          }
+          setProductsVersion((v) => v + 1);
+        }
         
         const successMessage = isIntegrated && (amountChanged || dueDateWillChange)
           ? "Override saved. This will be reset on next sync."
@@ -1657,6 +1719,7 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
             </Card>
 
             <InvoiceProductBreakdown
+              key={productsVersion}
               invoiceId={invoice.id}
               currency={invoice.currency || "USD"}
               invoicePeriodStart={invoice.billing_period_start}
@@ -2727,17 +2790,30 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
                 const isManual = isRecouplyManualInvoice(invoice);
                 const isDraft = usesPostingLifecycle(invoice as any) && getPostingState(invoice as any) === "draft";
                 const allowFull = isManual || isDraft;
+                const lineMode = allowFull && editLines.length > 0;
                 return (
                   <>
+                    {allowFull && (
+                      <EditableLineItems
+                        lines={editLines}
+                        onChange={(next) => {
+                          setEditLines(next);
+                          if (next.length > 0) setEditAmount(linesSubtotal(next).toString());
+                        }}
+                        currency={editCurrency || invoice?.currency || "USD"}
+                      />
+                    )}
                     <div>
                       <Label htmlFor="amount">{allowFull ? 'Subtotal (before processing fee)' : 'Amount'}</Label>
                       <Input
                         id="amount"
                         type="number"
                         step="0.01"
-                        value={editAmount}
+                        value={lineMode ? linesSubtotal(editLines).toString() : editAmount}
+                        readOnly={lineMode}
                         onChange={(e) => setEditAmount(e.target.value)}
                       />
+                      {lineMode && <p className="mt-1 text-[11px] text-muted-foreground">Calculated from products.</p>}
                     </div>
                     {allowFull && (
                       <div>
