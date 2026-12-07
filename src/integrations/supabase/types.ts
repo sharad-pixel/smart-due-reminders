@@ -7225,6 +7225,8 @@ export type Database = {
           billing_period_end: string | null
           billing_period_start: string | null
           bucket_entered_at: string | null
+          converted_at: string | null
+          converted_from_source: string | null
           created_at: string | null
           currency: string | null
           custom_template_body: string | null
@@ -7313,6 +7315,8 @@ export type Database = {
           billing_period_end?: string | null
           billing_period_start?: string | null
           bucket_entered_at?: string | null
+          converted_at?: string | null
+          converted_from_source?: string | null
           created_at?: string | null
           currency?: string | null
           custom_template_body?: string | null
@@ -7400,6 +7404,8 @@ export type Database = {
           billing_period_end?: string | null
           billing_period_start?: string | null
           bucket_entered_at?: string | null
+          converted_at?: string | null
+          converted_from_source?: string | null
           created_at?: string | null
           currency?: string | null
           custom_template_body?: string | null

@@ -1524,6 +1524,7 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
           invoiceId={invoice.id}
           onSync={() => fetchData()}
           onDiscardOverrides={() => fetchData()}
+          convertedFromSource={(invoice as any).converted_from_source}
         />
 
 

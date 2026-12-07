@@ -6,6 +6,7 @@ import { ExternalLink, Undo2, FileText, Upload, Link2, AlertTriangle } from "luc
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { ConvertToRecouplyButton } from "@/components/invoices/ConvertToRecouplyButton";
 
 interface OverrideLog {
   id: string;
@@ -24,6 +25,7 @@ interface IntegrationSourceBannerProps {
   invoiceId: string;
   onSync?: () => void;
   onDiscardOverrides?: () => void;
+  convertedFromSource?: string | null;
 }
 
 export const IntegrationSourceBanner = ({
@@ -35,6 +37,7 @@ export const IntegrationSourceBanner = ({
   invoiceId,
   onSync,
   onDiscardOverrides,
+  convertedFromSource,
 }: IntegrationSourceBannerProps) => {
   const [discarding, setDiscarding] = useState(false);
   const [overrideLogs, setOverrideLogs] = useState<OverrideLog[]>([]);
@@ -89,7 +92,18 @@ export const IntegrationSourceBanner = ({
             <span className="text-green-700 dark:text-green-300">
               — Full editing enabled
             </span>
+            {convertedFromSource && (
+              <Badge variant="outline" className="border-green-300 text-green-700">
+                Converted from {convertedFromSource === "quickbooks" ? "QuickBooks" : convertedFromSource === "stripe" ? "Stripe" : convertedFromSource}
+              </Badge>
+            )}
           </div>
+          {convertedFromSource && integrationUrl && (
+            <Button variant="outline" size="sm" onClick={() => window.open(integrationUrl, "_blank")}>
+              <ExternalLink className="h-3 w-3 mr-1" />
+              View in {convertedFromSource === "quickbooks" ? "QuickBooks" : "Stripe"}
+            </Button>
+          )}
         </AlertDescription>
       </Alert>
     );
@@ -145,6 +159,7 @@ export const IntegrationSourceBanner = ({
                 View in Stripe
               </Button>
             )}
+            <ConvertToRecouplyButton invoiceId={invoiceId} source={source as "stripe" | "quickbooks" | "xero"} onConverted={onSync} />
           </div>
         </AlertDescription>
       </Alert>
@@ -179,6 +194,7 @@ export const IntegrationSourceBanner = ({
                     View in Stripe
                   </Button>
                 )}
+                <ConvertToRecouplyButton invoiceId={invoiceId} source={source as "stripe" | "quickbooks" | "xero"} onConverted={onSync} />
                 <Button
                   variant="outline"
                   size="sm"
@@ -253,6 +269,7 @@ export const IntegrationSourceBanner = ({
                 View in {source === "quickbooks" ? "QuickBooks" : "Xero"}
               </Button>
             )}
+            <ConvertToRecouplyButton invoiceId={invoiceId} source={source as "stripe" | "quickbooks" | "xero"} onConverted={onSync} />
           </div>
         </AlertDescription>
       </Alert>

@@ -443,6 +443,7 @@ Deno.serve(async (req) => {
       stripe_invoice_id?: string;
       stripe_customer_id?: string | null;
       stripe_hosted_url?: string | null;
+      converted_from_source?: string | null;
       billing_period_start?: string | null;
       billing_period_end?: string | null;
       billing_frequency?: string | null;
@@ -458,7 +459,7 @@ Deno.serve(async (req) => {
       const numList = Array.from(invoiceNumbers);
       const { data: invRows, error: invoiceLookupError } = await supabaseClient
         .from('invoices')
-        .select('id, status, amount, amount_outstanding, subtotal, due_date, debtor_id, has_local_overrides, override_count, stripe_invoice_id, stripe_customer_id, stripe_hosted_url, billing_period_start, billing_period_end, billing_frequency, invoice_number, external_invoice_id, amount_original, currency, issue_date, normalized_status, is_collectible, terminal_reason, payment_origin, source_system, external_link, product_description, reference_id, integration_source, integration_id, integration_url, original_amount, original_due_date, next_billing_date, payment_date, paid_date, notes')
+        .select('id, status, amount, amount_outstanding, subtotal, due_date, debtor_id, has_local_overrides, override_count, stripe_invoice_id, stripe_customer_id, stripe_hosted_url, billing_period_start, billing_period_end, billing_frequency, invoice_number, external_invoice_id, amount_original, currency, issue_date, normalized_status, is_collectible, terminal_reason, payment_origin, source_system, external_link, product_description, reference_id, integration_source, integration_id, integration_url, original_amount, original_due_date, next_billing_date, payment_date, paid_date, notes, converted_from_source')
         .eq('user_id', effectiveAccountId)
         .or(
           `stripe_invoice_id.in.(${idList.join(',')}),external_invoice_id.in.(${idList.join(',')}),invoice_number.in.(${numList.map(n => `"${n}"`).join(',')})`
@@ -635,6 +636,12 @@ Deno.serve(async (req) => {
           invoiceByNumber.get(invoiceNumber) ||
           invoiceByExternalId.get(stripeInvoice.id) ||
           null;
+
+        // Invoice was converted to a Recouply-managed invoice: Recouply owns it now.
+        if (existingInvoice?.converted_from_source) {
+          logStep("Skipping converted invoice", { invoiceId: existingInvoice.id });
+          return;
+        }
 
         const stripeAmount = (stripeInvoice.amount_due || 0) / 100;
         const stripeDueDate = stripeInvoice.due_date 

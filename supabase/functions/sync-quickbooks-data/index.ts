@@ -507,8 +507,21 @@ Deno.serve(async (req) => {
         }
       }
 
+      // Skip invoices the user converted to Recouply-managed invoices
+      const convertedQbIds = new Set<string>();
+      {
+        const { data: convertedRows } = await supabaseAdmin
+          .from('invoices')
+          .select('quickbooks_invoice_id')
+          .eq('user_id', userId)
+          .not('converted_from_source', 'is', null)
+          .not('quickbooks_invoice_id', 'is', null);
+        for (const r of convertedRows || []) if (r.quickbooks_invoice_id) convertedQbIds.add(r.quickbooks_invoice_id);
+      }
+      const upsertablePayloads = invoicePayloads.filter((p) => !convertedQbIds.has(String(p.qbInvoice.Id)));
+
       const upsertedInvoiceIdByQbId = new Map<string, string>();
-      for (const chunk of chunkArray(invoicePayloads, 50)) {
+      for (const chunk of chunkArray(upsertablePayloads, 50)) {
         const { data: batchData, error: batchError } = await supabaseAdmin
           .from('invoices')
           .upsert(chunk.map((p) => p.row), { onConflict: 'user_id,quickbooks_invoice_id' })
