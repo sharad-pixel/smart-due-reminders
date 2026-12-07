@@ -146,7 +146,7 @@ export interface ColumnMapping {
 const STEPS = [
   { id: "upload", label: "Upload File", icon: Upload },
   { id: "mapping", label: "Map Columns", icon: Wand2 },
-  { id: "preview", label: "Preview", icon: FileSpreadsheet },
+  { id: "preview", label: "Quality Check", icon: FileSpreadsheet },
   { id: "complete", label: "Complete", icon: CheckCircle },
 ];
 
@@ -161,6 +161,8 @@ export const DataCenterUploadWizard = ({ open, onClose, fileType: initialFileTyp
   const [uploadId, setUploadId] = useState<string | null>(null);
   const [_isProcessing, _setIsProcessing] = useState(false);
   const [processResult, setProcessResult] = useState<any>(null);
+  const [blockingRows, setBlockingRows] = useState<number[]>([]);
+  const [skipBlocking, setSkipBlocking] = useState(true);
   const [fileType, setFileType] = useState<"invoice_aging" | "payments" | "accounts">(initialFileType);
   const [detectedType, setDetectedType] = useState<{ detected: "invoice_aging" | "payments" | "accounts" | "unknown"; confidence: number; reasons: string[] } | null>(null);
 
@@ -320,6 +322,9 @@ export const DataCenterUploadWizard = ({ open, onClose, fileType: initialFileTyp
       const accountId = (_eff as string | null) || user?.id;
       if (!user) throw new Error("Not authenticated");
       if (!parsedData || !file) throw new Error("No file data");
+      const blocked = new Set(skipBlocking ? blockingRows : []);
+      const importRows = parsedData.rows.filter((_, idx) => !blocked.has(idx));
+      if (importRows.length === 0) throw new Error("Every row has a blocking issue. Fix the file and upload again.");
 
       // Create upload record
       const { data: upload, error: uploadError } = await supabase
@@ -330,7 +335,7 @@ export const DataCenterUploadWizard = ({ open, onClose, fileType: initialFileTyp
           file_name: file.name,
           file_type: fileType,
           status: "processing",
-          row_count: parsedData.rows.length,
+          row_count: importRows.length,
         })
         .select()
         .single();
@@ -357,7 +362,7 @@ export const DataCenterUploadWizard = ({ open, onClose, fileType: initialFileTyp
 
       // Process data in client-side batches - larger batches = fewer round trips = faster uploads
       const BATCH_SIZE = 100; // Optimized batch size for faster processing
-      const rows = parsedData.rows;
+      const rows = importRows;
       const batches = Math.ceil(rows.length / BATCH_SIZE);
       setTotalBatches(batches);
       
@@ -368,6 +373,7 @@ export const DataCenterUploadWizard = ({ open, onClose, fileType: initialFileTyp
 
       let aggregatedResult = {
         totalRows: rows.length,
+        skippedRows: blocked.size,
         processed: 0,
         matched: 0,
         needsReview: 0,
@@ -531,6 +537,8 @@ export const DataCenterUploadWizard = ({ open, onClose, fileType: initialFileTyp
     setUploadId(null);
     setProcessResult(null);
     setDetectedType(null);
+    setBlockingRows([]);
+    setSkipBlocking(true);
     setFileType(initialFileType);
     setProcessingProgress(0);
     setProcessingBatch(0);
@@ -636,6 +644,10 @@ export const DataCenterUploadWizard = ({ open, onClose, fileType: initialFileTyp
                 parsedData={parsedData}
                 columnMappings={columnMappings}
                 fieldDefinitions={fieldDefinitions || []}
+                fileType={fileType}
+                skipBlocking={skipBlocking}
+                onSkipBlockingChange={setSkipBlocking}
+                onBlockingRowsChange={setBlockingRows}
               />
             )
           )}

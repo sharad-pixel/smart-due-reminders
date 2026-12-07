@@ -20,3 +20,4 @@
 - Wake broadcast retries on pending recipients and stop them atomically on queue drain; this retains recovery without idle polling.
 - Keep marketing photography in a shared asset-pointer configuration with optimized banner/card variants and documented sources; this preserves consistent visuals without hotlinks or heavy downloads.
 - Route domain-based business offering extraction and customer credit assessment through SSRF-validated server-side website fetches and Lovable AI Gateway structured outputs, persisting profile offerings on branding_settings and credit limits/assessments on debtors with fill-only-if-empty context sync.
+- Run Data Center pre-import quality checkpoints through the pure rules in src/lib/dataCenter/dataQuality.ts and the optional data-center-quality-assess AI review; blocking rows are skipped by default so bad data never reaches outreach or payment matching.
