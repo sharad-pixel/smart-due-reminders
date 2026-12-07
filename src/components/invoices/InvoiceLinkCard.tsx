@@ -30,6 +30,7 @@ export const InvoiceLinkCard = ({
 }: InvoiceLinkCardProps) => {
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copiedStripe, setCopiedStripe] = useState(false);
   const [branding, setBranding] = useState<{
     business_name: string;
     primary_color: string | null;
@@ -108,8 +109,9 @@ export const InvoiceLinkCard = ({
     ? `${window.location.origin}/invoice/${publicToken}`
     : null;
 
-  const activeLink = stripeHostedUrl || (enabled ? invoiceLink : null);
-  const linkType = stripeHostedUrl ? "Stripe" : enabled ? "Branded" : null;
+  const recouplyLink = enabled ? invoiceLink : null;
+  const activeLink = recouplyLink || stripeHostedUrl;
+  const linkType = recouplyLink ? "Recouply.ai" : stripeHostedUrl ? "Stripe" : null;
 
   const handleCopy = () => {
     if (!activeLink) return;
@@ -117,6 +119,13 @@ export const InvoiceLinkCard = ({
     setCopied(true);
     toast.success("Invoice link copied");
     setTimeout(() => setCopied(false), 2000);
+  };
+  const handleCopyStripe = () => {
+    if (!stripeHostedUrl) return;
+    navigator.clipboard.writeText(stripeHostedUrl);
+    setCopiedStripe(true);
+    toast.success("Stripe link copied");
+    setTimeout(() => setCopiedStripe(false), 2000);
   };
 
   const hc = template?.header_color || branding?.primary_color || "#1a56db";
@@ -144,7 +153,7 @@ export const InvoiceLinkCard = ({
         {activeLink ? (
           <>
             {/* Mini template preview */}
-            {invoice && branding && !stripeHostedUrl && (
+            {invoice && branding && recouplyLink && (
               <div
                 className="rounded-md border overflow-hidden text-[10px] leading-tight"
                 style={{ fontFamily: template?.font_style === "classic" ? "Georgia, serif" : "system-ui, sans-serif" }}
@@ -219,10 +228,29 @@ export const InvoiceLinkCard = ({
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              {stripeHostedUrl
-                ? "This invoice uses a Stripe hosted payment link."
-                : "Share this branded invoice link with your customer."}
+              {recouplyLink
+                ? "Share this Recouply.ai branded invoice link with your customer."
+                : "This invoice uses a Stripe hosted payment link."}
             </p>
+            {recouplyLink && stripeHostedUrl && (
+              <div className="space-y-1 pt-1">
+                <p className="text-xs font-medium">Stripe payment link</p>
+                <div className="flex gap-2">
+                  <div className="flex-1 bg-muted rounded-md px-3 py-2 text-xs text-muted-foreground truncate font-mono">{stripeHostedUrl}</div>
+                  <Button variant="outline" size="icon" className="shrink-0" onClick={handleCopyStripe} aria-label="Copy Stripe link">
+                    {copiedStripe ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
+                  </Button>
+                  <Button variant="outline" size="icon" className="shrink-0" asChild>
+                    <a href={stripeHostedUrl} target="_blank" rel="noopener noreferrer" aria-label="Open Stripe link"><ExternalLink className="h-4 w-4" /></a>
+                  </Button>
+                </div>
+              </div>
+            )}
+            {!recouplyLink && invoiceLink && (
+              <p className="text-xs text-muted-foreground">
+                Turn on public invoice links in <a href="/branding" className="text-primary hover:underline font-medium">Branding Settings</a> to also get a Recouply.ai invoice link.
+              </p>
+            )}
           </>
         ) : (
           <div className="text-sm text-muted-foreground">
