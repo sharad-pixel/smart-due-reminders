@@ -70,7 +70,9 @@ Deno.serve(async (req) => {
         text:
           'Extract banking and payment information from this document. ' +
           'Return ONLY a JSON object matching the provided schema. ' +
-          'Do not invent fields. If a field is missing, leave it as an empty string.',
+          'Do not invent fields. If a field is missing, leave it as an empty string. ' +
+          'Always look carefully for the bank name: it often appears only in a logo, letterhead, header, footer, ' +
+          'or as "Beneficiary Bank" / "Receiving Bank" / "Bank of Account". If the bank name is not printed but the SWIFT/BIC code clearly identifies a well-known bank, use that bank name.',
       },
       isImage
         ? { type: 'image_url', image_url: { url: dataUrl } }
@@ -85,7 +87,7 @@ Deno.serve(async (req) => {
         parameters: {
           type: 'object',
           properties: {
-            bank_name: { type: 'string' },
+            bank_name: { type: 'string', description: 'Name of the receiving bank (e.g. JPMorgan Chase Bank, N.A.). Check letterheads, logos, headers, footers, "Bank:"/"Beneficiary Bank"/"Receiving Bank" labels, and the bank address block.' },
             account_name: { type: 'string', description: 'Beneficiary / account holder name' },
             account_number: { type: 'string' },
             routing_number: { type: 'string', description: 'ABA / ACH routing number' },
