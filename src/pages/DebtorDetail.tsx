@@ -1237,7 +1237,7 @@ const DebtorDetail = () => {
           creditLimitNotes={debtor.credit_limit_notes}
           creditLimitUpdatedAt={debtor.credit_limit_updated_at}
           domain={debtor.domain}
-          creditAssessmentData={debtor.credit_assessment_data}
+          creditAssessmentData={parseCreditAssessmentData(debtor.credit_assessment_data)}
           onUpdated={() => {
             fetchDebtor();
             setAiContextRefreshKey((k) => k + 1);
