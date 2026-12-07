@@ -94,6 +94,7 @@ export function AppSidebar(props: AppSidebarProps) {
   const revenueHub: NavItem[] = useMemo(() => [
     { path: "/hub", label: "Revenue Hub", icon: Sparkles },
     { path: "/dashboard", label: "Overview", icon: LayoutDashboard },
+    { path: "/debtors", label: "Accounts", icon: Users },
   ], []);
 
   const collectionIntel: NavItem[] = useMemo(() => [
@@ -120,7 +121,6 @@ export function AppSidebar(props: AppSidebarProps) {
   ], [props.alertUnreadCount]);
 
   const dataItems: NavItem[] = useMemo(() => [
-    { path: "/debtors", label: "Accounts", icon: Users },
     { path: "/data-center", label: "Data Center", icon: Database },
   ], []);
 
