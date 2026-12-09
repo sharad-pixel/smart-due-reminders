@@ -8,11 +8,11 @@ Real stock photographs, free to use under the [Unsplash License](https://unsplas
 
 Hosted WebP assets have separate 1920px banner and 800px card versions. Homepage imagery is selected through the shared business imagery configuration.
 
-## Bold service backgrounds
+## Technology workflow service backgrounds
 
 The homepage uses three original AI-generated illustrative business scenes, optimized as 1792×1008 WebP assets and hosted through Lovable Assets:
-- `platform-bold`: business finance colleagues reviewing invoices and receivables.
-- `transformation-bold`: cross-functional leadership mapping an operating process.
-- `apps-bold`: application builders reviewing approval workflows and business data.
+- `platform-workflow`: connected quotation, contract, invoice, AI collections, payment and analytics modules.
+- `transformation-workflow`: quote-to-cash process lanes with approval gates, controls and cash settlement.
+- `apps-workflow`: modular application panels, data connections and approval orchestration.
 
-These are illustrative scenes, not Recouply customers, team members, or screenshots of the product. Existing licensed card photographs remain unchanged. Desktop backgrounds retain a light readability wash only behind the copy; smaller screens show a clear full-width photographic band above the copy.
+These are original technology process illustrations without people, not screenshots of the product or live customer data. Existing licensed card photographs remain unchanged. Desktop backgrounds retain a light readability wash only behind the copy; smaller screens show a clear full-width image band above the copy. Earlier generated people backgrounds are retained for previous deployments but are no longer selected by the homepage.
