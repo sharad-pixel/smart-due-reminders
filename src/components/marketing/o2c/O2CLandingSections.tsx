@@ -115,17 +115,17 @@ export function O2CHomeHero({ audience, onAudienceChange }: {
       data-navigation={HERO_NAVIGATION_MODE}
       className="relative overflow-hidden border-b border-border/80 bg-card"
     >
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[240px] sm:h-[300px] lg:inset-0 lg:h-full" aria-hidden="true">
+      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
         {HOME_OFFERINGS.map((item, index) => (
           <motion.img key={item.id} src={BUSINESS_IMAGERY[item.id].hero} alt=""
             width={1792} height={1008} decoding="async" fetchPriority={index === 0 ? "high" : "low"}
-            className="absolute inset-0 h-full w-full object-cover object-[78%_center] lg:object-right"
+            className="absolute inset-0 h-full w-full object-cover object-[72%_center] lg:object-right"
             initial={false} animate={{ opacity: offering.id === item.id ? 1 : 0 }}
             transition={{ duration: still ? 0 : 0.45 }} />
         ))}
         <div className="business-photo-wash absolute inset-0" />
       </div>
-      <div className="container relative mx-auto px-4 pb-8 pt-[240px] text-center sm:px-6 sm:pb-10 sm:pt-[300px] lg:py-10 lg:text-left">
+      <div className="container relative z-10 mx-auto px-4 py-8 text-center sm:px-6 sm:py-10 lg:text-left">
         <div className="mx-auto mb-6 inline-flex rounded-lg border border-border bg-muted/70 p-1" role="tablist" aria-label="Recouply offerings"
           onKeyDown={(event) => {
             if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;

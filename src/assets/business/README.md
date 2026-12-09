@@ -15,4 +15,4 @@ The homepage uses three original AI-generated illustrative business scenes, opti
 - `transformation-workflow`: quote-to-cash process lanes with approval gates, controls and cash settlement.
 - `apps-workflow`: modular application panels, data connections and approval orchestration.
 
-These are original technology process illustrations without people, not screenshots of the product or live customer data. Existing licensed card photographs remain unchanged. Desktop backgrounds retain a light readability wash only behind the copy; smaller screens show a clear full-width image band above the copy. Earlier generated people backgrounds are retained for previous deployments but are no longer selected by the homepage.
+These are original technology process illustrations without people, not screenshots of the product or live customer data. Existing licensed card photographs remain unchanged. Images fill the hero background on all screen sizes, with content layered above a light readability wash; smaller screens use a stronger wash to preserve contrast. Earlier generated people backgrounds are retained for previous deployments but are no longer selected by the homepage.

@@ -152,7 +152,7 @@ All colors MUST be HSL.
 
 @media (max-width: 1023px) {
   .business-photo-wash {
-    background: linear-gradient(180deg, hsl(var(--card) / 0) 65%, hsl(var(--card) / 0.25) 82%, hsl(var(--card)) 100%);
+    background: linear-gradient(180deg, hsl(var(--card) / 0.8) 0%, hsl(var(--card) / 0.9) 35%, hsl(var(--card) / 0.92) 72%, hsl(var(--card) / 0.84) 100%);
   }
 }
 

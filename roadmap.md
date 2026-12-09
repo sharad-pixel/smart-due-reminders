@@ -29,3 +29,4 @@
 - [x] Add relevant business photography to the homepage banner and service sections; verify desktop/mobile and preserve manual navigation.
 - [x] Give all three homepage services bolder, purpose-specific background imagery and verify desktop/mobile tab navigation.
 - [x] Replace people in the three service backgrounds with quote-to-cash technology workflow designs.
+- [x] Layer homepage content over the workflow backgrounds on desktop, tablet and mobile.
