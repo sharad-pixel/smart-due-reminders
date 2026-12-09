@@ -10,7 +10,7 @@ import { getRelatedPosts, type BlogPost } from "@/lib/blogConfig";
 import { buildBlogShareText } from "@/lib/linkedinShareMessages";
 import { founderConfig } from "@/lib/founderConfig";
 import ResourceCard from "@/components/resources/ResourceCard";
-import { getArticleEnrichment } from "@/lib/articleEnrichment";
+import { getArticleDefinition, getArticleEnrichment, getArticleModified } from "@/lib/articleEnrichment";
 import { getBlogSeoDescription, getBlogSeoTitle } from "@/lib/blogSeo";
 
 interface BlogPostLayoutProps {
@@ -23,6 +23,8 @@ const BlogPostLayout = ({ post, children }: BlogPostLayoutProps) => {
   const [progress, setProgress] = useState(0);
   const related = getRelatedPosts(post, 3);
   const enrichment = getArticleEnrichment(post.slug);
+  const definition = getArticleDefinition(post.slug);
+  const contentModified = getArticleModified(post.slug, post.publishDateISO);
   const seoTitle = getBlogSeoTitle(post.slug, post.metaTitle);
   const seoDescription = getBlogSeoDescription(post.metaDescription, post.excerpt);
 
@@ -87,7 +89,7 @@ const BlogPostLayout = ({ post, children }: BlogPostLayoutProps) => {
           url: `${SITE_CONFIG.siteUrl}/blog/${post.slug}`,
           image: post.heroImage,
           datePublished: post.publishDateISO,
-          dateModified: enrichment?.modified,
+          dateModified: contentModified,
           author: { name: post.author.name, url: `${SITE_CONFIG.siteUrl}/about` },
         })}
       />
@@ -161,7 +163,7 @@ const BlogPostLayout = ({ post, children }: BlogPostLayoutProps) => {
                   <Clock className="h-4 w-4" />
                   <span>{post.readingTime}</span>
                 </div>
-                {enrichment && <span>Updated December 9, 2026</span>}
+                {contentModified !== post.publishDateISO && <span>Updated December 9, 2026</span>}
               </div>
             </div>
           </header>
@@ -224,8 +226,8 @@ const BlogPostLayout = ({ post, children }: BlogPostLayoutProps) => {
               [&>p]:mb-4
               [&>ul]:list-disc [&>ol]:list-decimal
             ">
-              {enrichment && (
-                <p className="mb-6 text-xl leading-relaxed text-foreground/90">{enrichment.definition}</p>
+              {definition && (
+                <p className="mb-6 text-xl leading-relaxed text-foreground/90">{definition}</p>
               )}
               {children}
               {enrichment && (

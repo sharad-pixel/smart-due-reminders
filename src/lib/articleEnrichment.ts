@@ -205,4 +205,21 @@ export const ARTICLE_ENRICHMENT: Record<string, ArticleEnrichment> = {
   },
 };
 
+export const ADDITIONAL_ARTICLE_DEFINITIONS: Record<string, string> = {
+  "death-of-traditional-collections": "Traditional collections is a reactive approach to overdue invoices that relies on aging queues, manual follow-up, and limited customer context.",
+  "set-it-and-forget-it-automation": "Collections automation is the use of defined rules, schedules, and approval controls to coordinate invoice follow-up without repetitive manual preparation.",
+  "risk-as-a-real-time-operational-system": "Real-time revenue risk is a current assessment of payment and customer signals that triggers an owned operational response rather than a static report.",
+  "why-collections-needs-a-crm": "A collections system of action is a controlled workflow layer for customer context, invoice risk, outreach, tasks, and decisions around authoritative finance records.",
+  "hidden-cost-of-contract-oversight": "Contract oversight is the continuing review of commercial terms, dates, obligations, and billing details after an agreement is signed.",
+  "every-revenue-problem-starts-with-a-contract": "Contract-to-cash is the connected process that turns signed commercial terms into billing, revenue, collection, and payment outcomes.",
+  "order-forms-as-structured-data": "Structured order-form data is a validated set of fields for pricing, terms, dates, entities, and obligations that finance systems can query and use.",
+  "reactive-revenue-operations-costing-millions": "Reactive revenue operations is an operating model in which teams discover and correct contract, billing, renewal, and collection problems only after they surface.",
+  "from-ocr-to-revenue-intelligence": "Optical character recognition is the conversion of document images into text, while Revenue Intelligence connects the resulting data to obligations, risk, and action.",
+};
+
 export const getArticleEnrichment = (slug: string) => ARTICLE_ENRICHMENT[slug];
+export const getArticleDefinition = (slug: string) =>
+  ARTICLE_ENRICHMENT[slug]?.definition ?? ADDITIONAL_ARTICLE_DEFINITIONS[slug];
+export const getArticleModified = (slug: string, publishDate: string) =>
+  ARTICLE_ENRICHMENT[slug]?.modified ??
+  (ADDITIONAL_ARTICLE_DEFINITIONS[slug] ? ARTICLE_CONTENT_MODIFIED : publishDate);

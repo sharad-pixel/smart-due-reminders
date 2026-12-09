@@ -6,7 +6,7 @@ import { StaticRouter } from "react-router-dom/server";
 import react from "@vitejs/plugin-react-swc";
 import { createServer, type Plugin } from "vite";
 import { SITE_SEO_ROUTES } from "../src/lib/seoRouteManifest";
-import { ARTICLE_ENRICHMENT, getArticleEnrichment } from "../src/lib/articleEnrichment";
+import { ARTICLE_ENRICHMENT, getArticleDefinition, getArticleModified } from "../src/lib/articleEnrichment";
 import { getBlogSeoDescription, getBlogSeoTitle } from "../src/lib/blogSeo";
 import { generateArticleSchema, SITE_CONFIG } from "../src/lib/seoConfig";
 import { generateSitemapXml, renderStaticSeoHtml, type StaticSeoDocument } from "./staticSeoHtml";
@@ -76,14 +76,13 @@ export async function generateStaticSeo(root: string, outDir: string) {
     const { DemoProvider } = await server.ssrLoadModule("/src/contexts/DemoContext.tsx");
     const blogRoutes: RenderableRoute[] = blogPosts.map((post: any) => {
       const routePath = `/blog/${post.slug}`;
-      const enrichment = getArticleEnrichment(post.slug);
-      const modified = enrichment?.modified ?? post.publishDateISO;
+      const modified = getArticleModified(post.slug, post.publishDateISO);
       const description = getBlogSeoDescription(post.metaDescription, post.excerpt);
       return {
         path: routePath,
         title: getBlogSeoTitle(post.slug, post.metaTitle),
         description,
-        definition: enrichment?.definition ?? post.excerpt,
+        definition: getArticleDefinition(post.slug) ?? post.excerpt,
         modified,
         module: FINANCE_TRANSFORMATION_SLUGS.has(post.slug)
           ? "/src/pages/blog/FinanceTransformationArticle.tsx"

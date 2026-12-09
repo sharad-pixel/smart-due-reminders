@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { blogPosts } from "@/lib/blogConfig";
-import { ARTICLE_ENRICHMENT } from "@/lib/articleEnrichment";
+import { ARTICLE_ENRICHMENT, getArticleDefinition } from "@/lib/articleEnrichment";
 import { getBlogSeoDescription, getBlogSeoTitle } from "@/lib/blogSeo";
 import { SITE_SEO_ROUTES } from "@/lib/seoRouteManifest";
 import { generateSitemapXml, renderStaticSeoHtml } from "../../scripts/staticSeoHtml";
@@ -36,6 +36,12 @@ describe("HeyCatch SEO audit rules", () => {
       const description = getBlogSeoDescription(post.metaDescription, post.excerpt);
       expect(description.length, post.slug).toBeGreaterThanOrEqual(110);
       expect(description.length, post.slug).toBeLessThanOrEqual(160);
+    }
+  });
+
+  it("opens every article with an explicit definition", () => {
+    for (const post of blogPosts) {
+      expect(getArticleDefinition(post.slug), post.slug).toMatch(/\bis\b/i);
     }
   });
 
