@@ -9,6 +9,13 @@ export const founderConfig = {
   calendly: "https://calendly.com/sharad-recouply/30min",
   supportEmail: "support@recouply.ai",
   email: "sharad@recouply.ai",
+  founderNote: [
+    "Throughout my career, I've seen companies invest extraordinary resources in acquiring customers, closing deals, and growing revenue. But I've also seen how easily that revenue becomes trapped in disconnected systems, inconsistent data, manual processes, and avoidable operational delays.",
+    "The challenge has never been a lack of technology. It's been the lack of intelligence and connectivity between the systems that manage the revenue lifecycle.",
+    "I founded Recouply.ai because I believe finance teams deserve better. Better visibility. Better data. Better automation. And ultimately, better control over cash flow.",
+    "We're bringing together decades of Quote-to-Cash experience and the practical capabilities of artificial intelligence to help solve problems that have persisted for far too long.",
+    "Because at the end of the day, revenue is a promise. Cash is what makes progress possible."
+  ],
   bio: `Sharad Chanana is the Builder of Recouply.ai — architecting the first AI-Native Revenue Intelligence platform from Contract to Cash. A Deal Operations and Strategy executive with 25+ years leading Deal Desk, pricing, monetization, Quote-to-Cash, and Contract-to-Cash operations for high-growth B2B SaaS companies. He has built and scaled revenue operations organizations from startup through enterprise scale, including global teams, pricing programs, forecasting models, compensation plans, and complex enterprise deal governance. Sharad founded Recouply.ai around the real pain points he experienced firsthand: deals stalling in approval queues, pricing and packaging drifting out of alignment, and quote-to-cash breaking down between Sales, Finance, and Legal. He combines deep commercial expertise with hands-on AI product development, including the design and deployment of agentic workflow and revenue intelligence platforms. He has led revenue operations at companies including Notable Health (Zealth), ServiceTitan, 11x.ai, Workday, Maxio (RevOps Inc.), Contentful, Leanplum (CleverTap), Ooyala, CallidusCloud, and Chegg.`,
   expertise: [
     "Deal Strategy and Deal Desk leadership",
