@@ -305,7 +305,7 @@ export default function WhyCollectionsMatter() {
                         </li>
                         <li className="flex items-start gap-2">
                           <CheckCircle2 className="w-5 h-5 text-primary mt-1 flex-shrink-0" />
-                          <span>6 specialized AI agents: Sam, James, Katy, Troy, Gotti, and Rocco</span>
+                          <span>6 specialized AI agents: Sam, James, Katy, Troy, Jimmy, and Rocco</span>
                         </li>
                         <li className="flex items-start gap-2">
                           <CheckCircle2 className="w-5 h-5 text-primary mt-1 flex-shrink-0" />

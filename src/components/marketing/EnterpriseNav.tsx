@@ -18,6 +18,7 @@ import {
   BarChart3,
   Newspaper,
   Info,
+  CalendarCheck,
   ShieldCheck,
   Calculator,
   CreditCard,
@@ -90,7 +91,8 @@ const servicesItems: MenuItem[] = [
 ];
 
 const companyItems: MenuItem[] = [
-  { icon: Info, title: "About", description: "Our mission for finance teams.", path: "/about" },
+  { icon: Info, title: "About the founder", description: "Sharad Chanana, 25+ years in Quote-to-Cash.", path: "/about" },
+  { icon: CalendarCheck, title: "Book a Demo", description: "30-minute walkthrough with the founder.", path: "/contact?intent=demo" },
   { icon: Newspaper, title: "Resources", description: "Revenue Intelligence Hub.", path: "/resources" },
   { icon: BookOpen, title: "Blog", description: "Insights on revenue operations and finance transformation.", path: "/blog" },
   { icon: Briefcase, title: "Careers", description: "Build the future of enterprise finance.", path: "/careers" },
@@ -219,17 +221,9 @@ const EnterpriseNav = () => {
         </nav>
 
         <div className="hidden lg:flex items-center gap-2.5 shrink-0">
-          <Button onClick={() => navigate("/login")} variant="ghost" size="sm" className="text-sm font-medium text-foreground/80 hover:text-foreground">
+          <button onClick={() => navigate("/login")} className="px-2 py-2 text-sm font-medium text-foreground/70 hover:text-foreground transition-colors">
             Sign In
-          </Button>
-          <Button
-            onClick={() => navigate("/contact?intent=demo")}
-            size="sm"
-            variant="outline"
-            className="text-sm font-medium border-border bg-card hover:bg-muted/60"
-          >
-            Book a Demo
-          </Button>
+          </button>
           <Button
             onClick={() => navigate("/signup")}
             size="sm"

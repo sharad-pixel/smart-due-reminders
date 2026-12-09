@@ -4,6 +4,7 @@ import { O2CHomeHero, O2CFinalCTA } from "@/components/marketing/o2c/O2CLandingS
 import { SmallBusinessPlatformSection } from "@/components/marketing/o2c/SmallBusinessPlatformSection";
 import { ThreeWaysSection, AppExamplesSection } from "@/components/marketing/o2c/CustomAppSections";
 import SEOHead from "@/components/seo/SEOHead";
+import FounderStrip from "@/components/marketing/FounderStrip";
 import type { PlatformAudience } from "@/components/marketing/o2c/platformAudience";
 import { generateFAQSchema } from "@/lib/seoConfig";
 
@@ -31,7 +32,7 @@ const Home = () => {
     <MarketingLayout>
       <SEOHead
         title="Recouply.ai | AI Revenue Intelligence & The Order to Cash Operating Model"
-        description="AI Revenue Intelligence for small businesses and finance teams. Connect contracts, receivables, credit risk, collections, and cash flow with Stripe and QuickBooks, O2C Transformation, and Custom Business Applications."
+        description="Chase overdue invoices automatically, offer customers credit terms with risk checks, and sync with Stripe and QuickBooks. AI Revenue Intelligence for small and mid-size businesses."
         keywords="small business accounts receivable automation, offer customer credit terms, stripe collections automation, quickbooks accounts receivable, order to cash operating model, revenue intelligence platform, ai collections and risk management"
         canonical="https://recouply.ai"
         structuredData={generateFAQSchema(homeFaqs)}
@@ -46,6 +47,7 @@ const Home = () => {
         <ExecutiveDashboardSection />
         <IntegrationsShowcase />
         <AppExamplesSection />
+        <FounderStrip />
         <FAQAccordion />
         <O2CFinalCTA />
       </Suspense>

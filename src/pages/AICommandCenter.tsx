@@ -35,7 +35,7 @@ const AICommandCenter = () => {
     {
       icon: Bot,
       title: "AI Personas by Aging Bucket",
-      description: "Sam, James, Katy, Troy & Gotti each handle messages in your preferred tone based on invoice age."
+      description: "Sam, James, Katy, Troy, Jimmy & Rocco each handle messages in your preferred tone based on invoice age."
     },
     {
       icon: MessageSquare,
@@ -342,18 +342,18 @@ const AICommandCenter = () => {
               <div className="grid md:grid-cols-3 gap-6 mb-8">
                 <div className="p-6 bg-primary/5 rounded-lg">
                   <FileText className="h-10 w-10 text-primary mx-auto mb-3" />
-                  <p className="font-bold text-2xl mb-1">50K+</p>
-                  <p className="text-sm text-muted-foreground">Invoices Processed</p>
+                  <p className="font-bold text-lg mb-1">Every reply in one inbox</p>
+                  <p className="text-sm text-muted-foreground">Payment promises, disputes, and questions sorted for you</p>
                 </div>
                 <div className="p-6 bg-primary/5 rounded-lg">
                   <Zap className="h-10 w-10 text-primary mx-auto mb-3" />
-                  <p className="font-bold text-2xl mb-1">85%</p>
-                  <p className="text-sm text-muted-foreground">Automation Rate</p>
+                  <p className="font-bold text-lg mb-1">You approve before it sends</p>
+                  <p className="text-sm text-muted-foreground">AI drafts follow-ups; your team stays in control</p>
                 </div>
                 <div className="p-6 bg-primary/5 rounded-lg">
                   <TrendingUp className="h-10 w-10 text-primary mx-auto mb-3" />
-                  <p className="font-bold text-2xl mb-1">40%</p>
-                  <p className="text-sm text-muted-foreground">Faster Collections</p>
+                  <p className="font-bold text-lg mb-1">Tone matched to invoice age</p>
+                  <p className="text-sm text-muted-foreground">Friendly at 1 day overdue, firmer at 60+</p>
                 </div>
               </div>
               <Button size="lg" onClick={() => navigate("/contact-us")}>

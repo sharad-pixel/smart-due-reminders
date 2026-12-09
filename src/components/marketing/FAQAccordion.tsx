@@ -24,7 +24,7 @@ const faqs = [
   },
   {
     question: "What happens if I exceed my invoice limit?",
-    answer: "Your collections continue without interruption. Any invoices beyond your plan limit are billed at $1.99 per invoice. You can also upgrade your plan anytime to get a better rate."
+    answer: "Your collections continue without interruption. Any invoices beyond your plan limit are billed at +$2.00 per invoice (2 credits at $1.00 each), the same rate shown on the pricing page. You can also upgrade your plan anytime to get a better rate."
   },
   {
     question: "Do you integrate with my existing tools?",

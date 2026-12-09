@@ -220,10 +220,10 @@ const Pricing = () => {
             All plans include full platform access. Choose based on your monthly active invoice volume.
           </p>
           <p className="text-lg text-primary font-medium mb-4">
-            7-day free trial with payment info. Auto-converts unless cancelled.
+            7-day free trial. Card required, cancel anytime from Billing settings.
           </p>
           <p className="text-sm text-muted-foreground mb-8">
-            Pricing is based on active invoices per month. Trial includes 5 invoices. All plans include risk-aware automation, dashboards, and support.
+            If you don't cancel before day 7, your chosen plan starts and your card is charged. Pricing is based on active invoices per month. Trial includes 5 invoices. All plans include risk-aware automation, dashboards, and support.
           </p>
         </div>
       </section>
@@ -690,7 +690,7 @@ const Pricing = () => {
           </p>
           <TooltipProvider delayDuration={100}>
             <div className="flex justify-center items-center gap-8 flex-wrap mb-8">
-              {Object.values(personaConfig).map((persona, index) => (
+              {Object.values(personaConfig).filter((persona) => persona.name !== "Nicolas").map((persona, index) => (
                 <Tooltip key={persona.name}>
                   <TooltipTrigger asChild>
                     <div 
