@@ -83,6 +83,8 @@ import { ContractAgreementFamily } from "@/components/clm/ContractAgreementFamil
 import { DocumentTypeBadge } from "@/components/clm/DocumentTypeBadge";
 import { NicolasLineReviewBanner } from "@/components/clm/NicolasLineReviewBanner";
 import { ContractSection } from "@/components/contracts/ContractSection";
+import { VoidContractButton } from "@/components/contracts/VoidContractButton";
+import { InactiveContractHistory } from "@/components/contracts/InactiveContractHistory";
 
 const FIN_KEYS = new Set<string>([
   ...Array.from(AMOUNT_KEYS),
@@ -141,7 +143,7 @@ const LiveContractDetailInner = () => {
       });
       if (error) throw error;
       if ((data as any)?.error) throw new Error((data as any).error);
-      toast.success("Contract archived — invoices and alerts preserved for audit");
+      toast.success("Contract archived — values cleared; historical records preserved");
       qc.invalidateQueries({ queryKey: ["lc-imports"] });
       qc.invalidateQueries({ queryKey: ["live-contract-detail", importId] });
       navigate("/contracts");
@@ -276,7 +278,7 @@ const LiveContractDetailInner = () => {
   const autoReassessTriedRef = useRef(false);
   const [autoReassessing, setAutoReassessing] = useState(false);
   useEffect(() => {
-    if (!importId || !totals?.scheduleMismatch) return;
+    if (!importId || ["archived", "voided"].includes(data?.imp?.status || "") || !totals?.scheduleMismatch) return;
     if (autoReassessTriedRef.current) return;
     const storageKey = `contract-auto-reassess:${importId}`;
     if (typeof window !== "undefined" && sessionStorage.getItem(storageKey)) return;
@@ -307,7 +309,7 @@ const LiveContractDetailInner = () => {
         setAutoReassessing(false);
       }
     })();
-  }, [importId, totals?.scheduleMismatch, totals?.scheduled, qc]);
+  }, [importId, data?.imp?.status, totals?.scheduleMismatch, totals?.scheduled, qc]);
 
   if (isLoading) {
     return (
@@ -330,6 +332,9 @@ const LiveContractDetailInner = () => {
   }
 
   const c = data.imp;
+  if (c.status === "archived" || c.status === "voided") {
+    return <InactiveContractHistory contract={c} />;
+  }
   const financialFields = data.fields.filter((f: any) =>
     FIN_KEYS.has(f.field_key),
   );
@@ -453,6 +458,7 @@ const LiveContractDetailInner = () => {
                 currentDebtorId={null}
               />
             )}
+            <VoidContractButton importId={c.id} contractName={c.contract_name || c.file_name} />
           </div>
         }
       />
@@ -814,9 +820,9 @@ const LiveContractDetailInner = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Archive "{c.contract_name || c.file_name || "this contract"}"?</AlertDialogTitle>
             <AlertDialogDescription>
-              This contract has been extracted and may have generated invoices and date alerts.
-              Archiving hides it from active views and pauses future alerts, but keeps the contract,
-              its invoices, schedule lines, and audit history intact for compliance.
+              Archiving sets the contract value and financial metrics to NULL, hides it from active
+              views, and pauses future contract alerts. The contract, historical assessments,
+              extracted fields, invoices, schedule lines, and audit history are preserved.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

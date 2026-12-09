@@ -37,6 +37,7 @@ export const DebtorContractSummaryCard = ({ debtorId }: Props) => {
           "id, contract_name, contract_type, effective_date, term_end_date, status, updated_at",
         )
         .eq("debtor_id", debtorId)
+        .not("status", "in", "(archived,voided)")
         .order("updated_at", { ascending: false });
 
       const ids = (imports ?? []).map((i) => i.id);

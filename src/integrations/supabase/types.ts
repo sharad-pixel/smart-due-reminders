@@ -12999,6 +12999,14 @@ export type Database = {
         }
         Returns: string
       }
+      set_contract_lifecycle: {
+        Args: {
+          p_confirm_void?: boolean
+          p_import_id: string
+          p_status: string
+        }
+        Returns: undefined
+      }
       stop_idle_broadcast_worker: {
         Args: Record<PropertyKey, never>
         Returns: boolean

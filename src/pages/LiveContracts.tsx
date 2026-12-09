@@ -56,10 +56,11 @@ const STATUS_LABEL: Record<string, string> = {
   failed: "Failed",
   rejected: "Rejected",
   archived: "Archived",
+  voided: "VOID — Invalid",
 };
 const STATUS_VARIANT = (s: string): "default" | "secondary" | "destructive" | "outline" => {
   if (["imported", "approved"].includes(s)) return "default";
-  if (["failed", "rejected"].includes(s)) return "destructive";
+  if (["failed", "rejected", "voided"].includes(s)) return "destructive";
   if (["needs_review"].includes(s)) return "outline";
   return "secondary";
 };
@@ -1393,7 +1394,7 @@ export default function LiveContracts({ embedded = false }: { embedded?: boolean
   const filteredImports = useMemo(() => {
     const q = searchText.trim().toLowerCase();
     return imports.filter((i: any) => {
-      if (!showArchived && i.status === "archived") return false;
+      if (!showArchived && ["archived", "voided"].includes(i.status)) return false;
       if (accountFilter !== "all") {
         const id = i.debtor?.id || i.debtor_id;
         if (id !== accountFilter) return false;
@@ -1409,7 +1410,7 @@ export default function LiveContracts({ embedded = false }: { embedded?: boolean
   const tabCounts = useMemo(() => {
     const queueStatuses = [...SCANNING_STATUSES, "failed"];
     const importedStatuses = showArchived
-      ? ["imported", "duplicate", "rejected", "approved", "archived"]
+      ? ["imported", "duplicate", "rejected", "approved", "archived", "voided"]
       : ["imported", "duplicate", "rejected", "approved"];
     const queue = filteredImports.filter((i: any) => queueStatuses.includes(i.status));
     const failedInQueue = queue.filter((i: any) => i.status === "failed").length;
@@ -1504,7 +1505,7 @@ export default function LiveContracts({ embedded = false }: { embedded?: boolean
                     checked={showArchived}
                     onCheckedChange={(v) => setShowArchived(!!v)}
                   />
-                  Show archived
+                  Show archived / voided
                 </label>
                 {filtersActive && (
                   <Button

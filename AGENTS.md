@@ -1,5 +1,7 @@
 # Project conventions
 
+- Perform contract archival and voiding through the authenticated lifecycle RPC and transactional triggers; retain an irreversible void tombstone and block assessment recreation so retries and direct writes cannot restore invalid contracts.
+
 - Generate bounded static HTML for public marketing and article routes from the shared SEO manifest and blog configuration during the Vite build; this lets crawlers read route-specific content without changing the authenticated SPA architecture.
 - Suppress only the static SEO wrapper with a synchronous head script before paint; this prevents fallback text flashing while keeping content visible without JavaScript and leaving the mounted app unaffected.
 - Keep article share images as hosted 1200×630 JPEG crops of their existing hero artwork in the shared blog configuration, and use the same absolute URL in static and client metadata; this gives social crawlers the correct article image without changing the displayed artwork.

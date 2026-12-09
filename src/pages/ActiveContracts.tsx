@@ -90,9 +90,10 @@ export default function ActiveContracts({ embedded = false }: { embedded?: boole
     const list = (rows ?? []).filter((r: any) => {
       const s = (r.status ?? "").toLowerCase();
       if (statusFilter === "active")
-        return !["expired", "terminated", "archived", "superseded", "error"].includes(s);
+        return !["expired", "terminated", "archived", "voided", "superseded", "error"].includes(s);
       if (statusFilter === "expired")
         return ["expired", "terminated", "archived", "superseded"].includes(s);
+      if (statusFilter === "voided") return s === "voided";
       return true;
     });
     if (!q) return list;
@@ -184,6 +185,7 @@ export default function ActiveContracts({ embedded = false }: { embedded?: boole
                   <SelectContent>
                     <SelectItem value="active">Active</SelectItem>
                     <SelectItem value="expired">Expired</SelectItem>
+                    <SelectItem value="voided">Voided</SelectItem>
                     <SelectItem value="all">All</SelectItem>
                   </SelectContent>
                 </Select>
@@ -324,6 +326,7 @@ const StatCard = ({ label, value }: { label: string; value: string }) => (
 const StatusBadge = ({ status }: { status: string | null }) => {
   const s = (status ?? "").toLowerCase();
   if (!s) return <Badge variant="outline">—</Badge>;
+  if (s === "voided") return <Badge variant="destructive">VOID — Invalid</Badge>;
   if (s === "expired" || s === "terminated")
     return <Badge variant="outline" className="text-destructive border-destructive/40">{s}</Badge>;
   if (s === "active" || s === "signed")

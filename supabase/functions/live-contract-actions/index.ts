@@ -30,6 +30,10 @@ Deno.serve(async (req) => {
     // Verify ownership
     const { data: accountId } = await supabase.rpc("get_effective_account_id", { p_user_id: user.id });
     if (!accountId || imp.account_id !== accountId) return json({ error: "Not authorized" }, 403);
+    const { data: canWrite, error: permissionError } = await supabase.rpc("can_write_as_account", { p_user_id: user.id, p_account_id: imp.account_id });
+    if (permissionError || !canWrite) return json({ error: "Contract write access required" }, 403);
+    if (imp.status === "voided") return json({ error: "This contract is permanently voided and cannot be changed or reassessed" }, 409);
+    if (imp.status === "archived" && !["archive_import", "void_import"].includes(action)) return json({ error: "Archived contracts are historical records only" }, 409);
 
     // Statuses that represent contracts still in "Review" — no invoices/alerts created yet.
     const DELETABLE_STATUSES = new Set([
@@ -80,31 +84,14 @@ Deno.serve(async (req) => {
       return json({ success: true });
     }
 
-    if (action === "archive_import") {
-      // Soft archive — keeps the contract row, generated invoices, schedules,
-      // critical dates and audit log intact for compliance / audit purposes.
-      const { error: updErr } = await supabase
-        .from("live_contract_imports")
-        .update({ status: "archived", updated_at: new Date().toISOString() })
-        .eq("id", importId);
-      if (updErr) return json({ error: updErr.message }, 500);
-
-      // Disable future alert firings on critical dates while preserving the rows.
-      try {
-        await supabase.from("contract_critical_dates")
-          .update({ alert_enabled: false })
-          .eq("import_id", importId);
-      } catch (_) { /* best effort */ }
-
-      try {
-        await supabase.from("live_contract_audit_log").insert({
-          account_id: imp.account_id, user_id: user.id, import_id: imp.id,
-          event_type: "contract_archived",
-          event_details: { previous_status: imp.status },
-        });
-      } catch (_) { /* best effort */ }
-
-      return json({ success: true, archived: true });
+    if (action === "archive_import" || action === "void_import") {
+      const { error } = await userClient.rpc("set_contract_lifecycle", {
+        p_import_id: importId,
+        p_status: action === "void_import" ? "voided" : "archived",
+        p_confirm_void: body.confirmVoid === true,
+      });
+      if (error) return json({ error: error.message }, 400);
+      return json({ success: true, archived: action === "archive_import", voided: action === "void_import" });
     }
 
     if (action === "complete_review") {
