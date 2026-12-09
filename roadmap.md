@@ -33,3 +33,8 @@
 - [x] Strengthen Revenue Intelligence branding in homepage offerings, footer and receivables marketing page without removing services.
 - [x] Install stable HeyCatch for the web app, preserve analytics consent, verify initialization and short-link behavior.
 - [ ] Publish HeyCatch and confirm live ingestion in a real browser (requires owner publishing and clicking “I've installed” in HeyCatch).
+- [x] Apply website audit quick wins: single overage price, six-agent roster, clearer trial terms, one header CTA, founder block, crawler-visible organization/product data.
+- [x] Confirm hero wording and layout with the owner: keep the "Order to Cash Operating Model" brand line and the three offering tabs.
+- [ ] Collect customer proof (logos, quotes, results) for the trust dimension — owner must supply, nothing invented.
+- [ ] Resolve the "SOC 2 Type II compliant" FAQ claim against the no-certification rule — owner decision.
+- [ ] Build competitor comparison pages and the plan comparison table if the audit's later phases are approved.
