@@ -1,5 +1,7 @@
 # Project conventions
 
+- Initialize HeyCatch statically at the client entry with capture opted out, bridge the existing banner to shared per-purpose consent, and identify only authenticated consenting users; this preserves attribution without bypassing visitor choices or duplicating automatic UI events.
+
 - Use the shared invoice edit-lock helper to allow Recouply manual invoices to be edited independently of posting state while preserving posted contract locks; native edits must not bypass source-system warnings.
 
 - Keep founder career copy in the shared founder configuration and render detailed engagements from that data on About; this avoids divergent role descriptions across the page.

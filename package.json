@@ -11,6 +11,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@heycatch/sdk": "^0.8.6",
     "@hookform/resolvers": "^3.10.0",
     "@lovable.dev/ai-gateway": "^0.1.21",
     "@lovable.dev/mcp-js": "^0.20.0",

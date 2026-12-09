@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { analytics } from '@heycatch/sdk';
+import { canTrack } from '@/lib/consent';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -33,6 +35,11 @@ export default function VerifyEmail() {
           return;
         }
 
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session && await canTrack('analytics')) {
+          analytics.setIdentity(session.user.id, { email: session.user.email, name: session.user.user_metadata?.name }, { signup_date: session.user.created_at });
+          analytics.trackEvent('email_verified');
+        }
         setStatus('success');
         toast.success('Email verified successfully!');
         

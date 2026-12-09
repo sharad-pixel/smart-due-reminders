@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { readChoice, saveChoices } from '@/lib/consent';
 
 export type CookieCategory = 'necessary' | 'functional' | 'analytics' | 'marketing';
 
@@ -32,7 +33,7 @@ export function useCookieConsent() {
       const stored = localStorage.getItem(COOKIE_CONSENT_KEY);
       if (stored) {
         const parsed = JSON.parse(stored) as CookiePreferences;
-        setPreferences(parsed);
+        setPreferences({ ...parsed, analytics: readChoice('analytics') === 'granted', marketing: readChoice('advertising') === 'granted' });
         setShowBanner(false);
       } else {
         setShowBanner(true);
@@ -51,6 +52,10 @@ export function useCookieConsent() {
     };
     
     localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify(fullPreferences));
+    saveChoices({
+      analytics: fullPreferences.analytics ? 'granted' : 'denied',
+      advertising: fullPreferences.marketing ? 'granted' : 'denied',
+    });
     setPreferences(fullPreferences);
     setShowBanner(false);
     setShowPreferences(false);
@@ -79,6 +84,7 @@ export function useCookieConsent() {
 
   const resetConsent = useCallback(() => {
     localStorage.removeItem(COOKIE_CONSENT_KEY);
+    saveChoices({ analytics: 'denied', advertising: 'denied' });
     setPreferences(null);
     setShowBanner(true);
   }, []);

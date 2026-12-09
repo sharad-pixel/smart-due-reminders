@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { analytics } from "@heycatch/sdk";
+import { canTrack } from "@/lib/consent";
 import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -277,6 +279,11 @@ const Signup = () => {
         throw authError;
       }
       if (!authData.user) throw new Error("Failed to create account");
+      // Only a real session proves completion; pending/obfuscated users do not.
+      if (authData.session && await canTrack('analytics')) {
+        analytics.setIdentity(authData.user.id, { email: validatedData.email, name: validatedData.name }, { signup_date: authData.user.created_at });
+        analytics.trackEvent('signup_completed');
+      }
 
 
       await logSecurityEvent({

@@ -31,3 +31,5 @@
 - [x] Replace people in the three service backgrounds with quote-to-cash technology workflow designs.
 - [x] Layer homepage content over the workflow backgrounds on desktop, tablet and mobile.
 - [x] Strengthen Revenue Intelligence branding in homepage offerings, footer and receivables marketing page without removing services.
+- [x] Install stable HeyCatch for the web app, preserve analytics consent, verify initialization and short-link behavior.
+- [ ] Publish HeyCatch and confirm live ingestion in a real browser (requires owner publishing and clicking “I've installed” in HeyCatch).
