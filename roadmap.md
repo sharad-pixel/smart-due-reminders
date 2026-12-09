@@ -53,3 +53,5 @@
 - [x] Refresh shared email notices and daily digest chrome with light branding; verify desktop/mobile rendering and deploy affected senders (inbox-client rendering not tested).
 
 - [x] Add irreversible contract VOID with assessment removal and warning; NULL archived contract values while preserving history; verified signed-in desktop/mobile with isolated contracts.
+- [x] Add reviewed Revenue Library ingestion from documents, pasted content and existing contract results; deploy, test quality rules and authenticated input guards, and verify real uploads/save/readback with controlled AI results on desktop/mobile.
+- [ ] Verify live AI extraction quality for the new library ingestion; awaiting the user's choice of a replacement for retired Gemini 2.5 Flash.

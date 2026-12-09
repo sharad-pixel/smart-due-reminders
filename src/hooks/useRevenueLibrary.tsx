@@ -2,6 +2,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAccountId } from "@/hooks/useAccountId";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errorMessage";
+import type { Json } from "@/integrations/supabase/types";
 
 export type RevenueType = "one_time" | "subscription" | "usage" | "milestone" | "professional_services" | "other";
 export type RecognitionMethod =
@@ -28,7 +30,7 @@ export interface RevenueLibraryItem {
   tax_category: string | null;
   gl_account_code: string | null;
   is_active: boolean;
-  metadata: Record<string, any> | null;
+  metadata: Record<string, Json | undefined> | null;
   created_at: string;
   updated_at: string;
 }
@@ -62,10 +64,11 @@ export function useRevenueLibrary() {
     queryKey: ["revenue-library", acct.accountId],
     enabled: !!acct.accountId,
     queryFn: async () => {
+      if (!acct.accountId) return [];
       const { data, error } = await supabase
         .from("revenue_library_items")
         .select("*")
-        .eq("account_id", acct.accountId!)
+        .eq("account_id", acct.accountId)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return (data || []) as RevenueLibraryItem[];
@@ -75,7 +78,7 @@ export function useRevenueLibrary() {
   const upsert = useMutation({
     mutationFn: async (input: RevenueLibraryInput & { id?: string }) => {
       if (!acct.accountId || !acct.userId) throw new Error("Not authenticated");
-      const payload: any = {
+      const payload = {
         account_id: acct.accountId,
         user_id: acct.userId,
         name: input.name,
@@ -91,6 +94,7 @@ export function useRevenueLibrary() {
         tax_category: input.tax_category ?? null,
         gl_account_code: input.gl_account_code ?? null,
         is_active: input.is_active ?? true,
+        ...(input.metadata !== undefined ? { metadata: input.metadata } : {}),
       };
       if (input.id) {
         const { error } = await supabase
@@ -107,7 +111,7 @@ export function useRevenueLibrary() {
       qc.invalidateQueries({ queryKey: ["revenue-library"] });
       toast.success("Revenue item saved");
     },
-    onError: (e: any) => toast.error(e.message || "Failed to save item"),
+    onError: (e: unknown) => toast.error(errorMessage(e, "Failed to save item")),
   });
 
   const remove = useMutation({
@@ -119,7 +123,7 @@ export function useRevenueLibrary() {
       qc.invalidateQueries({ queryKey: ["revenue-library"] });
       toast.success("Item deleted");
     },
-    onError: (e: any) => toast.error(e.message || "Failed to delete. It may be attached to a contract."),
+    onError: (e: unknown) => toast.error(errorMessage(e, "Failed to delete. It may be attached to a contract.")),
   });
 
   return { list, upsert, remove };

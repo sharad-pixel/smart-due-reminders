@@ -1,0 +1,12 @@
+import { expect, test } from "bun:test";
+import { candidateQuality, validateLibraryFile, type LibraryCandidate } from "../supabase/functions/_shared/revenueLibraryQuality";
+const source = "Cloud access for 12 months. Standalone selling price USD 1200.";
+const item: LibraryCandidate = { name: "Cloud access", description: null, sku: null, revenue_type: "subscription", recognition_method: "over_time_straight_line", performance_obligation: "Cloud access for 12 months", standalone_selling_price: 1200, currency: "USD", default_term_months: 12, billing_frequency: null, confidence: 0.95, evidence: [{field: "standalone_selling_price", quote: "Standalone selling price USD 1200."}] };
+test("source-supported classifications and SSP pass quality review", () => expect(candidateQuality(item, source)).toEqual([]));
+test("missing SSP remains missing and raises an assessment quality issue", () => expect(candidateQuality({...item, standalone_selling_price: null}, source).map(i=>i.code)).toContain("missing_ssp"));
+test("a price without dedicated SSP evidence requires independent confirmation", () => expect(candidateQuality({...item,evidence:[{field:"name",quote:"Cloud access for 12 months."}]},source).map(i=>i.code)).toContain("ssp_evidence"));
+test("invented source quotations block library acceptance", () => expect(candidateQuality({...item, evidence:[{field:"price",quote:"USD 9999"}]}, source).some(i=>i.code === "unverified_evidence" && i.blocking)).toBe(true));
+test("duplicate names and SKUs block acceptance", () => expect(candidateQuality(item, source, [{name:" CLOUD ACCESS "}]).some(i=>i.code === "duplicate" && i.blocking)).toBe(true));
+test("negative financial values are rejected", () => expect(candidateQuality({...item, standalone_selling_price:-1},source).some(i=>i.code === "price" && i.blocking)).toBe(true));
+test("unknown classification requires a user decision", () => expect(candidateQuality({...item, revenue_type:null},source).some(i=>i.code === "revenue_type" && i.blocking)).toBe(true));
+test("documents are capped at 5MB and unsupported formats rejected", () => {expect(validateLibraryFile({name:"source.pdf",size:5242880})).toBeNull();expect(validateLibraryFile({name:"source.pdf",size:5242881})).not.toBeNull();expect(validateLibraryFile({name:"source.exe",size:100})).not.toBeNull();});

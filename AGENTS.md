@@ -1,5 +1,7 @@
 # Project conventions
 
+- Classify Revenue Library sources through server-side AI and shared evidence-quality rules, then require user review before a single bulk insert; preserve source provenance in item metadata without changing contract assessments.
+
 - Perform contract archival and voiding through the authenticated lifecycle RPC and transactional triggers; retain an irreversible void tombstone and block assessment recreation so retries and direct writes cannot restore invalid contracts.
 
 - Generate bounded static HTML for public marketing and article routes from the shared SEO manifest and blog configuration during the Vite build; this lets crawlers read route-specific content without changing the authenticated SPA architecture.

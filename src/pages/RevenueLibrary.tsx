@@ -21,13 +21,15 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Plus, Pencil, Trash2, Library, Search } from "lucide-react";
+import { Plus, Pencil, Trash2, Library, Search, Upload } from "lucide-react";
 import {
   useRevenueLibrary, REVENUE_TYPES, RECOGNITION_METHODS,
   type RevenueLibraryItem, type RevenueLibraryInput,
 } from "@/hooks/useRevenueLibrary";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { Asc606ReferenceBanner } from "@/components/contracts/Asc606ReferenceBanner";
+import { RevenueLibraryIngestionDialog } from "@/components/contracts/RevenueLibraryIngestionDialog";
+import { RevenueLibraryEvidence } from "@/components/contracts/RevenueLibraryEvidence";
 
 
 const EMPTY: RevenueLibraryInput = {
@@ -51,6 +53,7 @@ export default function RevenueLibrary() {
   const { list, upsert, remove } = useRevenueLibrary();
   const [search, setSearch] = useState("");
   const [editorOpen, setEditorOpen] = useState(false);
+  const [ingestionOpen, setIngestionOpen] = useState(false);
   const [editing, setEditing] = useState<RevenueLibraryItem | null>(null);
   const [form, setForm] = useState<RevenueLibraryInput>(EMPTY);
   const [confirmDelete, setConfirmDelete] = useState<RevenueLibraryItem | null>(null);
@@ -114,9 +117,10 @@ export default function RevenueLibrary() {
               auto-populate ASC 606 assessments.
             </p>
           </div>
-          <Button onClick={openNew}>
-            <Plus className="h-4 w-4 mr-2" /> New item
-          </Button>
+          <div className="flex gap-2 flex-wrap">
+            <Button onClick={() => setIngestionOpen(true)}><Upload className="h-4 w-4 mr-2" /> Ingest documents / content</Button>
+            <Button variant="outline" onClick={openNew}><Plus className="h-4 w-4 mr-2" /> New item</Button>
+          </div>
         </div>
 
         <Asc606ReferenceBanner />
@@ -157,7 +161,7 @@ export default function RevenueLibrary() {
               <div className="text-sm text-muted-foreground py-6">Loading…</div>
             ) : filtered.length === 0 ? (
               <div className="text-sm text-muted-foreground py-10 text-center">
-                {list.data?.length ? "No items match your search." : "No revenue items yet — click 'New item' to add your first product or service."}
+                {list.data?.length ? "No items match your search." : "No revenue items yet."}
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -181,6 +185,7 @@ export default function RevenueLibrary() {
                           {item.performance_obligation && (
                             <div className="text-xs text-muted-foreground">{item.performance_obligation}</div>
                           )}
+                          <RevenueLibraryEvidence item={item} />
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground">{item.sku || "—"}</TableCell>
                         <TableCell>
@@ -226,6 +231,7 @@ export default function RevenueLibrary() {
         </Card>
       </div>
 
+      <RevenueLibraryIngestionDialog open={ingestionOpen} onOpenChange={setIngestionOpen} existing={list.data || []} />
       <Dialog open={editorOpen} onOpenChange={setEditorOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
