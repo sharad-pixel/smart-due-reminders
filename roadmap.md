@@ -47,3 +47,4 @@
 - [x] Align all new-user welcome emails with current branding and CC support@recouply.ai.
 - [x] Deliver a high-quality Instagram-ready Recouply.ai logo: 1080x1080 brain mark on white, plus transparent mark and alternates.
 - [x] Use each article’s existing hero artwork in a 1200×630 LinkedIn preview and verify article-specific sharing metadata.
+- [ ] First ad campaign (trial signups, US, ~$5/day): research choice, channel, creative, tracking, launch approval.
