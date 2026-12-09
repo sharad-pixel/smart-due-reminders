@@ -4,12 +4,14 @@ import SEOHead from "@/components/seo/SEOHead";
 import { generateArticleSchema, SITE_CONFIG } from "@/lib/seoConfig";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Calendar, Clock, Linkedin, Link2, ArrowRight } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { getRelatedPosts, type BlogPost } from "@/lib/blogConfig";
 import { buildBlogShareText } from "@/lib/linkedinShareMessages";
 import { founderConfig } from "@/lib/founderConfig";
 import ResourceCard from "@/components/resources/ResourceCard";
+import { getArticleEnrichment } from "@/lib/articleEnrichment";
+import { getBlogSeoDescription, getBlogSeoTitle } from "@/lib/blogSeo";
 
 interface BlogPostLayoutProps {
   post: BlogPost;
@@ -20,6 +22,9 @@ const BlogPostLayout = ({ post, children }: BlogPostLayoutProps) => {
   const navigate = useNavigate();
   const [progress, setProgress] = useState(0);
   const related = getRelatedPosts(post, 3);
+  const enrichment = getArticleEnrichment(post.slug);
+  const seoTitle = getBlogSeoTitle(post.slug, post.metaTitle);
+  const seoDescription = getBlogSeoDescription(post.metaDescription, post.excerpt);
 
   useEffect(() => {
     const onScroll = () => {
@@ -66,8 +71,8 @@ const BlogPostLayout = ({ post, children }: BlogPostLayoutProps) => {
   return (
     <MarketingLayout>
       <SEOHead
-        title={post.metaTitle}
-        description={post.metaDescription}
+        title={seoTitle}
+        description={seoDescription}
         canonical={`https://recouply.ai/blog/${post.slug}`}
         keywords={post.keywords}
         ogType="article"
@@ -77,12 +82,13 @@ const BlogPostLayout = ({ post, children }: BlogPostLayoutProps) => {
           { name: post.title, url: `${SITE_CONFIG.siteUrl}/blog/${post.slug}` },
         ]}
         structuredData={generateArticleSchema({
-          title: post.metaTitle,
-          description: post.metaDescription,
+          title: post.title,
+          description: seoDescription,
           url: `${SITE_CONFIG.siteUrl}/blog/${post.slug}`,
           image: post.heroImage,
           datePublished: post.publishDateISO,
-          author: { name: post.author.name },
+          dateModified: enrichment?.modified,
+          author: { name: post.author.name, url: `${SITE_CONFIG.siteUrl}/about` },
         })}
       />
 
@@ -108,6 +114,14 @@ const BlogPostLayout = ({ post, children }: BlogPostLayoutProps) => {
             <ArrowLeft className="h-4 w-4 mr-2" />
             All Resources
           </Button>
+
+          <nav aria-label="Breadcrumb" className="max-w-4xl mx-auto mb-8 flex flex-wrap items-center justify-center gap-2 text-sm text-muted-foreground">
+            <Link to="/" className="hover:text-foreground">Home</Link>
+            <span aria-hidden>/</span>
+            <Link to="/resources" className="hover:text-foreground">Resources</Link>
+            <span aria-hidden>/</span>
+            <Link to={`/resources?category=${encodeURIComponent(post.category)}`} className="hover:text-foreground">{post.category}</Link>
+          </nav>
 
           {/* Article Header */}
           <header className="max-w-4xl mx-auto text-center mb-10">
@@ -147,6 +161,7 @@ const BlogPostLayout = ({ post, children }: BlogPostLayoutProps) => {
                   <Clock className="h-4 w-4" />
                   <span>{post.readingTime}</span>
                 </div>
+                {enrichment && <span>Updated December 9, 2026</span>}
               </div>
             </div>
           </header>
@@ -209,7 +224,20 @@ const BlogPostLayout = ({ post, children }: BlogPostLayoutProps) => {
               [&>p]:mb-4
               [&>ul]:list-disc [&>ol]:list-decimal
             ">
+              {enrichment && (
+                <p className="mb-6 text-xl leading-relaxed text-foreground/90">{enrichment.definition}</p>
+              )}
               {children}
+              {enrichment && (
+                <section aria-label="Questions finance teams ask" className="mt-12">
+                  {enrichment.answers.map((item) => (
+                    <section key={item.question}>
+                      <h2>{item.question}</h2>
+                      <p>{item.answer}</p>
+                    </section>
+                  ))}
+                </section>
+              )}
             </div>
 
             {/* Mobile Share Bar */}

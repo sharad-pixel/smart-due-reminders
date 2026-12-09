@@ -45,15 +45,11 @@ export function CookieConsentProvider({ children }: CookieConsentProviderProps) 
     resetConsent,
   };
 
-  if (isLoading) {
-    return <>{children}</>;
-  }
-
   return (
     <CookieConsentContext.Provider value={contextValue}>
       {children}
       
-      {showBanner && (
+      {!isLoading && showBanner && (
         <CookieConsentBanner
           onAcceptAll={acceptAll}
           onRejectAll={rejectAll}

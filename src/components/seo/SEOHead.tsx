@@ -7,6 +7,7 @@ import {
   generateWebSiteSchema,
   generateBreadcrumbSchema,
 } from '@/lib/seoConfig';
+import { getSiteSeoRoute } from '@/lib/seoRouteManifest';
 
 interface SEOHeadProps {
   title: string;
@@ -35,8 +36,14 @@ const SEOHead = ({
   breadcrumbs,
 }: SEOHeadProps) => {
   const location = useLocation();
-  const fullCanonical = canonical || `${SITE_CONFIG.siteUrl}${location.pathname}`;
-  const fullTitle = title.includes('Recouply') ? title : `${title} | Recouply.ai`;
+  const routeSeo = getSiteSeoRoute(location.pathname);
+  const resolvedTitle = routeSeo?.title ?? title;
+  const resolvedDescription = routeSeo?.description ?? description;
+  const resolvedNoindex = routeSeo?.noindex ?? noindex;
+  const fullCanonical = routeSeo
+    ? `${SITE_CONFIG.siteUrl}${routeSeo.path}`
+    : canonical || `${SITE_CONFIG.siteUrl}${location.pathname}`;
+  const fullTitle = resolvedTitle.includes('Recouply') ? resolvedTitle : `${resolvedTitle} | Recouply.ai`;
 
   useEffect(() => {
     // Set document title
@@ -80,8 +87,8 @@ const SEOHead = ({
     };
 
     // Primary meta tags
-    updateMeta('description', description);
-    updateMeta('robots', noindex ? 'noindex, nofollow' : 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1');
+    updateMeta('description', resolvedDescription);
+    updateMeta('robots', resolvedNoindex ? 'noindex, nofollow' : 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1');
     
     // Keywords
     if (keywords) {
@@ -97,7 +104,7 @@ const SEOHead = ({
 
     // Open Graph tags
     updateMeta('og:title', fullTitle, true);
-    updateMeta('og:description', description, true);
+    updateMeta('og:description', resolvedDescription, true);
     updateMeta('og:type', ogType, true);
     updateMeta('og:image', ogImage, true);
     updateMeta('og:image:width', '1200', true);
@@ -112,7 +119,7 @@ const SEOHead = ({
     updateMeta('twitter:site', SITE_CONFIG.twitterHandle);
     updateMeta('twitter:creator', SITE_CONFIG.twitterHandle);
     updateMeta('twitter:title', fullTitle);
-    updateMeta('twitter:description', description);
+    updateMeta('twitter:description', resolvedDescription);
     updateMeta('twitter:image', ogImage);
     updateMeta('twitter:image:alt', `${SITE_CONFIG.siteName} - Revenue Intelligence Platform`);
 
@@ -167,9 +174,13 @@ const SEOHead = ({
       document.querySelectorAll('script[id^="ld-custom-"]').forEach((el) => el.remove());
       document.getElementById('ld-breadcrumbs')?.remove();
     };
-  }, [fullTitle, description, fullCanonical, keywords, ogType, ogImage, noindex, structuredData, breadcrumbs]);
+  }, [fullTitle, resolvedDescription, fullCanonical, keywords, ogType, ogImage, resolvedNoindex, structuredData, breadcrumbs]);
 
-  return null;
+  return routeSeo?.definition ? (
+    <p className="border-b border-border/50 bg-background px-4 py-3 text-center text-sm leading-relaxed text-muted-foreground">
+      {routeSeo.definition}
+    </p>
+  ) : null;
 };
 
 export default SEOHead;

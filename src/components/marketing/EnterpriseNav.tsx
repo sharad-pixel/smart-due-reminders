@@ -130,9 +130,9 @@ const MegaMenu = ({
               </div>
               <div className="space-y-1">
                 {group.items.map((item) => (
-                  <button
+                  <Link
                     key={item.path}
-                    onClick={() => navigate(item.path)}
+                    to={item.path}
                     className="w-full text-left px-2 py-2.5 hover:bg-muted/70 rounded-lg transition-colors flex items-start gap-3 group/item"
                   >
                     <div className="mt-0.5 p-1.5 rounded-md bg-primary/10 text-primary group-hover/item:bg-primary group-hover/item:text-primary-foreground transition-colors">
@@ -142,7 +142,7 @@ const MegaMenu = ({
                       <div className="font-medium text-sm text-foreground">{item.title}</div>
                       <div className="text-xs text-muted-foreground leading-snug">{item.description}</div>
                     </div>
-                  </button>
+                  </Link>
                 ))}
               </div>
             </div>
@@ -170,9 +170,9 @@ const SimpleMenu = ({
     <div className="absolute top-full right-0 pt-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
       <div className="w-80 bg-card border border-border/70 rounded-xl shadow-2xl p-2">
         {items.map((item) => (
-          <button
+          <Link
             key={item.path}
-            onClick={() => navigate(item.path)}
+            to={item.path}
             className="w-full text-left px-2 py-2.5 hover:bg-muted/70 rounded-lg transition-colors flex items-start gap-3 group/item"
           >
             <div className="mt-0.5 p-1.5 rounded-md bg-primary/10 text-primary group-hover/item:bg-primary group-hover/item:text-primary-foreground transition-colors">
@@ -182,7 +182,7 @@ const SimpleMenu = ({
               <div className="font-medium text-sm text-foreground">{item.title}</div>
               <div className="text-xs text-muted-foreground leading-snug">{item.description}</div>
             </div>
-          </button>
+          </Link>
         ))}
       </div>
     </div>
@@ -211,12 +211,12 @@ const EnterpriseNav = () => {
           <SimpleMenu label="Services" items={servicesItems} navigate={navigate} />
           <MegaMenu label="Solutions" groups={solutionsGroups} navigate={navigate} />
           <SimpleMenu label="Customers" items={customersItems} navigate={navigate} />
-          <button
-            onClick={() => navigate("/pricing")}
+          <Link
+            to="/pricing"
             className="whitespace-nowrap text-sm font-medium text-foreground/80 hover:text-foreground transition-colors py-2"
           >
             Pricing
-          </button>
+          </Link>
           <SimpleMenu label="Company" items={companyItems} navigate={navigate} />
         </nav>
 

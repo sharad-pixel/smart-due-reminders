@@ -1,0 +1,62 @@
+export interface StaticSeoDocument {
+  path: string;
+  title: string;
+  description: string;
+  definition: string;
+  noindex?: boolean;
+  modified: string;
+  structuredData?: object;
+}
+
+const SITE_URL = "https://recouply.ai";
+
+export const escapeHtml = (value: string) =>
+  value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+const replaceMeta = (html: string, attribute: "name" | "property", key: string, value: string) => {
+  const pattern = new RegExp(`<meta\\s+${attribute}=["']${key}["'][^>]*>`, "i");
+  const tag = `<meta ${attribute}="${key}" content="${escapeHtml(value)}" />`;
+  return pattern.test(html) ? html.replace(pattern, tag) : html.replace("</head>", `    ${tag}\n  </head>`);
+};
+
+export const absoluteSiteUrl = (path: string) => `${SITE_URL}${path === "/" ? "/" : path}`;
+
+export function renderStaticSeoHtml(template: string, route: StaticSeoDocument, content: string) {
+  const canonical = absoluteSiteUrl(route.path);
+  const robots = route.noindex
+    ? "noindex, nofollow"
+    : "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1";
+
+  let html = template.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(route.title)}</title>`);
+  html = replaceMeta(html, "name", "description", route.description);
+  html = replaceMeta(html, "name", "robots", robots);
+  html = replaceMeta(html, "property", "og:title", route.title);
+  html = replaceMeta(html, "property", "og:description", route.description);
+  html = replaceMeta(html, "property", "og:url", canonical);
+  html = replaceMeta(html, "name", "twitter:title", route.title);
+  html = replaceMeta(html, "name", "twitter:description", route.description);
+  html = replaceMeta(html, "name", "twitter:url", canonical);
+
+  const canonicalTag = `<link rel="canonical" href="${canonical}" />`;
+  if (/<link\s+rel=["']canonical["'][^>]*>/i.test(html)) {
+    html = html.replace(/<link\s+rel=["']canonical["'][^>]*>/i, canonicalTag);
+  } else {
+    html = html.replace("</head>", `    ${canonicalTag}\n  </head>`);
+  }
+  const jsonLd = route.structuredData
+    ? `    <script type="application/ld+json">${JSON.stringify(route.structuredData).replace(/</g, "\\u003c")}</script>\n  `
+    : "";
+  html = html.replace("</head>", `${jsonLd}</head>`);
+
+  const fallback = `<main><div class="container mx-auto px-4 py-16"><h1>${escapeHtml(route.title.replace(/ \| Recouply\.ai$/, ""))}</h1><p>${escapeHtml(route.definition)}</p><p>${escapeHtml(route.description)}</p><nav aria-label="Explore Recouply.ai"><a href="/features">Revenue Intelligence features</a> · <a href="/pricing">Plans and pricing</a> · <a href="/resources">Revenue Intelligence resources</a> · <a href="/about">About Recouply.ai</a> · <a href="/contact-us">Contact Recouply.ai</a></nav></div></main>`;
+  const safeContent = content.trim() || fallback;
+  return html.replace('<div id="root"></div>', `<div id="root">${safeContent}</div>`);
+}
+
+export function generateSitemapXml(routes: StaticSeoDocument[]) {
+  const urls = routes
+    .filter((route) => !route.noindex)
+    .map((route) => `  <url>\n    <loc>${absoluteSiteUrl(route.path)}</loc>\n    <lastmod>${route.modified}</lastmod>\n  </url>`)
+    .join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+}

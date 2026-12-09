@@ -101,12 +101,12 @@ const MarketingFooter = () => {
                 <ul className="space-y-2.5">
                   {col.links.map((link) => (
                     <li key={link.path}>
-                      <button
-                        onClick={() => navigate(link.path)}
+                      <Link
+                        to={link.path}
                         className="text-sm text-muted-foreground hover:text-foreground transition-colors text-left"
                       >
                         {link.label}
-                      </button>
+                      </Link>
                     </li>
                   ))}
                 </ul>

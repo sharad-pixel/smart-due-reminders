@@ -1,388 +1,287 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  
-  <!-- Homepage - Highest Priority -->
   <url>
     <loc>https://recouply.ai/</loc>
-    <lastmod>2026-04-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
-
-  <!-- Core Product Pages -->
   <url>
     <loc>https://recouply.ai/features</loc>
-    <lastmod>2026-04-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.95</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/collection-intelligence</loc>
-    <lastmod>2026-04-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.95</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/pricing</loc>
-    <lastmod>2026-04-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.95</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/integrations</loc>
-    <lastmod>2026-04-01</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.90</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/personas</loc>
-    <lastmod>2026-03-10</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.85</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/ai-command-center</loc>
-    <lastmod>2026-03-10</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.85</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/why-collections-matter</loc>
-    <lastmod>2026-03-05</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.80</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/contract-roi-calculator</loc>
-    <lastmod>2026-06-04</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.90</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/roi-calculator</loc>
-    <lastmod>2026-06-04</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.90</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/knowledge-base</loc>
-    <lastmod>2026-03-10</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.80</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/professional-services</loc>
-    <lastmod>2026-03-05</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.80</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
-
-  <!-- Solutions Pages -->
   <url>
     <loc>https://recouply.ai/solutions</loc>
-    <lastmod>2026-03-10</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.90</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/solutions/small-businesses</loc>
-    <lastmod>2026-03-05</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.85</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/solutions/saas</loc>
-    <lastmod>2026-03-05</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.85</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/solutions/professional-services</loc>
-    <lastmod>2026-03-05</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.85</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/solutions/solo-pro</loc>
-    <lastmod>2026-03-05</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.85</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/startups</loc>
-    <lastmod>2026-03-05</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.85</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/smb</loc>
-    <lastmod>2026-03-05</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.85</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/enterprise</loc>
-    <lastmod>2026-03-05</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.85</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
-
-  <!-- Blog Pages -->
   <url>
     <loc>https://recouply.ai/blog</loc>
-    <lastmod>2026-04-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
-    <loc>https://recouply.ai/blog/celebrate-cash</loc>
-    <lastmod>2026-01-17</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
+    <loc>https://recouply.ai/resources</loc>
+    <lastmod>2026-12-09</lastmod>
   </url>
-  <url>
-    <loc>https://recouply.ai/blog/power-of-outreach</loc>
-    <lastmod>2026-01-17</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
-  <url>
-    <loc>https://recouply.ai/blog/cash-leakage</loc>
-    <lastmod>2026-01-22</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
-  <url>
-    <loc>https://recouply.ai/blog/future-of-ai-in-collections</loc>
-    <lastmod>2026-02-05</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
-  <url>
-    <loc>https://recouply.ai/blog/revenue-does-not-equal-cash-flow</loc>
-    <lastmod>2026-02-12</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
-  <url>
-    <loc>https://recouply.ai/blog/rise-of-collections-intelligence</loc>
-    <lastmod>2026-02-20</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
-  <url>
-    <loc>https://recouply.ai/blog/timing-matters-more-than-tone</loc>
-    <lastmod>2026-03-01</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
-  <url>
-    <loc>https://recouply.ai/blog/engagement-as-credit-signal</loc>
-    <lastmod>2026-03-08</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
-  <url>
-    <loc>https://recouply.ai/blog/hidden-cost-of-delayed-payments</loc>
-    <lastmod>2026-03-15</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
-  <url>
-    <loc>https://recouply.ai/blog/data-trust-in-ar-automation</loc>
-    <lastmod>2026-03-20</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
-  <url>
-    <loc>https://recouply.ai/blog/spreadsheets-to-systems-of-record</loc>
-    <lastmod>2026-03-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
-  <url>
-    <loc>https://recouply.ai/blog/predictive-collections-revenue-risk</loc>
-    <lastmod>2026-03-28</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
-  <url>
-    <loc>https://recouply.ai/blog/next-generation-ar-teams</loc>
-    <lastmod>2026-04-01</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
-
-  <!-- Company Pages -->
   <url>
     <loc>https://recouply.ai/about</loc>
-    <lastmod>2026-03-05</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.80</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/investors</loc>
-    <lastmod>2026-03-05</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.70</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/careers</loc>
-    <lastmod>2026-03-01</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.65</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/contact-us</loc>
-    <lastmod>2026-03-05</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/design-partners</loc>
-    <lastmod>2026-03-05</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.70</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
-
-  <!-- Security -->
   <url>
     <loc>https://recouply.ai/security-public</loc>
-    <lastmod>2026-03-10</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
-
-  <!-- Legal Pages -->
   <url>
     <loc>https://recouply.ai/legal/terms</loc>
-    <lastmod>2026-01-01</lastmod>
-    <changefreq>yearly</changefreq>
-    <priority>0.40</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/legal/privacy</loc>
-    <lastmod>2026-01-01</lastmod>
-    <changefreq>yearly</changefreq>
-    <priority>0.40</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/legal/cookies</loc>
-    <lastmod>2026-01-01</lastmod>
-    <changefreq>yearly</changefreq>
-    <priority>0.30</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
-
-  <!-- Pillar Pages -->
   <url>
     <loc>https://recouply.ai/collections-crm</loc>
-    <lastmod>2026-04-10</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.90</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/ai-collections-platform</loc>
-    <lastmod>2026-04-10</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.90</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/revenue-risk-intelligence</loc>
-    <lastmod>2026-04-10</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.90</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
-
-  <!-- Additional public routes -->
   <url>
     <loc>https://recouply.ai/faq</loc>
-    <lastmod>2026-04-10</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.70</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/demo</loc>
-    <lastmod>2026-04-10</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.70</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/stripe-collections</loc>
-    <lastmod>2026-04-10</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.80</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
-    <loc>https://recouply.ai/integrations/stripe-sync</loc>
-    <lastmod>2026-04-10</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.60</priority>
+    <loc>https://recouply.ai/o2c-transformation</loc>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
-    <loc>https://recouply.ai/coming-soon</loc>
-    <lastmod>2026-04-10</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.50</priority>
+    <loc>https://recouply.ai/contract-intelligence</loc>
+    <lastmod>2026-12-09</lastmod>
   </url>
-
+  <url>
+    <loc>https://recouply.ai/blog/celebrate-cash</loc>
+    <lastmod>2026-12-09</lastmod>
+  </url>
+  <url>
+    <loc>https://recouply.ai/blog/power-of-outreach</loc>
+    <lastmod>2026-12-09</lastmod>
+  </url>
+  <url>
+    <loc>https://recouply.ai/blog/cash-leakage</loc>
+    <lastmod>2026-12-09</lastmod>
+  </url>
+  <url>
+    <loc>https://recouply.ai/blog/future-of-ai-in-collections</loc>
+    <lastmod>2026-12-09</lastmod>
+  </url>
+  <url>
+    <loc>https://recouply.ai/blog/revenue-does-not-equal-cash-flow</loc>
+    <lastmod>2026-12-09</lastmod>
+  </url>
+  <url>
+    <loc>https://recouply.ai/blog/rise-of-collections-intelligence</loc>
+    <lastmod>2026-12-09</lastmod>
+  </url>
+  <url>
+    <loc>https://recouply.ai/blog/timing-matters-more-than-tone</loc>
+    <lastmod>2026-12-09</lastmod>
+  </url>
+  <url>
+    <loc>https://recouply.ai/blog/engagement-as-credit-signal</loc>
+    <lastmod>2026-12-09</lastmod>
+  </url>
+  <url>
+    <loc>https://recouply.ai/blog/hidden-cost-of-delayed-payments</loc>
+    <lastmod>2026-12-09</lastmod>
+  </url>
+  <url>
+    <loc>https://recouply.ai/blog/data-trust-in-ar-automation</loc>
+    <lastmod>2026-12-09</lastmod>
+  </url>
+  <url>
+    <loc>https://recouply.ai/blog/spreadsheets-to-systems-of-record</loc>
+    <lastmod>2026-12-09</lastmod>
+  </url>
+  <url>
+    <loc>https://recouply.ai/blog/predictive-collections-revenue-risk</loc>
+    <lastmod>2026-12-09</lastmod>
+  </url>
+  <url>
+    <loc>https://recouply.ai/blog/next-generation-ar-teams</loc>
+    <lastmod>2026-12-09</lastmod>
+  </url>
+  <url>
+    <loc>https://recouply.ai/blog/death-of-traditional-collections</loc>
+    <lastmod>2026-01-28</lastmod>
+  </url>
+  <url>
+    <loc>https://recouply.ai/blog/set-it-and-forget-it-automation</loc>
+    <lastmod>2026-02-18</lastmod>
+  </url>
+  <url>
+    <loc>https://recouply.ai/blog/risk-as-a-real-time-operational-system</loc>
+    <lastmod>2026-03-12</lastmod>
+  </url>
+  <url>
+    <loc>https://recouply.ai/blog/why-collections-needs-a-crm</loc>
+    <lastmod>2026-04-05</lastmod>
+  </url>
+  <url>
+    <loc>https://recouply.ai/blog/hidden-cost-of-contract-oversight</loc>
+    <lastmod>2026-05-05</lastmod>
+  </url>
+  <url>
+    <loc>https://recouply.ai/blog/every-revenue-problem-starts-with-a-contract</loc>
+    <lastmod>2026-05-08</lastmod>
+  </url>
+  <url>
+    <loc>https://recouply.ai/blog/order-forms-as-structured-data</loc>
+    <lastmod>2026-05-12</lastmod>
+  </url>
+  <url>
+    <loc>https://recouply.ai/blog/reactive-revenue-operations-costing-millions</loc>
+    <lastmod>2026-05-15</lastmod>
+  </url>
+  <url>
+    <loc>https://recouply.ai/blog/from-ocr-to-revenue-intelligence</loc>
+    <lastmod>2026-05-20</lastmod>
+  </url>
   <url>
     <loc>https://recouply.ai/blog/next-era-of-finance-transformation</loc>
-    <lastmod>2026-10-06</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/blog/from-spreadsheet-to-business-application</loc>
-    <lastmod>2026-10-06</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/blog/ai-changing-economics-of-custom-business-software</loc>
-    <lastmod>2026-10-06</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/blog/build-vs-buy-wrong-question-modern-finance</loc>
-    <lastmod>2026-10-06</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/blog/missing-layer-in-finance-transformation</loc>
-    <lastmod>2026-10-06</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/blog/erp-shouldnt-solve-every-finance-problem</loc>
-    <lastmod>2026-10-06</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/blog/raci-and-raid-shouldnt-live-in-spreadsheets</loc>
-    <lastmod>2026-10-06</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/blog/order-to-cash-perfect-candidate-purpose-built-applications</loc>
-    <lastmod>2026-10-06</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/blog/finance-transformation-stack-of-the-future</loc>
-    <lastmod>2026-10-06</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://recouply.ai/blog/finance-teams-becoming-application-builders</loc>
-    <lastmod>2026-10-06</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <lastmod>2026-12-09</lastmod>
   </url>
 </urlset>

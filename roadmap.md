@@ -38,3 +38,7 @@
 - [ ] Collect customer proof (logos, quotes, results) for the trust dimension — owner must supply, nothing invented.
 - [ ] Resolve the "SOC 2 Type II compliant" FAQ claim against the no-certification rule — owner decision.
 - [ ] Build competitor comparison pages and the plan comparison table if the audit's later phases are approved.
+- [x] Apply the uploaded HeyCatch SEO audit: 73 static route pages, valid metadata/canonicals, crawlable navigation, enriched articles, structured data, and fresh sitemap.
+- [ ] a_sameas remains blocked: owner confirmed LinkedIn is the only company profile; do not invent additional sameAs links.
+- [ ] t_soft404 and t_security_headers require hosting-level response controls not available in the classic SPA repository.
+- [ ] t_sitemap_fresh includes an IndexNow publish ping, which requires a publish-time hook outside the repository.

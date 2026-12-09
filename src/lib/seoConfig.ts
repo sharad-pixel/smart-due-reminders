@@ -320,7 +320,9 @@ export const PAGE_SEO: Record<string, { title: string; description: string; keyw
 export const generateOrganizationSchema = () => ({
   '@context': 'https://schema.org',
   '@type': 'Organization',
-  name: SITE_CONFIG.companyName,
+  '@id': `${SITE_CONFIG.siteUrl}/#organization`,
+  name: SITE_CONFIG.siteName,
+  legalName: SITE_CONFIG.companyName,
   alternateName: SITE_CONFIG.siteName,
   url: SITE_CONFIG.siteUrl,
   logo: SITE_CONFIG.logo,
@@ -337,8 +339,7 @@ export const generateOrganizationSchema = () => ({
     contactType: 'customer service',
   },
   sameAs: [
-    'https://linkedin.com/company/recouply',
-    'https://twitter.com/recouplyai',
+    'https://www.linkedin.com/company/recouplyai-inc',
   ],
 });
 

@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { mcpPlugin } from "@lovable.dev/mcp-js/stacks/supabase/vite";
+import { prerenderSeoPlugin } from "./scripts/prerenderSeo";
 
 
 // https://vitejs.dev/config/
@@ -11,7 +12,7 @@ export default defineConfig(({ mode }) => ({
     host: "::",
     port: 8080,
   },
-  plugins: [react(), mode === "development" && componentTagger(), mcpPlugin()].filter(Boolean),
+  plugins: [react(), prerenderSeoPlugin(), mode === "development" && componentTagger(), mcpPlugin()].filter(Boolean),
   // Strip non-essential console output from production bundles.
   // console.error and console.warn are preserved for production debugging.
   esbuild: mode === "production"
