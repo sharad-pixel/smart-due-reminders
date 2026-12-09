@@ -10,9 +10,9 @@ Hosted WebP assets have separate 1920px banner and 800px card versions. Homepage
 
 ## Technology workflow service backgrounds
 
-The homepage uses three original AI-generated illustrative business scenes, optimized as 1792×1008 WebP assets and hosted through Lovable Assets:
-- `platform-workflow`: connected quotation, contract, invoice, AI collections, payment and analytics modules.
-- `transformation-workflow`: quote-to-cash process lanes with approval gates, controls and cash settlement.
-- `apps-workflow`: modular application panels, data connections and approval orchestration.
+The homepage uses three original high-definition AI-generated architectural workflow renders, encoded as 2752×1536 WebP assets (quality 92) and hosted through Lovable Assets:
+- `platform-workflow-hd`: precision-machined quote-to-cash and AI revenue intelligence architecture with contract, invoice, credit-risk radar, neural core, payment settlement, and cash-flow modules.
+- `transformation-workflow-hd`: order-to-cash process swimlanes with approval gates, governance controls, and cash settlement hubs.
+- `apps-workflow-hd`: modular custom business application layers with workflow panels, routing hubs, and system connectors.
 
 These are original technology process illustrations without people, not screenshots of the product or live customer data. Existing licensed card photographs remain unchanged. Images fill the hero background on all screen sizes, with content layered above a light readability wash; smaller screens use a stronger wash to preserve contrast. Earlier generated people backgrounds are retained for previous deployments but are no longer selected by the homepage.

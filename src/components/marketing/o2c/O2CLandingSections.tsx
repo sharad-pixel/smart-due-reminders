@@ -118,7 +118,7 @@ export function O2CHomeHero({ audience, onAudienceChange }: {
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
         {HOME_OFFERINGS.map((item, index) => (
           <motion.img key={item.id} src={BUSINESS_IMAGERY[item.id].hero} alt=""
-            width={1792} height={1008} decoding="async" fetchPriority={index === 0 ? "high" : "low"}
+            width={2752} height={1536} decoding="async" fetchPriority={index === 0 ? "high" : "low"}
             className="absolute inset-0 h-full w-full object-cover object-[72%_center] lg:object-right"
             initial={false} animate={{ opacity: offering.id === item.id ? 1 : 0 }}
             transition={{ duration: still ? 0 : 0.45 }} />
