@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { Tables } from "@/integrations/supabase/types";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -33,7 +34,7 @@ const kindLabel = (k: string) =>
 export default function UsageReconciliationCard() {
   const { accountId } = useClmEntitlement();
   const [loading, setLoading] = useState(true);
-  const [wallet, setWallet] = useState<any>(null);
+  const [wallet, setWallet] = useState<Tables<"asc606_credit_wallets"> | null>(null);
   const [rows, setRows] = useState<LedgerRow[]>([]);
   const { payOverage, loading: paying } = usePayOverage(accountId);
 
@@ -42,11 +43,12 @@ export default function UsageReconciliationCard() {
     (async () => {
       setLoading(true);
       const since = new Date(Date.now() - 30 * 86400 * 1000).toISOString();
-      const [{ data: w }, { data: l }] = await Promise.all([
+      const [{ data: w, error: wErr }, { data: l, error: lErr }] = await Promise.all([
         supabase.from("asc606_credit_wallets").select("*").eq("account_id", accountId).maybeSingle(),
         supabase.from("asc606_credit_ledger").select("id, created_at, delta, kind, service, unit_price_cents, note")
           .eq("account_id", accountId).gte("created_at", since).order("created_at", { ascending: false }).limit(200),
       ]);
+      if (wErr || lErr) console.error("Usage reconciliation load failed", wErr ?? lErr);
       setWallet(w);
       setRows((l as LedgerRow[]) || []);
       setLoading(false);

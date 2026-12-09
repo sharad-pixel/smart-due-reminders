@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { Tables } from "@/integrations/supabase/types";
+import { errorMessage } from "@/lib/errorMessage";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,26 +26,27 @@ const PACKS = [
 export default function CreditsPanel() {
   const { accountId } = useClmEntitlement();
   const [params] = useSearchParams();
-  const [wallet, setWallet] = useState<any>(null);
-  const [ledger, setLedger] = useState<any[]>([]);
+  const [wallet, setWallet] = useState<Tables<"asc606_credit_wallets"> | null>(null);
+  const [ledger, setLedger] = useState<Tables<"asc606_credit_ledger">[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [custom, setCustom] = useState<string>("");
   const { payOverage, loading: payingOverage } = usePayOverage(accountId);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     if (!accountId) return;
     setLoading(true);
-    const [{ data: w }, { data: l }] = await Promise.all([
+    const [{ data: w, error: wErr }, { data: l, error: lErr }] = await Promise.all([
       supabase.from("asc606_credit_wallets").select("*").eq("account_id", accountId).maybeSingle(),
       supabase.from("asc606_credit_ledger").select("*").eq("account_id", accountId).order("created_at", { ascending: false }).limit(50),
     ]);
+    if (wErr || lErr) toast.error("Couldn't load your credit balance. Please refresh.");
     setWallet(w);
     setLedger(l ?? []);
     setLoading(false);
-  };
+  }, [accountId]);
 
-  useEffect(() => { load(); }, [accountId]);
+  useEffect(() => { load(); }, [load]);
 
   useEffect(() => {
     const sessionId = params.get("session_id");
@@ -66,8 +69,8 @@ export default function CreditsPanel() {
             } else {
               toast.success("Payment received.");
             }
-          } catch (e: any) {
-            toast.error(`Could not verify payment: ${e?.message ?? "unknown error"}`);
+          } catch (e: unknown) {
+            toast.error(`Could not verify payment: ${errorMessage(e, "unknown error")}`);
           } finally {
             load();
           }
@@ -91,8 +94,8 @@ export default function CreditsPanel() {
       });
       if (error) throw error;
       if (data?.url) window.open(data.url, "_blank");
-    } catch (e: any) {
-      toast.error(e?.message ?? "Failed to start checkout");
+    } catch (e: unknown) {
+      toast.error(errorMessage(e, "Failed to start checkout"));
     } finally {
       setBusy(null);
     }

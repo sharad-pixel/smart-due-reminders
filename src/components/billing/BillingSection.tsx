@@ -1,3 +1,4 @@
+import { errorMessage } from "@/lib/errorMessage";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -170,11 +171,11 @@ const BillingSection = ({ profile, canManageBilling, onRefresh, isTeamMember = f
       if (data?.url) {
         window.location.href = data.url;
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error creating checkout:", error);
       toast({
         title: "Error",
-        description: error.message || "Failed to start checkout",
+        description: errorMessage(error, "Failed to start checkout"),
         variant: "destructive",
       });
     } finally {
@@ -210,11 +211,11 @@ const BillingSection = ({ profile, canManageBilling, onRefresh, isTeamMember = f
       if (data?.url) {
         window.open(data.url, "_blank");
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error opening billing portal:", error);
       toast({
         title: "Error",
-        description: error.message || "Failed to open billing portal",
+        description: errorMessage(error, "Failed to open billing portal"),
         variant: "destructive",
       });
     } finally {
@@ -250,11 +251,11 @@ const BillingSection = ({ profile, canManageBilling, onRefresh, isTeamMember = f
         });
         syncSubscription();
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error canceling subscription:", error);
       toast({
         title: "Error",
-        description: error.message || "Failed to cancel subscription",
+        description: errorMessage(error, "Failed to cancel subscription"),
         variant: "destructive",
       });
     } finally {

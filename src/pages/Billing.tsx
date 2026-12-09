@@ -1,3 +1,4 @@
+import { errorMessage } from "@/lib/errorMessage";
 import { useState, useEffect } from "react";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { useNavigate } from "react-router-dom";
@@ -207,8 +208,8 @@ const Billing = () => {
       if (data?.url) {
         window.open(data.url, '_blank');
       }
-    } catch (error: any) {
-      toast.error(error.message || 'Failed to open billing portal');
+    } catch (error: unknown) {
+      toast.error(errorMessage(error, 'Failed to open billing portal'));
     } finally {
       setPortalLoading(false);
     }

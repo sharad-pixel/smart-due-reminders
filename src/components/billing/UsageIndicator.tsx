@@ -1,3 +1,4 @@
+import { errorMessage } from "@/lib/errorMessage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -79,10 +80,10 @@ export const UsageIndicator = () => {
           cancelAtPeriodEnd: chargesData.subscription.cancel_at_period_end || false,
         });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Error fetching usage:", err);
       setUsage(null);
-      setError(err?.message || "Couldn't load billing usage.");
+      setError(errorMessage(err, "Couldn't load billing usage."));
     } finally {
       setLoading(false);
     }

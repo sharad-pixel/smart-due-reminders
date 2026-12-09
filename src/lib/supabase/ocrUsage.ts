@@ -32,13 +32,14 @@ export async function fetchOcrUsage(rangeDays = 30) {
   const events = (data || []) as OcrUsageEvent[];
   const ledgerIds = events.map((e) => e.ledger_id).filter((x): x is string => !!x);
 
-  let ledgerMap = new Map<string, { kind: string; unit_price_cents: number }>();
+  const ledgerMap = new Map<string, { kind: string; unit_price_cents: number }>();
   if (ledgerIds.length > 0) {
-    const { data: ledger } = await supabase
+    const { data: ledger, error: ledgerError } = await supabase
       .from("asc606_credit_ledger")
       .select("id, kind, unit_price_cents")
       .in("id", ledgerIds);
-    (ledger || []).forEach((row: any) => ledgerMap.set(row.id, row));
+    if (ledgerError) throw ledgerError;
+    (ledger || []).forEach((row) => ledgerMap.set(row.id, { kind: row.kind, unit_price_cents: Number(row.unit_price_cents ?? 0) }));
   }
 
   return events.map((e) => {
@@ -56,6 +57,10 @@ export async function fetchOcrUsage(rangeDays = 30) {
       reconciled_dollars: (e.page_count * unit) / 100,
     };
   });
+}
+
+function sumDollars(events: OcrUsageEvent[]) {
+  return events.reduce((s, e) => s + Math.round((e.reconciled_dollars ?? 0) * 100), 0) / 100;
 }
 
 export function summarizeOcrUsage(events: OcrUsageEvent[]) {
@@ -77,7 +82,8 @@ export function summarizeOcrUsage(events: OcrUsageEvent[]) {
     prepaidPages,
     overagePages,
     unbilledPages,
-    prepaidDollars: (prepaidPages * 80) / 100,
-    overageDollars: (overagePages * 100) / 100,
+    // Use the ledger's actual unit price so these match totalDollars.
+    prepaidDollars: sumDollars(events.filter((e) => e.allocation === "prepaid")),
+    overageDollars: sumDollars(events.filter((e) => e.allocation === "overage")),
   };
 }

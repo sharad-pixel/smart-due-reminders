@@ -152,8 +152,8 @@ const ConsumptionTracker = () => {
             .eq("billing_period", currentPeriod);
           
           const fileCount = count || 0;
-          const totalCharges = (ingestionData || []).reduce((sum: number, row: any) => sum + (row.charge_amount || 0), 0);
-          const pageCount = (ingestionData || []).reduce((sum: number, row: any) => sum + Number(row.page_count || 1), 0);
+          const totalCharges = (ingestionData || []).reduce((sum, row) => sum + Number(row.charge_amount || 0), 0);
+          const pageCount = (ingestionData || []).reduce((sum, row) => sum + Number(row.page_count || 1), 0);
           setIngestionCharges({
             fileCount,
             pageCount,
@@ -238,7 +238,7 @@ const ConsumptionTracker = () => {
 
       // Extract Stripe invoices
       if (!chargesError && chargesData?.invoices && Array.isArray(chargesData.invoices)) {
-        setStripeInvoices(chargesData.invoices.map((inv: any) => ({
+        setStripeInvoices(chargesData.invoices.map((inv: Record<string, unknown>) => ({
           id: inv.id,
           number: inv.number,
           status: inv.status,
