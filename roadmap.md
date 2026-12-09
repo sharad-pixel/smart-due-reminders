@@ -54,4 +54,4 @@
 
 - [x] Add irreversible contract VOID with assessment removal and warning; NULL archived contract values while preserving history; verified signed-in desktop/mobile with isolated contracts.
 - [x] Add reviewed Revenue Library ingestion from documents, pasted content and existing contract results; deploy, test quality rules and authenticated input guards, and verify real uploads/save/readback with controlled AI results on desktop/mobile.
-- [ ] Verify live AI extraction quality for the new library ingestion; awaiting the user's choice of a replacement for retired Gemini 2.5 Flash.
+- [x] Set user-selected Gemini 3.8 Flash as the library ingestion default; verify real content and private PDF extraction, evidenced SSP versus discounted contract totals, missing SSP preservation, reviewed saving/readback, original download and mobile layout.

@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
-import { candidateQuality, validateLibraryFile, type LibraryCandidate } from "../supabase/functions/_shared/revenueLibraryQuality";
+import { candidateQuality, validateLibraryFile, libraryIngestionModel, type LibraryCandidate } from "../supabase/functions/_shared/revenueLibraryQuality";
 const source = "Cloud access for 12 months. Standalone selling price USD 1200.";
+test("library ingestion defaults to the user-selected Gemini 3.8 Flash", () => expect(libraryIngestionModel).toBe("google/gemini-3.8-flash"));
 const item: LibraryCandidate = { name: "Cloud access", description: null, sku: null, revenue_type: "subscription", recognition_method: "over_time_straight_line", performance_obligation: "Cloud access for 12 months", standalone_selling_price: 1200, currency: "USD", default_term_months: 12, billing_frequency: null, confidence: 0.95, evidence: [{field: "standalone_selling_price", quote: "Standalone selling price USD 1200."}] };
 test("source-supported classifications and SSP pass quality review", () => expect(candidateQuality(item, source)).toEqual([]));
 test("missing SSP remains missing and raises an assessment quality issue", () => expect(candidateQuality({...item, standalone_selling_price: null}, source).map(i=>i.code)).toContain("missing_ssp"));

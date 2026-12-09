@@ -15,7 +15,7 @@ import { Loader2, Sparkles, Upload, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { errorMessage } from "@/lib/errorMessage";
 import { REVENUE_TYPES, RECOGNITION_METHODS, type RevenueLibraryItem } from "@/hooks/useRevenueLibrary";
-import { candidateQuality, validateLibraryFile, type LibraryCandidate } from "../../../supabase/functions/_shared/revenueLibraryQuality";
+import { candidateQuality, validateLibraryFile, libraryIngestionModel, type LibraryCandidate } from "../../../supabase/functions/_shared/revenueLibraryQuality";
 
 interface IngestionResult {
   items: LibraryCandidate[];
@@ -27,7 +27,7 @@ export function RevenueLibraryIngestionDialog({ open, onOpenChange, existing }: 
   const account = useAccountId();
   const qc = useQueryClient();
   const [mode, setMode] = useState("content");
-  const [model, setModel] = useState("");
+  const [model, setModel] = useState<string>(libraryIngestionModel);
   const [text, setText] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [contractId, setContractId] = useState("");

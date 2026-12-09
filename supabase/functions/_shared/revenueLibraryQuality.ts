@@ -1,3 +1,4 @@
+export const libraryIngestionModel = "google/gemini-3.8-flash" as const;
 export const revenueTypes = ["one_time", "subscription", "usage", "milestone", "professional_services", "other"] as const;
 export const recognitionMethods = ["point_in_time", "over_time_straight_line", "over_time_usage", "milestone", "percentage_completion"] as const;
 export interface LibraryCandidate {
