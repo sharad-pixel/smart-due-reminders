@@ -43,3 +43,4 @@
 - [ ] t_soft404 and t_security_headers require hosting-level response controls not available in the classic SPA repository.
 - [ ] t_sitemap_fresh includes an IndexNow publish ping, which requires a publish-time hook outside the repository.
 - [x] Apply the uploaded About Recouply.ai narrative while preserving founder artwork, Adobe engagement, career timeline, and Nicolas support guidance.
+- [x] Publish the AR aging report guide, real spreadsheet download, and dismissible landing-page promotion.

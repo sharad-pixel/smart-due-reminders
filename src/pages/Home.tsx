@@ -5,6 +5,7 @@ import { SmallBusinessPlatformSection } from "@/components/marketing/o2c/SmallBu
 import { ThreeWaysSection, AppExamplesSection } from "@/components/marketing/o2c/CustomAppSections";
 import SEOHead from "@/components/seo/SEOHead";
 import FounderStrip from "@/components/marketing/FounderStrip";
+import FloatingGuidePromo from "@/components/marketing/FloatingGuidePromo";
 import type { PlatformAudience } from "@/components/marketing/o2c/platformAudience";
 import { generateFAQSchema } from "@/lib/seoConfig";
 
@@ -51,6 +52,7 @@ const Home = () => {
         <FAQAccordion />
         <O2CFinalCTA />
       </Suspense>
+      <FloatingGuidePromo />
     </MarketingLayout>
   );
 };

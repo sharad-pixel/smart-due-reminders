@@ -663,6 +663,26 @@ export const blogPosts: BlogPost[] = [
     contentType: "article",
     topics: ["Finance Transformation", "O2C Transformation", "Custom Business Applications"],
   },
+  {
+    slug: "accounts-receivable-aging-report-template",
+    title: "Accounts Receivable Aging Report Template (Free Spreadsheet)",
+    metaTitle: "Free AR Aging Report Template | Recouply.ai",
+    metaDescription: "Download a free AR aging spreadsheet with days-past-due formulas, editable buckets, QuickBooks steps, and a practical weekly follow-up routine.",
+    excerpt: "Build an AR aging report in Excel or Google Sheets, download the free template, and turn aging buckets into a consistent follow-up routine.",
+    category: "Accounts Receivable",
+    author: authors.sharad,
+    publishDate: "December 9, 2026",
+    publishDateISO: "2026-12-09",
+    readingTime: "9 min read",
+    heroImage: spreadsheetsToSystemsHero,
+    heroAlt: "Accounts receivable aging spreadsheet with invoice balances organized into current and past-due buckets",
+    keywords: "accounts receivable aging report template, AR aging spreadsheet, days past due formula, QuickBooks aging report, invoice follow-up",
+    featured: true,
+    editorsPick: true,
+    popularity: 100,
+    contentType: "guide",
+    topics: ["Accounts Receivable", "Cash Flow", "Collections Intelligence"],
+  },
 ];
 
 // Helper functions

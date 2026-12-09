@@ -34,6 +34,7 @@ export const BLOG_SEO_TITLES: Record<string, string> = {
   "order-to-cash-perfect-candidate-purpose-built-applications": `O2C and Purpose-Built Applications${BRAND_SUFFIX}`,
   "finance-transformation-stack-of-the-future": `The Future Finance Transformation Stack${BRAND_SUFFIX}`,
   "finance-teams-becoming-application-builders": `Finance Teams as Application Builders${BRAND_SUFFIX}`,
+  "accounts-receivable-aging-report-template": `Free AR Aging Report Template${BRAND_SUFFIX}`,
 };
 
 export const getBlogSeoTitle = (slug: string, fallback: string) =>

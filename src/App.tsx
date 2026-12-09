@@ -108,6 +108,7 @@ const OrderFormsAsStructuredData = lazy(() => import("./pages/blog/OrderFormsAsS
 const FinanceTransformationArticle = lazy(() => import("./pages/blog/FinanceTransformationArticle"));
 const ReactiveRevenueOperationsCostingMillions = lazy(() => import("./pages/blog/ReactiveRevenueOperationsCostingMillions"));
 const FromOcrToRevenueIntelligence = lazy(() => import("./pages/blog/FromOcrToRevenueIntelligence"));
+const AccountsReceivableAgingTemplate = lazy(() => import("./pages/blog/AccountsReceivableAgingTemplate"));
 
 // Legal Pages
 const Terms = lazy(() => import("./pages/legal/Terms"));
@@ -369,6 +370,7 @@ const App = () => (
               <Route path="/blog/order-to-cash-perfect-candidate-purpose-built-applications" element={<FinanceTransformationArticle slug="order-to-cash-perfect-candidate-purpose-built-applications" />} />
               <Route path="/blog/finance-transformation-stack-of-the-future" element={<FinanceTransformationArticle slug="finance-transformation-stack-of-the-future" />} />
               <Route path="/blog/finance-teams-becoming-application-builders" element={<FinanceTransformationArticle slug="finance-teams-becoming-application-builders" />} />
+              <Route path="/blog/accounts-receivable-aging-report-template" element={<AccountsReceivableAgingTemplate />} />
 
               {/* Legal Pages */}
               <Route path="/legal/terms" element={<Terms />} />

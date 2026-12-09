@@ -49,6 +49,7 @@ const BLOG_COMPONENTS: Record<string, string> = {
   "order-forms-as-structured-data": "OrderFormsAsStructuredData",
   "reactive-revenue-operations-costing-millions": "ReactiveRevenueOperationsCostingMillions",
   "from-ocr-to-revenue-intelligence": "FromOcrToRevenueIntelligence",
+  "accounts-receivable-aging-report-template": "AccountsReceivableAgingTemplate",
 };
 
 interface RenderableRoute extends StaticSeoDocument {

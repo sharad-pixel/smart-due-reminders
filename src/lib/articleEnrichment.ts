@@ -215,6 +215,7 @@ export const ADDITIONAL_ARTICLE_DEFINITIONS: Record<string, string> = {
   "order-forms-as-structured-data": "Structured order-form data is a validated set of fields for pricing, terms, dates, entities, and obligations that finance systems can query and use.",
   "reactive-revenue-operations-costing-millions": "Reactive revenue operations is an operating model in which teams discover and correct contract, billing, renewal, and collection problems only after they surface.",
   "from-ocr-to-revenue-intelligence": "Optical character recognition is the conversion of document images into text, while Revenue Intelligence connects the resulting data to obligations, risk, and action.",
+  "accounts-receivable-aging-report-template": "An accounts receivable aging report is a list of unpaid invoices grouped into current and past-due buckets using each invoice's due date and open balance.",
 };
 
 export const getArticleEnrichment = (slug: string) => ARTICLE_ENRICHMENT[slug];
