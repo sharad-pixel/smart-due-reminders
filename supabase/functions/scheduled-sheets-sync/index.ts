@@ -50,12 +50,16 @@ Deno.serve(async (req) => {
         // Ensure owner still has an active Drive connection
         const { data: conn } = await supabase
           .from('drive_connections')
-          .select('id')
+          .select('id, needs_reconnect')
           .eq('user_id', tmpl.user_id)
           .eq('is_active', true)
           .maybeSingle();
         if (!conn) {
           log('Skip - no drive connection', { id: tmpl.id, user: tmpl.user_id });
+          continue;
+        }
+        if ((conn as any).needs_reconnect) {
+          log('Skip - Google connection needs reconnect', { id: tmpl.id, user: tmpl.user_id });
           continue;
         }
 

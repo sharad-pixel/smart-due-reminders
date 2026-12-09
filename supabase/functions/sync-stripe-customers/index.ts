@@ -25,6 +25,7 @@ serve(async (req) => {
   try {
     const { supa, accountId, stripeKey } = await resolveStripeContext(
       req.headers.get("Authorization"),
+      req.headers.get("x-scheduled-sync-user-id"),
     );
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
 

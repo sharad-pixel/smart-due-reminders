@@ -51,6 +51,15 @@ export const useAccountId = () => {
     staleTime: 1000 * 60 * 10,
   });
 
+  // Refresh the cached account whenever the signed-in user changes.
+  useEffect(() => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      if ((session?.user?.id ?? null) !== (query.data?.userId ?? null)) query.refetch();
+    });
+    return () => sub.subscription.unsubscribe();
+  }, [query.data?.userId]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     const onChange = () => query.refetch();
     window.addEventListener("support-impersonation-change", onChange);

@@ -22,7 +22,7 @@ export async function decryptStripeKey(encryptedValue: string): Promise<string> 
   return decoder.decode(decrypted);
 }
 
-export async function resolveStripeContext(authHeader: string | null) {
+export async function resolveStripeContext(authHeader: string | null, scheduledUserId?: string | null) {
   if (!authHeader) throw new Error("No authorization header provided");
   const supa = createClient(
     Deno.env.get("SUPABASE_URL")!,
@@ -30,9 +30,15 @@ export async function resolveStripeContext(authHeader: string | null) {
     { auth: { persistSession: false } },
   );
   const token = authHeader.replace("Bearer ", "");
-  const { data: userData, error } = await supa.auth.getUser(token);
-  if (error || !userData.user) throw new Error("Not authenticated");
-  const user = userData.user;
+  let user: { id: string };
+  if (scheduledUserId && token === Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) {
+    // Scheduled sync via service credential: trust the scheduler-provided user id
+    user = { id: scheduledUserId };
+  } else {
+    const { data: userData, error } = await supa.auth.getUser(token);
+    if (error || !userData.user) throw new Error("Not authenticated");
+    user = userData.user;
+  }
 
   const { data: effective } = await supa.rpc("get_effective_account_id", { p_user_id: user.id });
   const accountId = (effective as string) || user.id;

@@ -624,7 +624,7 @@ Deno.serve(async (req) => {
         if (!sendEmailResponse.ok) {
           console.error(`[AUTO-SEND] Email send error for invoice draft ${draft.id}:`, emailResult);
           if (sendEmailResponse.status === 422 || emailResult?.permanent === true) {
-            await supabaseAdmin
+            const { error: failErr } = await supabaseAdmin
               .from('ai_drafts')
               .update({
                 status: 'failed',
@@ -636,6 +636,7 @@ Deno.serve(async (req) => {
                 },
               })
               .eq('id', draft.id);
+            if (failErr) console.error(`[AUTO-SEND] Could not mark draft ${draft.id} failed:`, failErr);
           }
           errors.push(`Draft ${draft.id}: ${emailResult.error || 'Email send failed'}`);
           continue;
@@ -867,7 +868,7 @@ Deno.serve(async (req) => {
         if (!sendEmailResponse.ok) {
           console.error(`[AUTO-SEND] Email send error for account draft ${draft.id}:`, emailResult);
           if (sendEmailResponse.status === 422 || emailResult?.permanent === true) {
-            await supabaseAdmin
+            const { error: failErr } = await supabaseAdmin
               .from('ai_drafts')
               .update({
                 status: 'failed',
@@ -879,6 +880,7 @@ Deno.serve(async (req) => {
                 },
               })
               .eq('id', (draft as any).id);
+            if (failErr) console.error(`[AUTO-SEND] Could not mark draft ${draft.id} failed:`, failErr);
           }
           errors.push(`Draft ${draft.id}: ${emailResult.error || 'Email send failed'}`);
           continue;

@@ -249,6 +249,7 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
   const [savingInvoiceEdit, setSavingInvoiceEdit] = useState(false);
   const [editLines, setEditLines] = useState<EditableLine[]>([]);
   const [editLinesOriginalCount, setEditLinesOriginalCount] = useState(0);
+  const [editTaxTotal, setEditTaxTotal] = useState(0);
   const [productsVersion, setProductsVersion] = useState(0);
 
   // Auto-calc Due Date from Issue Date + Payment Terms while the edit dialog is
@@ -844,15 +845,21 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
     setEditDueDateTouched(true);
     setEditLines([]);
     setEditLinesOriginalCount(0);
+    setEditTaxTotal(0);
     setEditInvoiceDialogOpen(true);
     void (async () => {
       const { data } = await supabase
         .from("invoice_line_items")
-        .select("description, quantity, unit_price, product_id, product_description, unit_type, pricing_model, billing_period, line_type")
+        .select("description, quantity, unit_price, product_id, product_description, unit_type, pricing_model, billing_period, line_type, line_total")
         .eq("invoice_id", invoice.id)
-        .neq("line_type", "tax")
         .order("sort_order", { ascending: true });
-      const rows = (data || []).map((r: any) => ({
+      const all = (data || []) as any[];
+      // Tax rows are preserved on save; keep their total so the invoice amount still includes tax.
+      const taxTotal = all
+        .filter((r) => r.line_type === "tax")
+        .reduce((sum, r) => sum + Number(r.line_total ?? Number(r.quantity ?? 1) * Number(r.unit_price ?? 0)), 0);
+      setEditTaxTotal(Math.round(taxTotal * 100) / 100);
+      const rows = all.filter((r) => r.line_type !== "tax").map((r: any) => ({
         key: crypto.randomUUID(),
         description: r.description || "",
         quantity: String(r.quantity ?? 1),
@@ -901,8 +908,9 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
       ? Math.max(0, Math.min(100, parseFloat(editProcessingFeePercent) || 0))
       : 0;
     const feeAmount = allowFullEdit ? Math.round(subtotal * feePercent) / 100 : 0;
+    const taxAmount = useLines ? editTaxTotal : 0;
     const newTotal = allowFullEdit
-      ? Math.round((subtotal + feeAmount) * 100) / 100
+      ? Math.round((subtotal + feeAmount + taxAmount) * 100) / 100
       : subtotal;
 
     if (!editInvoiceNumber.trim() || !editIssueDate || !editDueDate || (!useLines && !Number.isFinite(Number(editAmount))) || subtotal <= 0) {

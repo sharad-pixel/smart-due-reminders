@@ -103,8 +103,8 @@ serve(async (req) => {
       });
       const body = await resp.text();
 
-      if (resp.ok || resp.status === 400) {
-        // 400 is fine — it means the function is alive but rejected the test payload
+      if (resp.ok || resp.status === 400 || resp.status === 401) {
+        // 400/401 are fine — the function is alive and correctly rejects an unsigned test payload
         checks.webhook_function = { status: "ok", detail: `Responded with ${resp.status}` };
       } else {
         checks.webhook_function = { status: "error", detail: `HTTP ${resp.status}: ${body.substring(0, 200)}` };

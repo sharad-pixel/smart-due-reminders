@@ -5717,6 +5717,7 @@ export type Database = {
           is_archived: boolean | null
           message_id: string
           raw_payload: NonNullable<Json>
+          received_at: string | null
           retry_count: number
           sentiment_analyzed_at: string | null
           status: string
@@ -5759,6 +5760,7 @@ export type Database = {
           is_archived?: boolean | null
           message_id: string
           raw_payload: NonNullable<Json>
+          received_at?: string | null
           retry_count?: number
           sentiment_analyzed_at?: string | null
           status?: string
@@ -5800,6 +5802,7 @@ export type Database = {
           is_archived?: boolean | null
           message_id?: string
           raw_payload?: NonNullable<Json>
+          received_at?: string | null
           retry_count?: number
           sentiment_analyzed_at?: string | null
           status?: string
@@ -13050,6 +13053,7 @@ export type Database = {
         | "sent"
         | "skipped"
         | "cancelled"
+        | "failed"
       invoice_status:
         | "Open"
         | "Paid"
@@ -13248,6 +13252,7 @@ export const Constants = {
         "sent",
         "skipped",
         "cancelled",
+        "failed",
       ],
       invoice_status: [
         "Open",
