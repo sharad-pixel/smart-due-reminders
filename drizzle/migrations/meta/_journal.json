@@ -92,6 +92,13 @@
       "when": 1796670189039,
       "tag": "0012_invoice_conversion_to_recouply",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796843026097,
+      "tag": "0013_validate_public_form_inserts",
+      "breakpoints": true
     }
   ]
 }
