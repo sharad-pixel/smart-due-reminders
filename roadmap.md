@@ -30,3 +30,4 @@
 - [x] Give all three homepage services bolder, purpose-specific background imagery and verify desktop/mobile tab navigation.
 - [x] Replace people in the three service backgrounds with quote-to-cash technology workflow designs.
 - [x] Layer homepage content over the workflow backgrounds on desktop, tablet and mobile.
+- [x] Strengthen Revenue Intelligence branding in homepage offerings, footer and receivables marketing page without removing services.

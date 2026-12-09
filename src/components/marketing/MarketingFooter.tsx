@@ -12,7 +12,7 @@ const columns: Col[] = [
     links: [
       { label: "Contract Intelligence", path: "/contract-intelligence" },
       { label: "Collection Intelligence", path: "/collection-intelligence" },
-      { label: "Executive Insights", path: "/revenue-intelligence" },
+      { label: "Revenue Intelligence", path: "/revenue-intelligence" },
       { label: "AI Agents", path: "/personas" },
       { label: "Automation", path: "/automation" },
       { label: "Analytics", path: "/analytics" },
@@ -68,7 +68,7 @@ const MarketingFooter = () => {
           <div>
             <RecouplyLogo size="lg" />
             <p className="mt-4 text-sm text-muted-foreground max-w-xs leading-relaxed">
-              AI-Native Revenue Intelligence from Contract to Cash.
+              The Order to Cash Operating Model. AI Revenue Intelligence, O2C Transformation, and Custom Business Applications — connected to the systems you already use.
             </p>
             <div className="mt-6 flex flex-col gap-3">
               <Button

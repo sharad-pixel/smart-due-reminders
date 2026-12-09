@@ -30,8 +30,8 @@ const Home = () => {
   return (
     <MarketingLayout>
       <SEOHead
-        title="Recouply · The Order to Cash Operating Model"
-        description="The Order to Cash Operating Model for small businesses and finance teams. Offer customer credit terms to grow revenue while Recouply.ai manages collections and risk with direct Stripe and QuickBooks integration."
+        title="Recouply.ai | AI Revenue Intelligence & The Order to Cash Operating Model"
+        description="AI Revenue Intelligence for small businesses and finance teams. Connect contracts, receivables, credit risk, collections, and cash flow with Stripe and QuickBooks, O2C Transformation, and Custom Business Applications."
         keywords="small business accounts receivable automation, offer customer credit terms, stripe collections automation, quickbooks accounts receivable, order to cash operating model, revenue intelligence platform, ai collections and risk management"
         canonical="https://recouply.ai"
         structuredData={generateFAQSchema(homeFaqs)}

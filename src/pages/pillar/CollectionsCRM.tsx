@@ -6,9 +6,9 @@ const CollectionsCRM = () => {
   return (
     <MarketingLayout>
       <SEOHead
-        title="Revenue Intelligence Platform | AI-Powered Revenue Intelligence CRM — Recouply.ai"
-        description="Recouply.ai is the Revenue Intelligence Platform built for finance teams. Centralize receivables, prioritize by risk, automate outreach, and maintain a full audit trail — replacing spreadsheets and legacy tools with an intelligent system of record."
-        keywords="collections CRM, accounts receivable CRM, AI collections CRM, collections management software, AR CRM platform, collections system of record, receivables CRM, debt collection CRM, B2B collections CRM, collections workflow CRM"
+        title="AI Revenue Intelligence for Receivables & Risk | Recouply.ai"
+        description="Connect receivables, customer credit risk, outreach, and payment visibility with Recouply.ai Revenue Intelligence. Complement your billing and accounting systems with AI-driven workflows and finance-team controls."
+        keywords="AI revenue intelligence, accounts receivable intelligence, customer credit risk, receivables automation, cash flow visibility, order to cash, Stripe QuickBooks collections"
         canonical="https://recouply.ai/collections-crm"
         breadcrumbs={[{ name: "Revenue Intelligence Platform", url: "https://recouply.ai/collections-crm" }]}
       />
@@ -16,27 +16,26 @@ const CollectionsCRM = () => {
       <article className="max-w-4xl mx-auto px-4 py-16 sm:py-24">
         <header>
           <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-foreground mb-6">
-            Revenue Intelligence Platform: The System of Record for Revenue Recovery
+            AI Revenue Intelligence for Receivables, Risk & Cash Flow
           </h1>
           <p className="text-xl text-muted-foreground leading-relaxed mb-12">
-            Recouply.ai is the first CRM purpose-built for collections and accounts receivable teams.
-            Centralize every invoice, debtor interaction, risk signal, and outreach touchpoint in one
-            intelligent platform — so nothing falls through the cracks and every dollar is accounted for.
+            Recouply.ai connects contracts, invoices, customer activity, credit risk, and payment signals
+            into actionable Revenue Intelligence. Give finance teams a shared view of receivables and
+            the next best action — while your ERP, CRM, billing, and accounting systems remain in place.
           </p>
         </header>
 
         <section className="prose prose-lg max-w-none dark:prose-invert mb-12">
-          <h2>Why Collections Needs Its Own CRM</h2>
+          <h2>Why Finance Teams Need Connected Revenue Intelligence</h2>
           <p>
-            Sales teams have Salesforce. Support teams have Zendesk. But collections teams — responsible
-            for recovering billions in outstanding receivables — have been stuck with spreadsheets, shared
-            inboxes, and disconnected billing tools. Recouply.ai changes that by delivering a dedicated
+            Finance teams often coordinate receivables across spreadsheets, shared
+            inboxes, and disconnected billing tools. Recouply.ai connects these operating workflows through a
             Revenue Intelligence Platform with AI-powered workflows, risk-based prioritization, and a complete audit trail
             of every customer touchpoint.
           </p>
           <p>
-            Unlike generic CRMs retrofitted for AR, Recouply is built from the ground up around the
-            collections lifecycle: invoice aging, debtor segmentation, outreach cadences, payment tracking,
+            Recouply complements your systems of record with intelligence around the
+            revenue lifecycle: invoice aging, customer segmentation, outreach cadences, payment tracking,
             dispute resolution, and compliance — all unified in a single workspace.
           </p>
 
@@ -71,7 +70,7 @@ const CollectionsCRM = () => {
             seamless data flow.
           </p>
 
-          <h2>From Spreadsheets to System of Record</h2>
+          <h2>From Spreadsheets to Connected Revenue Workflows</h2>
           <p>
             The shift from spreadsheets to a purpose-built Revenue Intelligence Platform isn't just about efficiency — it's
             about creating an auditable, intelligent, and scalable foundation for revenue recovery. Read more
@@ -88,7 +87,6 @@ const CollectionsCRM = () => {
             <li><Link to="/revenue-risk-intelligence" className="text-primary hover:underline">Revenue Risk Intelligence →</Link></li>
             <li><Link to="/automation" className="text-primary hover:underline">Automation & Workflows →</Link></li>
             <li><Link to="/pricing" className="text-primary hover:underline">Pricing Plans →</Link></li>
-            <li><Link to="/blog/why-collections-needs-a-crm" className="text-primary hover:underline">Blog: Why Collections Needs a CRM →</Link></li>
             <li><Link to="/blog/death-of-traditional-collections" className="text-primary hover:underline">Blog: Death of Traditional Collections →</Link></li>
             <li><Link to="/blog/set-it-and-forget-it-automation" className="text-primary hover:underline">Blog: Set It and Forget It →</Link></li>
             <li><Link to="/blog/risk-as-a-real-time-operational-system" className="text-primary hover:underline">Blog: Risk as a Real-Time System →</Link></li>

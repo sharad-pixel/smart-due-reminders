@@ -19,7 +19,7 @@ const HOME_OFFERINGS = [
   {
     id: "platform",
     label: "Recouply.ai Platform",
-    eyebrow: "The Order to Cash Operating Model · Platform-as-a-Service",
+    eyebrow: "AI Revenue Intelligence · The Order to Cash Operating Model",
     title: "Offer Credit Terms. Grow Revenue. Let AI Manage Collections & Risk.",
     highlight: "Grow Revenue.",
     summary: "Increase your small business revenue by offering customer credit terms without the risk or manual chasing. Recouply.ai manages your entire collections and credit-risk operation — directly integrated with Stripe and QuickBooks for seamless control over your receivables.",
@@ -47,7 +47,7 @@ const HOME_OFFERINGS = [
     eyebrow: "O2C Transformation Services",
     title: "Transform the Entire Revenue Lifecycle",
     highlight: "Revenue Lifecycle",
-    summary: "Improve collections today, then redesign the workflows, controls, systems, and data that power Order-to-Cash across your organization.",
+    summary: "Turn Revenue Intelligence into action. Redesign the workflows, controls, systems, and data that connect quote-to-cash, collections, and revenue operations across your organization.",
     primaryLabel: "Explore O2C Transformation",
     primaryHref: "/o2c-transformation",
     secondaryLabel: "Request an Assessment",
@@ -63,7 +63,7 @@ const HOME_OFFERINGS = [
     eyebrow: "Custom Business Applications",
     title: "Build What Your Business Actually Needs",
     highlight: "Actually Needs",
-    summary: "Not every business problem needs another software platform. Recouply designs and builds purpose-built applications around your workflows, data, controls, and approvals — connected to the systems you already use.",
+    summary: "Build Revenue Intelligence into the way you work. Recouply designs purpose-built applications around your workflows, data, controls, and approvals — complementing the systems you already use.",
     primaryLabel: "Build a Custom Application",
     primaryHref: "/o2c-transformation#custom-applications",
     secondaryLabel: "Start Free",
@@ -335,7 +335,7 @@ export function O2CFinalCTA() {
           Offer Credit Terms With Confidence.{" "}
           <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">Grow Your Business Faster.</span>
         </h2>
-        <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">Direct Stripe &amp; QuickBooks integration · AI Collections &amp; Risk Intelligence · Built for Small Business and Enterprise O2C.</p>
+        <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">AI Revenue Intelligence · Direct Stripe &amp; QuickBooks integration · Collections, credit risk, and cash-flow visibility for small businesses and enterprise finance teams.</p>
         <div className="mt-10 flex flex-wrap justify-center gap-3">
           <Button asChild size="lg"><Link to="/signup">Start Free <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
           <Button asChild size="lg" variant="outline"><Link to="/o2c-transformation#assessment">Discuss O2C Transformation</Link></Button>

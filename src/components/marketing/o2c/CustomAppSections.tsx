@@ -26,22 +26,22 @@ export function ThreeWaysSection({ audience = "small-business" }: { audience?: P
     },
     {
       icon: Workflow, image: BUSINESS_IMAGERY.transformation, tag: "O2C Transformation", title: "Transform the Revenue Lifecycle",
-      text: "Redesign fragmented Order-to-Cash processes across people, systems, data, controls, and workflows.",
+      text: "Turn Revenue Intelligence into a connected Order-to-Cash operating model across people, systems, data, controls, and workflows.",
       items: ["Quote-to-Cash", "Deal Desk", "Contract Operations", "Billing", "Collections", "Cash Application", "Revenue Operations", "Renewals", "Finance Systems"],
       cta: "Explore O2C Transformation", href: "/o2c-transformation", featured: false,
     },
     {
       icon: Boxes, image: BUSINESS_IMAGERY.apps, tag: "Custom Business Applications", title: "Build What Your Business Actually Needs",
-      text: "Create purpose-built applications around your unique finance and operational workflows without forcing teams into another rigid enterprise platform.",
+      text: "Extend Revenue Intelligence with purpose-built applications around your finance workflows, data, and approvals — complementing your existing systems.",
       items: ["Deal approval applications", "Billing readiness tools", "Revenue exception management", "Collections workspaces", "Contract workflow applications", "RACI / RAID applications", "Finance approval workflows", "Operational & executive dashboards", "Reconciliation tools", "AI-enabled workflow applications"],
       cta: "Build a Custom Application", href: CUSTOM_APPS_HREF, featured: false,
     },
   ];
   return (
     <section className="container mx-auto px-4 sm:px-6 py-14 sm:py-16">
-      <H2 className="text-center mx-auto max-w-3xl">One Platform. Multiple Ways to Transform Finance Operations.</H2>
+      <H2 className="text-center mx-auto max-w-3xl">Revenue Intelligence. Three Ways to Transform Finance Operations.</H2>
       <p className="mx-auto mt-4 max-w-2xl text-center text-muted-foreground">
-        Your workflows. Your data. Your controls. Your applications.
+        AI Revenue Intelligence + O2C Transformation + Custom Business Applications. Your workflows. Your data. Your controls. Your applications.
       </p>
       <div className="mt-12 grid gap-6 lg:grid-cols-3">
         {cards.map((c) => (
