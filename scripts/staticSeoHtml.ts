@@ -80,7 +80,12 @@ export function renderStaticSeoHtml(template: string, route: StaticSeoDocument, 
 
   const fallback = `<main><div class="container mx-auto px-4 py-16"><h1>${escapeHtml(route.title.replace(/ \| Recouply\.ai$/, ""))}</h1><p>${escapeHtml(route.definition)}</p><p>${escapeHtml(route.description)}</p><nav aria-label="Explore Recouply.ai"><a href="/features">Revenue Intelligence features</a> · <a href="/pricing">Plans and pricing</a> · <a href="/resources">Revenue Intelligence resources</a> · <a href="/about">About Recouply.ai</a> · <a href="/contact-us">Contact Recouply.ai</a></nav></div></main>`;
   const safeContent = content.trim() || fallback;
-  return html.replace('<div id="root"></div>', `<div id="root">${safeContent}</div>`);
+  // Hide only the pre-rendered shell when JavaScript is available, before the
+  // browser paints the body. React replaces this wrapper on its first render.
+  // Without JavaScript the crawlable content remains visible and usable.
+  const clientShellGuard = `<script>(function(){var style=document.createElement("style");style.textContent="#root > [data-static-seo]{display:none}";document.head.appendChild(style)})();</script>`;
+  html = html.replace("</head>", `${clientShellGuard}\n</head>`);
+  return html.replace('<div id="root"></div>', `<div id="root"><div data-static-seo>${safeContent}</div></div>`);
 }
 
 export function generateSitemapXml(routes: StaticSeoDocument[]) {

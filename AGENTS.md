@@ -1,6 +1,7 @@
 # Project conventions
 
 - Generate bounded static HTML for public marketing and article routes from the shared SEO manifest and blog configuration during the Vite build; this lets crawlers read route-specific content without changing the authenticated SPA architecture.
+- Suppress only the static SEO wrapper with a synchronous head script before paint; this prevents fallback text flashing while keeping content visible without JavaScript and leaving the mounted app unaffected.
 - Keep article share images as hosted 1200×630 JPEG crops of their existing hero artwork in the shared blog configuration, and use the same absolute URL in static and client metadata; this gives social crawlers the correct article image without changing the displayed artwork.
 
 - Initialize HeyCatch statically at the client entry with capture opted out, bridge the existing banner to shared per-purpose consent, and identify only authenticated consenting users; this preserves attribution without bypassing visitor choices or duplicating automatic UI events.
