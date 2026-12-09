@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { PLATFORM_AUDIENCES, type PlatformAudience } from "./platformAudience";
 import { BUSINESS_IMAGERY } from "./businessImagery";
 
-export const CUSTOM_APPS_HREF = "/o2c-transformation#custom-applications";
-export const USE_CASE_HREF = "/o2c-transformation#assessment";
+export const CUSTOM_APPS_HREF = "/custom-business-applications";
+export const USE_CASE_HREF = "/custom-business-applications#scoping-call";
 
 const H2 = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
   <h2 className={`text-3xl sm:text-4xl font-semibold tracking-tight ${className}`}>{children}</h2>

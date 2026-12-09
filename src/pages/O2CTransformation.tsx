@@ -1,10 +1,11 @@
 import { useEffect } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { Search, PenTool, Hammer, ShieldCheck, TrendingUp, Sparkles, CheckCircle2, ArrowRight } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { O2C_SERVICE, APPS_SERVICE, findPackage } from "@/lib/consultingServices";
+import { ServiceHero, ServiceSignals, ServicePackages, ServiceProcess, ServiceOutcomes, ServiceFAQ, OtherServiceLink } from "@/components/marketing/services/ServiceSections";
+import { Search, PenTool, Hammer, ShieldCheck, TrendingUp, Sparkles, CheckCircle2 } from "lucide-react";
 import MarketingLayout from "@/components/layout/MarketingLayout";
 import SEOHead from "@/components/seo/SEOHead";
-import { Button } from "@/components/ui/button";
-import { O2C_DOMAINS, PlatformReminder, O2CFinalCTA } from "@/components/marketing/o2c/O2CLandingSections";
+import { PlatformReminder, O2CFinalCTA } from "@/components/marketing/o2c/O2CLandingSections";
 import O2CLeadForm from "@/components/marketing/o2c/O2CLeadForm";
 
 const stages = [
@@ -14,31 +15,6 @@ const stages = [
   { icon: ShieldCheck, name: "Govern", items: ["RACI", "RAID", "Milestones", "Risks", "Dependencies", "Decisions", "Controls", "Owners", "Status", "Executive reporting"] },
   { icon: TrendingUp, name: "Optimize", items: ["Process bottlenecks", "Manual activity", "Exceptions", "Delays", "Risks", "Automation opportunities", "Workflow improvements"] },
 ];
-
-const buildComponents = ["Forms", "Workflow logic", "Dashboards", "Approval chains", "User roles", "Notifications", "AI capabilities", "Data validation", "Exception management", "API integrations", "Reporting", "Audit history", "Business rules"];
-
-const journey = [
-  { t: "Business Problem", d: "“We manage this in email and Excel.”" },
-  { t: "Process Discovery", d: "How does the process actually work?" },
-  { t: "RACI + Controls", d: "Who owns what and what approvals are required?" },
-  { t: "Data + Systems", d: "Where does the information come from?" },
-  { t: "Application Design", d: "What does the user need to see and do?" },
-  { t: "Build", d: "Create the workflow and interface." },
-  { t: "Deploy", d: "Launch into the client's environment." },
-  { t: "Optimize", d: "Improve using real operational feedback." },
-];
-
-const billingRows = [
-  { c: "Northwind Labs", o: "SO-1042", po: "Received", appr: "Approved", ex: "—", owner: "Billing Ops", s: "Ready to Bill" },
-  { c: "Acme Health", o: "SO-1047", po: "Missing", appr: "Approved", ex: "No customer PO", owner: "Sales Ops", s: "Blocked" },
-  { c: "Globex Retail", o: "SO-1051", po: "Received", appr: "Pending Finance", ex: "Non-standard terms", owner: "Controller", s: "At Risk" },
-  { c: "Initech", o: "SO-1055", po: "Received", appr: "Approved", ex: "Incomplete contract data", owner: "Deal Desk", s: "Blocked" },
-];
-const billingStatus: Record<string, string> = {
-  "Ready to Bill": "bg-accent/15 text-accent",
-  "At Risk": "bg-primary/15 text-primary",
-  Blocked: "bg-destructive/15 text-destructive",
-};
 
 const workstreams = [
   { w: "Deal Desk", o: "Sales Ops", s: "On Track", r: 2, d: "CLM" },
@@ -56,13 +32,6 @@ const statusCls: Record<string, string> = {
 const ecosystem = ["Salesforce", "HubSpot", "Workday", "NetSuite", "SAP", "Stripe", "Zuora", "QuickBooks", "DocuSign", "Banks", "Data Warehouses"];
 const clientSpecific = ["Workflows", "Roles", "Policies", "Controls", "Data mappings", "Approval rules", "AI instructions", "System architecture", "Governance models"];
 
-const services = [
-  { name: "O2C Transformation Assessment", cta: "Request an Assessment", items: ["Current-state process mapping", "RACI", "RAID", "System landscape", "Control gaps", "Automation opportunities", "AI opportunities", "KPI framework", "Future-state process", "Transformation roadmap"] },
-  { name: "O2C Transformation Implementation", cta: "Discuss a Transformation", items: ["Future-state workflow design", "Workflow development", "Governance", "Automation", "Integration design", "Dashboards", "Controls", "Testing", "Change management", "Deployment support"] },
-  { name: "Managed O2C Intelligence", cta: "Explore Managed O2C", items: ["Transformation monitoring", "KPI tracking", "Risk management", "Exception management", "Workflow optimization", "AI recommendations", "Executive reporting"] },
-  { name: "Custom Business Application", cta: "Discuss Your Use Case", desc: "For operational workflows that don't justify purchasing or implementing another enterprise platform.", items: ["Process discovery", "Application design", "Workflow development", "Role-based access", "Dashboards", "Approval workflows", "AI capabilities", "Reporting", "Integrations", "Testing", "Deployment", "Iterative enhancement"] },
-];
-
 const expertise = ["Collections", "Revenue Accounting", "Billing", "Deal Desk", "Quote-to-Cash", "Order-to-Cash", "Finance Systems", "Revenue Operations", "Controls", "Finance Transformation"];
 
 const H2 = ({ children }: { children: React.ReactNode }) => (
@@ -70,10 +39,13 @@ const H2 = ({ children }: { children: React.ReactNode }) => (
 );
 
 export default function O2CTransformation() {
-  const { hash } = useLocation();
+  const { hash, search } = useLocation();
+  const navigate = useNavigate();
+  const selectedPackage = findPackage(O2C_SERVICE, new URLSearchParams(search).get("package"));
   useEffect(() => {
+    if (hash === "#custom-applications") { navigate(APPS_SERVICE.path, { replace: true }); return; }
     if (hash) setTimeout(() => document.querySelector(hash)?.scrollIntoView({ behavior: "smooth" }), 100);
-  }, [hash]);
+  }, [hash, search, navigate]);
 
   return (
     <MarketingLayout>
@@ -83,33 +55,11 @@ export default function O2CTransformation() {
         canonical="https://recouply.ai/o2c-transformation"
       />
 
-      {/* Hero */}
-      <section className="relative overflow-hidden border-b border-border/80 bg-card">
-        <div className="pointer-events-none absolute -top-48 left-1/2 h-[440px] w-[800px] -translate-x-1/2 rounded-full bg-primary/[0.07] blur-[120px]" />
-        <div className="pointer-events-none absolute inset-0 bg-grid-pattern opacity-[0.3] [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" />
-        <div className="container relative mx-auto px-4 sm:px-6 py-20 sm:py-24 text-center">
-          <div className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">O2C Transformation</div>
-          <h1 className="mx-auto mt-4 max-w-4xl font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.06] text-foreground">
-            Transform O2C Around the Way Your Business Actually Operates
-          </h1>
-          <p className="mx-auto mt-5 max-w-3xl text-lg sm:text-xl text-foreground/85">
-            Connect people, processes, systems, controls, data, and AI — and build the workflows or applications your teams actually need.
-          </p>
-          <p className="mx-auto mt-3.5 max-w-2xl text-sm sm:text-base leading-relaxed text-muted-foreground">
-            Recouply.ai helps organizations identify O2C friction, redesign operating processes, implement governance, automate
-            workflows, and build custom business applications around specific operational requirements — alongside your existing
-            ERP, CRM, billing, and accounting systems.
-          </p>
-          <div className="mx-auto mt-7 flex max-w-3xl flex-wrap justify-center gap-2">
-            {O2C_DOMAINS.map((d) => <span key={d} className="rounded-md border border-border/80 bg-background px-3 py-1 text-xs font-medium text-foreground/80">{d}</span>)}
-          </div>
-          <div className="mt-9 flex flex-wrap justify-center gap-3">
-            <Button asChild size="lg"><a href="#assessment">Request an O2C Assessment</a></Button>
-            <Button asChild size="lg" variant="outline"><a href="#custom-applications">Discuss a Custom Application</a></Button>
-            <Button asChild size="lg" variant="ghost"><Link to="/signup">Start Free on the Platform</Link></Button>
-          </div>
-        </div>
-      </section>
+      <ServiceHero service={O2C_SERVICE} eyebrow="O2C Transformation" title="Transform O2C Around the Way Your Business Actually Operates" />
+      <ServiceSignals service={O2C_SERVICE} />
+      <ServicePackages service={O2C_SERVICE} />
+      <ServiceProcess service={O2C_SERVICE} />
+      <ServiceOutcomes service={O2C_SERVICE} />
 
       {/* Methodology */}
       <section className="container mx-auto px-4 sm:px-6 py-20">
@@ -128,87 +78,6 @@ export default function O2CTransformation() {
               </ul>
             </div>
           ))}
-        </div>
-      </section>
-
-      {/* Build — custom applications */}
-      <section id="custom-applications" className="border-y border-border/60 bg-muted/30 scroll-mt-20">
-        <div className="container mx-auto px-4 sm:px-6 py-20 grid gap-10 lg:grid-cols-2">
-          <div>
-            <div className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">Build · Custom Business Applications</div>
-            <H2>Build the Workflow — Not Another Layer of Complexity</H2>
-            <p className="mt-4 text-muted-foreground">
-              Where an existing system can solve the problem, Recouply can design around it. Where existing software does not
-              fit the use case, Recouply can build a purpose-specific application around the required workflow.
-            </p>
-            <blockquote className="mt-8 rounded-xl border-l-4 border-primary bg-card p-5 text-lg font-medium">
-              “Not every business problem needs another software license.”
-            </blockquote>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild><a href="#assessment">Discuss Your Use Case</a></Button>
-            </div>
-          </div>
-          <div className="rounded-2xl border border-border bg-card p-6 sm:p-8">
-            <div className="text-sm font-semibold">Potential build components</div>
-            <div className="mt-5 flex flex-wrap gap-2">
-              {buildComponents.map((c) => <span key={c} className="rounded-full border border-border bg-background px-3 py-1.5 text-sm">{c}</span>)}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* From use case to application */}
-      <section className="container mx-auto px-4 sm:px-6 py-20">
-        <H2>Turn a Business Problem Into a Working Application</H2>
-        <ol className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
-          {journey.map((j, i) => (
-            <li key={j.t} className="relative rounded-xl border border-border bg-card p-4">
-              <div className="text-xs font-mono text-primary">0{i + 1}</div>
-              <div className="mt-2 text-sm font-semibold">{j.t}</div>
-              <div className="mt-1 text-xs text-muted-foreground">{j.d}</div>
-              {i < journey.length - 1 && <ArrowRight className="hidden xl:block absolute -right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary bg-background rounded-full" />}
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      {/* Example: Billing Readiness */}
-      <section className="container mx-auto px-4 sm:px-6 pb-20">
-        <div className="rounded-2xl border border-border bg-card p-6 sm:p-10">
-          <div className="text-xs text-muted-foreground">Illustrative example</div>
-          <H2>Example: Billing Readiness Control Center</H2>
-          <p className="mt-4 max-w-3xl text-muted-foreground">
-            Sales closes a deal, but Finance does not have everything required to invoice. Data is spread across Salesforce,
-            contracts, email, ERP, spreadsheets, customer POs, and the billing system. A custom workspace brings it together.
-          </p>
-          <div className="mt-6 grid grid-cols-3 gap-3 max-w-md">
-            {[["Ready to Bill", 31], ["At Risk", 8], ["Blocked", 12]].map(([k, v]) => (
-              <div key={k} className={`rounded-lg p-3 text-center ${billingStatus[k as string]}`}>
-                <div className="text-2xl font-semibold">{v}</div>
-                <div className="text-xs font-medium">{k}</div>
-              </div>
-            ))}
-          </div>
-          <div className="mt-6 overflow-x-auto">
-            <table className="w-full text-sm min-w-[720px]">
-              <thead><tr className="text-left text-muted-foreground border-b border-border">
-                {["Customer", "Order", "PO Status", "Approval", "Exception", "Owner", "Invoice Readiness"].map((h) => <th key={h} className="py-2 pr-3 font-medium">{h}</th>)}
-              </tr></thead>
-              <tbody>
-                {billingRows.map((r) => (
-                  <tr key={r.o} className="border-b border-border/50 last:border-0">
-                    <td className="py-2.5 pr-3 font-medium">{r.c}</td><td className="pr-3">{r.o}</td><td className="pr-3">{r.po}</td>
-                    <td className="pr-3">{r.appr}</td><td className="pr-3">{r.ex}</td><td className="pr-3">{r.owner}</td>
-                    <td><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${billingStatus[r.s]}`}>{r.s}</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="mt-6 rounded-xl border border-primary/25 bg-primary/5 p-4 text-sm flex gap-2">
-            <Sparkles className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-            <span>12 orders are currently blocked from billing. Seven are missing customer purchase orders, three require Finance approval, and two have incomplete contract data.</span>
-          </div>
         </div>
       </section>
 
@@ -284,24 +153,7 @@ export default function O2CTransformation() {
         </div>
       </section>
 
-      {/* Services */}
-      <section className="border-t border-border/60 bg-muted/30">
-        <div className="container mx-auto px-4 sm:px-6 py-20">
-          <H2>From O2C Assessment to Transformation Execution</H2>
-          <div className="mt-10 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
-            {services.map((s) => (
-              <div key={s.name} className="rounded-2xl border border-border bg-card p-7 flex flex-col">
-                <h3 className="text-xl font-semibold">{s.name}</h3>
-                {"desc" in s && s.desc && <p className="mt-2 text-sm text-muted-foreground">{s.desc}</p>}
-                <ul className="mt-5 space-y-2 text-sm">
-                  {s.items.map((i) => <li key={i} className="flex gap-2"><CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />{i}</li>)}
-                </ul>
-                <Button asChild className="mt-auto" variant="outline"><a href="#assessment" className="mt-8">{s.cta}</a></Button>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <ServiceFAQ service={O2C_SERVICE} />
 
       {/* Why Recouply */}
       <section className="container mx-auto px-4 sm:px-6 py-20 text-center">
@@ -318,12 +170,13 @@ export default function O2CTransformation() {
       <section id="assessment" className="container mx-auto px-4 sm:px-6 py-20 scroll-mt-20">
         <div className="mx-auto max-w-3xl">
           <div className="text-center mb-8">
-            <H2>Request an O2C Assessment or Discuss Your Use Case</H2>
-            <p className="mt-3 text-muted-foreground">
+            <H2>Book an O2C Transformation scoping call</H2>
+            <p className="mt-3 text-muted-foreground">Building an application instead? <OtherServiceLink service={APPS_SERVICE} /></p>
+            <p className="mt-2 text-muted-foreground">
               Just want to use the Revenue Intelligence platform? <Link to="/signup" className="text-primary underline">Start free</Link> — no form needed.
             </p>
           </div>
-          <O2CLeadForm />
+          <O2CLeadForm defaultLookingFor={O2C_SERVICE.lookingFor} packages={O2C_SERVICE.packages} selectedPackageId={selectedPackage?.id} />
         </div>
       </section>
 

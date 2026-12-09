@@ -49,3 +49,4 @@
 - [x] Use each article’s existing hero artwork in a 1200×630 LinkedIn preview and verify article-specific sharing metadata.
 - [x] Prevent static SEO text flashing before public pages load; preserve no-JavaScript content and article sharing metadata.
 - [ ] First ad campaign (trial signups, US, ~$5/day): research choice, channel, creative, tracking, launch approval.
+- Consulting services: package wording, durations and FAQs are drafts awaiting owner confirmation.

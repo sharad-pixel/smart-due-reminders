@@ -21,6 +21,14 @@ const columns: Col[] = [
     ],
   },
   {
+    title: "Services",
+    links: [
+      { label: "All Services", path: "/services" },
+      { label: "O2C Transformation", path: "/o2c-transformation" },
+      { label: "Custom Business Applications", path: "/custom-business-applications" },
+    ],
+  },
+  {
     title: "Solutions",
     links: [
       { label: "Launch", path: "/solutions/solo-pro" },
@@ -101,7 +109,7 @@ const MarketingFooter = () => {
           </div>
 
           {/* Link columns */}
-          <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-8 md:grid-cols-5">
             {columns.map((col) => (
               <div key={col.title}>
                 <h4 className="text-[11px] font-semibold text-foreground uppercase tracking-[0.14em] mb-4">

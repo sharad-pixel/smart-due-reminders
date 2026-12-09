@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -31,8 +31,19 @@ const schema = z.object({
   details: z.string().trim().max(2000).optional(),
 });
 
-export default function O2CLeadForm() {
-  const [f, setF] = useState({ name: "", email: "", company: "", title: "", size: "", erp: "", crm: "", billing: "", challenge: "", details: "", lookingFor: "", handled: "" });
+interface O2CLeadFormProps {
+  /** Preselects "What are you looking for?" for the page's service. */
+  defaultLookingFor?: string;
+  /** Packages offered on the page; adds a package picker when present. */
+  packages?: { id: string; name: string }[];
+  selectedPackageId?: string;
+}
+
+export default function O2CLeadForm({ defaultLookingFor = "", packages, selectedPackageId }: O2CLeadFormProps = {}) {
+  const [f, setF] = useState({ name: "", email: "", company: "", title: "", size: "", erp: "", crm: "", billing: "", challenge: "", details: "", lookingFor: defaultLookingFor, handled: "" });
+  const [pkg, setPkg] = useState(selectedPackageId ?? "");
+  useEffect(() => { if (selectedPackageId) setPkg(selectedPackageId); }, [selectedPackageId]);
+  const pkgName = packages?.find((p) => p.id === pkg)?.name;
   const [hp, setHp] = useState("");
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
@@ -45,7 +56,7 @@ export default function O2CLeadForm() {
     if (!parsed.success) { toast.error(parsed.error.errors[0].message); return; }
     const d = parsed.data;
     setLoading(true);
-    const message = `[${d.lookingFor}] Looking for: ${d.lookingFor} | Handled today: ${d.handled || "-"} | Challenge: ${d.challenge || "-"} | Title: ${d.title || "-"} | ERP: ${d.erp || "-"} | CRM: ${d.crm || "-"}\n\n${d.details || ""}`;
+    const message = `[${d.lookingFor}] Looking for: ${d.lookingFor} | Package: ${pkgName || "-"} | Handled today: ${d.handled || "-"} | Challenge: ${d.challenge || "-"} | Title: ${d.title || "-"} | ERP: ${d.erp || "-"} | CRM: ${d.crm || "-"}\n\n${d.details || ""}`;
     const { error } = await supabase.from("contact_requests").insert([{
       name: d.name, email: d.email, company: d.company,
       billing_system: d.billing || null, team_size: d.size || null, message,
@@ -99,6 +110,15 @@ export default function O2CLeadForm() {
           <SelectContent>{LOOKING_FOR.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
         </Select>
       </div>
+      {packages && packages.length > 0 && (
+        <div className="space-y-1.5">
+          <Label>Package of interest</Label>
+          <Select value={pkg} onValueChange={setPkg}>
+            <SelectTrigger aria-label="Package of interest"><SelectValue placeholder="Not sure yet" /></SelectTrigger>
+            <SelectContent>{packages.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+      )}
       <div className="space-y-1.5">
         <Label>How is this handled today?</Label>
         <Select value={f.handled} onValueChange={set("handled")}>
@@ -119,7 +139,7 @@ export default function O2CLeadForm() {
       </div>
       <div className="sm:col-span-2">
         <Button type="submit" size="lg" disabled={loading} className="w-full sm:w-auto">
-          {loading ? "Submitting…" : "Discuss My Use Case"}
+          {loading ? "Submitting…" : "Book a scoping call"}
         </Button>
       </div>
     </form>

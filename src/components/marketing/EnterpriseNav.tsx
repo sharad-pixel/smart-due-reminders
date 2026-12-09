@@ -26,6 +26,7 @@ import {
   Briefcase,
   Workflow,
   Boxes,
+  Layers,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -87,7 +88,8 @@ const customersItems: MenuItem[] = [
 
 const servicesItems: MenuItem[] = [
   { icon: Workflow, title: "O2C Transformation", description: "Redesign processes, governance, controls, and data across Quote-to-Cash.", path: "/o2c-transformation" },
-  { icon: Boxes, title: "Custom Business Applications", description: "Purpose-built finance and operational applications connected to your stack.", path: "/o2c-transformation#custom-applications" },
+  { icon: Boxes, title: "Custom Business Applications", description: "Purpose-built finance and operational applications connected to your stack.", path: "/custom-business-applications" },
+  { icon: Layers, title: "All services", description: "Compare the platform and consulting services.", path: "/services" },
 ];
 
 const companyItems: MenuItem[] = [
@@ -314,7 +316,7 @@ const EnterpriseNav = () => {
                 O2C Transformation
               </button>
               <button
-                onClick={() => goto("/o2c-transformation#custom-applications")}
+                onClick={() => goto("/custom-business-applications")}
                 className="text-left py-2 text-sm font-medium"
               >
                 Custom Applications

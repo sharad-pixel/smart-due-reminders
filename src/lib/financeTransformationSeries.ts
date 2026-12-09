@@ -395,7 +395,7 @@ export const financeTransformationArticles: FinanceTransformationArticle[] = [
     cta: {
       text: "Explore how Recouply.ai approaches O2C Transformation and Custom Business Applications.",
       label: "See Custom Business Applications",
-      href: "/o2c-transformation#custom-applications",
+      href: "/custom-business-applications",
     },
     linkedInPost:
       "Every finance leader has a list of applications they'd build \"if building were cheaper.\"\n\nAI-assisted development is changing that equation. Not to zero. Not without engineering, security or governance.\n\nBut enough that workflows once \"too small to build, too specific to buy\" deserve another look.\n\nNew article: AI Is Changing the Economics of Custom Business Software.",

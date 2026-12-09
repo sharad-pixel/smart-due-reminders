@@ -189,6 +189,8 @@ const ARIntroduction = lazy(() => import("./pages/ARIntroduction"));
 // Contact
 const ContactUs = lazy(() => import("./pages/ContactUs"));
 const O2CTransformation = lazy(() => import("./pages/O2CTransformation"));
+const CustomBusinessApplications = lazy(() => import("./pages/CustomBusinessApplications"));
+const Services = lazy(() => import("./pages/Services"));
 
 // Contract Intelligence — marketing page
 const ContractIntelligence = lazy(() => import("./pages/ContractIntelligence"));
@@ -405,6 +407,8 @@ const App = () => (
               <Route path="/checkout" element={<Checkout />} />
               <Route path="/contact-us" element={<ContactUs />} />
               <Route path="/o2c-transformation" element={<O2CTransformation />} />
+              <Route path="/custom-business-applications" element={<CustomBusinessApplications />} />
+              <Route path="/services" element={<Services />} />
               <Route path="/contact" element={<ContactUs />} />
               <Route path="/upgrade" element={<Upgrade />} />
               <Route path="/billing" element={<Billing />} />

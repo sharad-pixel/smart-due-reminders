@@ -65,7 +65,7 @@ const HOME_OFFERINGS = [
     highlight: "Actually Needs",
     summary: "Build Revenue Intelligence into the way you work. Recouply designs purpose-built applications around your workflows, data, controls, and approvals — complementing the systems you already use.",
     primaryLabel: "Build a Custom Application",
-    primaryHref: "/o2c-transformation#custom-applications",
+    primaryHref: "/custom-business-applications",
     secondaryLabel: "Start Free",
     secondaryHref: "/signup",
     tertiaryLabel: "Discuss Your Use Case",
@@ -339,7 +339,7 @@ export function O2CFinalCTA() {
         <div className="mt-10 flex flex-wrap justify-center gap-3">
           <Button asChild size="lg"><Link to="/signup">Start Free <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
           <Button asChild size="lg" variant="outline"><Link to="/o2c-transformation#assessment">Discuss O2C Transformation</Link></Button>
-          <Button asChild size="lg" variant="outline"><Link to="/o2c-transformation#custom-applications">Build a Custom Application</Link></Button>
+          <Button asChild size="lg" variant="outline"><Link to="/custom-business-applications">Build a Custom Application</Link></Button>
         </div>
       </div>
     </section>
