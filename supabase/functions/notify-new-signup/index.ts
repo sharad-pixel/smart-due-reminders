@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { escapeEmailHtml, getWelcomeEmailRecipients } from "../_shared/welcomeEmail.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -97,23 +98,25 @@ serve(async (req) => {
     // 3. Send a direct concierge engagement email from Sharad (personal touch)
     if (resendApiKey) {
       try {
+        const conciergeRecipients = getWelcomeEmailRecipients(email);
+        const safeFirstName = escapeEmailHtml(displayName.split(" ")[0]);
+        const safeCompany = escapeEmailHtml(company || "your business");
         const conciergeHtml = `
           <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; background: #ffffff;">
-            <p style="font-size: 16px; color: #1e293b; line-height: 1.6;">Hi ${displayName.split(" ")[0]},</p>
+            <p style="font-size: 16px; color: #1e293b; line-height: 1.6;">Hi ${safeFirstName},</p>
             <p style="font-size: 16px; color: #1e293b; line-height: 1.6;">
-              I'm Sharad, founder of Recouply.ai. I just saw you signed up — welcome aboard! 🎉
+              I'm Sharad, founder of Recouply.ai. Welcome to Recouply.
             </p>
             <p style="font-size: 16px; color: #1e293b; line-height: 1.6;">
-              I'd love to personally help you get set up and make sure Recouply works perfectly for ${company || "your business"}.
-              Most teams see meaningful collections lift in their first 2 weeks — I'd love to make sure you're one of them.
+              I'd like to help you connect your existing invoice workflow and identify the first useful Revenue Intelligence automation for ${safeCompany}.
             </p>
             <p style="font-size: 16px; color: #1e293b; line-height: 1.6;">
-              <strong>Quick question:</strong> what's your biggest collections headache right now?
+              <strong>Quick question:</strong> what is the most manual part of invoice follow-up or receivables review for your team?
               Just hit reply — I read every message personally.
             </p>
             <p style="font-size: 16px; color: #1e293b; line-height: 1.6;">
-              Or if you'd rather hop on a 15-min call, grab any time here:
-              <a href="https://calendly.com/sharad-recouply" style="color: #1e3a5f; font-weight: 600;">calendly.com/sharad-recouply</a>
+              If a short setup conversation would help, choose a time here:
+              <a href="https://calendly.com/sharad-recouply" style="color: #3b82f6; font-weight: 600;">calendly.com/sharad-recouply</a>
             </p>
             <p style="font-size: 16px; color: #1e293b; line-height: 1.6; margin-top: 24px;">
               Talk soon,<br/>
@@ -131,7 +134,8 @@ serve(async (req) => {
           },
           body: JSON.stringify({
             from: "Sharad Chanana <notifications@send.inbound.services.recouply.ai>",
-            to: [email],
+            to: conciergeRecipients.to,
+            ...(conciergeRecipients.cc.length ? { cc: conciergeRecipients.cc } : {}),
             reply_to: "sharad@recouply.ai",
             bcc: ["sharad@recouply.ai"],
             subject: `Welcome to Recouply, ${displayName.split(" ")[0]} — quick question`,

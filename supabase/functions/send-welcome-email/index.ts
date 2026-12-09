@@ -1,6 +1,10 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { wrapEnterpriseEmail, BRAND } from "../_shared/enterpriseEmailTemplate.ts";
+import {
+  buildWelcomeEmailContent,
+  getWelcomeEmailRecipients,
+  WELCOME_EMAIL_SUBJECT,
+} from "../_shared/welcomeEmail.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -14,9 +18,18 @@ interface WelcomeEmailRequest {
   userId?: string;
 }
 
+const jsonResponse = (body: Record<string, unknown>, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
+  }
+  if (req.method !== "POST") {
+    return jsonResponse({ error: "Method not allowed" }, 405);
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -25,124 +38,35 @@ serve(async (req) => {
 
   if (!resendApiKey) {
     console.error("RESEND_API_KEY is not configured");
-    return new Response(
-      JSON.stringify({ error: "Email service not configured" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return jsonResponse({ error: "Email service not configured" }, 500);
   }
 
   try {
-    const { email, companyName, userName, userId }: WelcomeEmailRequest = await req.json();
-    
-    console.log("Sending welcome email to:", email, "Company:", companyName, "userId:", userId);
+    const { email: rawEmail, companyName, userName, userId }: WelcomeEmailRequest = await req.json();
+    const email = rawEmail?.trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return jsonResponse({ error: "A valid new-user email is required" }, 400);
+    }
 
-    // Check if welcome email was already sent (prevent duplicates)
-    if (supabaseUrl && supabaseServiceKey) {
-      const supabase = createClient(supabaseUrl, supabaseServiceKey);
-      
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('id, welcome_email_sent_at')
-        .eq('email', email)
-        .single();
+    console.log("Sending welcome email to new user", { userId, hasCompany: Boolean(companyName) });
+
+    const supabase = supabaseUrl && supabaseServiceKey
+      ? createClient(supabaseUrl, supabaseServiceKey)
+      : null;
+
+    if (supabase) {
+      const baseQuery = supabase.from("profiles").select("id, welcome_email_sent_at");
+      const { data: profile } = userId
+        ? await baseQuery.eq("id", userId).maybeSingle()
+        : await baseQuery.eq("email", email).maybeSingle();
 
       if (profile?.welcome_email_sent_at) {
-        console.log("Welcome email already sent to this user, skipping:", email);
-        return new Response(
-          JSON.stringify({ success: true, skipped: true, message: "Welcome email already sent" }),
-          { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
+        return jsonResponse({ success: true, skipped: true, message: "Welcome email already sent" });
       }
     }
 
-    const displayName = userName || companyName || "there";
-
-    const bodyContent = `
-      <h2 style="margin: 0 0 24px; color: ${BRAND.foreground}; font-size: 22px; font-weight: 700;">
-        🎉 Welcome to Revenue Intelligence!
-      </h2>
-      
-      <p style="margin: 0 0 20px; color: #475569; font-size: 14px; line-height: 1.7;">
-        Hi ${displayName},
-      </p>
-
-      <p style="margin: 0 0 20px; color: #475569; font-size: 14px; line-height: 1.7;">
-        I'm <strong>Sharad Chanana</strong>, founder of Recouply.ai, and I'm personally thrilled to welcome you to our Revenue Intelligence Platform. <strong>You're about to transform how you manage receivables.</strong>
-      </p>
-
-      <div style="background-color: ${BRAND.primary}; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center;">
-        <p style="margin: 0; color: #ffffff; font-size: 20px; font-weight: 700;">
-          🚀 Your Revenue Intelligence Journey Starts Now
-        </p>
-        <p style="margin: 10px 0 0; color: rgba(255, 255, 255, 0.85); font-size: 14px;">
-          Six AI agents are ready to transform your collections
-        </p>
-      </div>
-
-      <p style="margin: 0 0 20px; color: #475569; font-size: 14px; line-height: 1.7;">
-        At Recouply.ai, we believe that managing receivables shouldn't be a headache. Our Revenue Intelligence CRM handles collections intelligently, preserves customer relationships, and accelerates your cash flow.
-      </p>
-
-      <div style="background-color: #f0fdf4; border-radius: 8px; padding: 20px; margin: 24px 0; border: 1px solid #86efac;">
-        <h3 style="margin: 0 0 14px; color: #166534; font-size: 16px; font-weight: 600;">
-          🤖 What Makes Recouply Different
-        </h3>
-        <ul style="margin: 0; padding: 0 0 0 18px; color: #15803d; font-size: 14px; line-height: 2;">
-          <li><strong>Six specialized AI agents</strong> working 24/7 on your collections</li>
-          <li><strong>Risk-aware automation</strong> based on payment behavior intelligence</li>
-          <li><strong>Human-in-the-loop AI</strong> — messages reviewed before sending</li>
-          <li><strong>Predictive insights</strong> that help you act before risk compounds</li>
-          <li><strong>Complete visibility</strong> into your collections health</li>
-        </ul>
-      </div>
-
-      <h3 style="margin: 24px 0 14px; color: ${BRAND.foreground}; font-size: 16px; font-weight: 600;">
-        🎯 Get Started in 3 Easy Steps
-      </h3>
-      <ol style="margin: 0; padding: 0 0 0 18px; color: #475569; font-size: 14px; line-height: 2.2;">
-        <li><strong>Import your accounts & invoices</strong> — Upload via Data Center or add manually</li>
-        <li><strong>Let AI configure your workflows</strong> — Automatic persona assignment by aging bucket</li>
-        <li><strong>Watch your recovery improve</strong> — Act earlier, recover smarter</li>
-      </ol>
-
-      <div style="text-align: center; margin: 28px 0;">
-        <a href="https://recouply.ai/dashboard" style="display: inline-block; background-color: ${BRAND.accent}; color: #ffffff; text-decoration: none; padding: 12px 32px; border-radius: 6px; font-size: 14px; font-weight: 600;">
-          Go to Dashboard →
-        </a>
-      </div>
-
-      <div style="background: #fef3c7; border-left: 4px solid #f59e0b; border-radius: 4px; padding: 14px; margin: 24px 0;">
-        <p style="margin: 0; color: #92400e; font-size: 13px; line-height: 1.6;">
-          <strong>💡 Pro Tip:</strong> You'll receive a Daily Collections Health Digest every morning with key metrics, AI insights, and recommended actions to keep your cash flow healthy.
-        </p>
-      </div>
-
-      <p style="margin: 24px 0; color: #475569; font-size: 14px; line-height: 1.7;">
-        I personally read every response. If you have questions, feedback, or just want to chat about your collections strategy, hit reply — I'd love to hear from you.
-      </p>
-
-      <p style="margin: 0 0 8px; color: #475569; font-size: 14px; line-height: 1.7;">
-        Here's to getting paid on time, every time. ✨
-      </p>
-
-      <div style="margin: 24px 0 0; padding-top: 18px; border-top: 1px solid ${BRAND.border};">
-        <p style="margin: 0; color: ${BRAND.foreground}; font-size: 15px; font-weight: 600;">
-          Sharad Chanana
-        </p>
-        <p style="margin: 4px 0 0; color: ${BRAND.muted}; font-size: 13px;">
-          Founder & CEO, Recouply.ai
-        </p>
-        <p style="margin: 4px 0 0; color: ${BRAND.primary}; font-size: 12px; font-style: italic;">
-          "Collect Your Money. Intelligently."
-        </p>
-      </div>
-    `;
-
-    const htmlContent = wrapEnterpriseEmail(bodyContent, {
-      headerStyle: 'gradient',
-      title: 'Welcome!',
-      subtitle: 'Your Revenue Intelligence CRM awaits',
-    });
+    const { displayName, html, text } = buildWelcomeEmailContent({ userName, companyName });
+    const recipients = getWelcomeEmailRecipients(email);
 
     const resendResponse = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -151,85 +75,61 @@ serve(async (req) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: "Sharad Chanana - Recouply.ai <notifications@send.inbound.services.recouply.ai>",
-        to: [email],
+        from: "Recouply.ai <notifications@send.inbound.services.recouply.ai>",
+        to: recipients.to,
+        ...(recipients.cc.length ? { cc: recipients.cc } : {}),
         reply_to: "sharad@recouply.ai",
-        subject: "🎉 Welcome to Recouply.ai — Revenue Intelligence CRM",
-        html: htmlContent,
+        subject: WELCOME_EMAIL_SUBJECT,
+        html,
+        text,
       }),
     });
 
     const resendData = await resendResponse.json();
-
     if (!resendResponse.ok) {
-      console.error("Resend API error:", resendData);
-      return new Response(
-        JSON.stringify({ success: false, error: resendData }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      console.error("Welcome email provider error", { status: resendResponse.status });
+      return jsonResponse({ success: false, error: "Welcome email could not be sent" }, 502);
     }
 
-    console.log("Welcome email sent successfully:", resendData);
+    if (supabase) {
+      const updateQuery = supabase
+        .from("profiles")
+        .update({ welcome_email_sent_at: new Date().toISOString() });
+      const { error: updateError } = userId
+        ? await updateQuery.eq("id", userId)
+        : await updateQuery.eq("email", email);
+      if (updateError) console.error("Failed to record welcome email delivery", updateError.message);
 
-    // Mark welcome_email_sent_at in the profile and create welcome alert
-    if (supabaseUrl && supabaseServiceKey) {
-      const supabase = createClient(supabaseUrl, supabaseServiceKey);
-      
-      const { error: updateError } = await supabase
-        .from('profiles')
-        .update({ welcome_email_sent_at: new Date().toISOString() })
-        .eq('email', email);
-
-      if (updateError) {
-        console.error("Failed to update welcome_email_sent_at:", updateError);
-      } else {
-        console.log("Marked welcome_email_sent_at for:", email);
-      }
-
-      // Create in-app welcome alert for the new user
       if (userId) {
         const { data: userProfile } = await supabase
-          .from('profiles')
-          .select('organization_id')
-          .eq('id', userId)
-          .single();
+          .from("profiles")
+          .select("organization_id")
+          .eq("id", userId)
+          .maybeSingle();
 
-        const { error: alertError } = await supabase
-          .from('user_alerts')
-          .insert({
-            user_id: userId,
-            organization_id: userProfile?.organization_id || null,
-            alert_type: 'welcome',
-            severity: 'success',
-            title: '🎉 Welcome to Recouply.ai!',
-            message: `Hi ${displayName}! You're on your way to CashOps Excellence. Start by importing your accounts & invoices, then let our AI agents handle the rest.`,
-            action_url: '/debtors',
-            action_label: 'Add Your First Account',
-            is_read: false,
-            is_dismissed: false,
-            metadata: { 
-              userName: userName || null,
-              companyName: companyName || null
-            }
-          });
-
-        if (alertError) {
-          console.error("Failed to create welcome alert:", alertError);
-        } else {
-          console.log("Created welcome alert for user:", userId);
-        }
+        const { error: alertError } = await supabase.from("user_alerts").insert({
+          user_id: userId,
+          organization_id: userProfile?.organization_id || null,
+          alert_type: "welcome",
+          severity: "success",
+          title: "Welcome to Recouply.ai",
+          message: `Hi ${displayName}! Connect Stripe or QuickBooks, or import your accounts and invoices to start your Revenue Intelligence workflow.`,
+          action_url: "/data-center",
+          action_label: "Connect Invoice Data",
+          is_read: false,
+          is_dismissed: false,
+          metadata: {
+            userName: userName || null,
+            companyName: companyName || null,
+          },
+        });
+        if (alertError) console.error("Failed to create welcome alert", alertError.message);
       }
     }
 
-    return new Response(
-      JSON.stringify({ success: true, message_id: resendData.id }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-  } catch (error: any) {
-    console.error("Error in send-welcome-email function:", error);
-    return new Response(
-      JSON.stringify({ success: false, error: error.message }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return jsonResponse({ success: true, message_id: resendData.id, support_copied: recipients.cc.length === 1 });
+  } catch (error: unknown) {
+    console.error("Error in send-welcome-email function", error instanceof Error ? error.message : "Unknown error");
+    return jsonResponse({ success: false, error: "Welcome email could not be sent" }, 500);
   }
 });

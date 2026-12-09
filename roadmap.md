@@ -44,3 +44,4 @@
 - [ ] t_sitemap_fresh includes an IndexNow publish ping, which requires a publish-time hook outside the repository.
 - [x] Apply the uploaded About Recouply.ai narrative while preserving founder artwork, Adobe engagement, career timeline, and Nicolas support guidance.
 - [x] Publish the AR aging report guide, real spreadsheet download, and dismissible landing-page promotion.
+- [x] Align all new-user welcome emails with current branding and CC support@recouply.ai.
