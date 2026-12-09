@@ -78,7 +78,7 @@ const BlogPostLayout = ({ post, children }: BlogPostLayoutProps) => {
         canonical={`https://recouply.ai/blog/${post.slug}`}
         keywords={post.keywords}
         ogType="article"
-        ogImage={post.heroImage}
+        ogImage={post.shareImage}
         breadcrumbs={[
           { name: 'Blog', url: `${SITE_CONFIG.siteUrl}/blog` },
           { name: post.title, url: `${SITE_CONFIG.siteUrl}/blog/${post.slug}` },
@@ -87,7 +87,7 @@ const BlogPostLayout = ({ post, children }: BlogPostLayoutProps) => {
           title: post.title,
           description: seoDescription,
           url: `${SITE_CONFIG.siteUrl}/blog/${post.slug}`,
-          image: post.heroImage,
+          image: post.shareImage,
           datePublished: post.publishDateISO,
           dateModified: contentModified,
           author: { name: post.author.name, url: `${SITE_CONFIG.siteUrl}/about` },

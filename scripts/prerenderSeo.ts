@@ -85,6 +85,10 @@ export async function generateStaticSeo(root: string, outDir: string) {
         description,
         definition: getArticleDefinition(post.slug) ?? post.excerpt,
         modified,
+        image: post.shareImage,
+        imageAlt: post.heroAlt,
+        imageWidth: 1200,
+        imageHeight: 630,
         module: FINANCE_TRANSFORMATION_SLUGS.has(post.slug)
           ? "/src/pages/blog/FinanceTransformationArticle.tsx"
           : `/src/pages/blog/${BLOG_COMPONENTS[post.slug]}.tsx`,
@@ -93,7 +97,7 @@ export async function generateStaticSeo(root: string, outDir: string) {
           title: post.title,
           description,
           url: `${SITE_CONFIG.siteUrl}${routePath}`,
-          image: post.heroImage?.startsWith("http") ? post.heroImage : SITE_CONFIG.ogImage,
+          image: post.shareImage,
           datePublished: post.publishDateISO,
           dateModified: modified,
           author: { name: post.author.name, url: `${SITE_CONFIG.siteUrl}/about` },
