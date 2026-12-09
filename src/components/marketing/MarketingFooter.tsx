@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { useNavigate, Link } from "react-router-dom";
 import { RecouplyLogo } from "@/components/layout/RecouplyLogo";
-import { Linkedin, ShieldCheck } from "lucide-react";
+import { Instagram, Linkedin, ShieldCheck } from "lucide-react";
 import { COMPANY_INFO } from "@/lib/companyConfig";
 
 type Col = { title: string; links: { label: string; path: string; external?: boolean }[] };
@@ -87,6 +87,15 @@ const MarketingFooter = () => {
               >
                 <Linkedin className="h-4 w-4" />
                 Follow on LinkedIn
+              </a>
+              <a
+                href={COMPANY_INFO.social.instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <Instagram className="h-4 w-4" />
+                Follow on Instagram
               </a>
             </div>
           </div>

@@ -340,6 +340,7 @@ export const generateOrganizationSchema = () => ({
   },
   sameAs: [
     'https://www.linkedin.com/company/recouplyai-inc',
+    'https://www.instagram.com/recouply.ai/',
   ],
 });
 

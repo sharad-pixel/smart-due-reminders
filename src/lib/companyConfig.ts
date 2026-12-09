@@ -25,6 +25,7 @@ export const COMPANY_INFO = {
   },
   social: {
     linkedin: "https://www.linkedin.com/company/recouplyai-inc",
+    instagram: "https://www.instagram.com/recouply.ai/",
   },
   legal: {
     disclaimer: "AI-powered software as a service. Not a collection agency.",
