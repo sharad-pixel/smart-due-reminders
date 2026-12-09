@@ -46,7 +46,7 @@ const generateTaskEmailHtml = (params: {
   branding?: { logoUrl?: string | null; businessName?: string | null; primaryColor?: string | null };
 }) => {
   const priorityColor = getPriorityColor(params.priority);
-  const ctaColor = params.branding?.primaryColor || BRAND.primary;
+  const ctaColor = BRAND.primary;
   const businessName = params.branding?.businessName || 'Revenue Intelligence Platform';
 
   const bodyContent = `

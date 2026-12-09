@@ -50,3 +50,4 @@
 - [x] Prevent static SEO text flashing before public pages load; preserve no-JavaScript content and article sharing metadata.
 - [ ] First ad campaign (trial signups, US, ~$5/day): research choice, channel, creative, tracking, launch approval.
 - Consulting services: package wording, durations and FAQs are drafts awaiting owner confirmation.
+- [x] Refresh shared email notices and daily digest chrome with light branding; verify desktop/mobile rendering and deploy affected senders (inbox-client rendering not tested).

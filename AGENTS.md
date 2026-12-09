@@ -30,3 +30,4 @@
 - Compute Accounts portfolio risk tiers/exposure in src/lib/accounts/portfolioRisk.ts using the same score thresholds as the accounts table; the AI risk briefing reads accounts server-side under the caller's RLS rather than trusting client totals.
 - Convert Stripe/QuickBooks invoices to Recouply ownership by switching integration_source and setting converted_from_source while keeping source IDs and payment links; syncs and a DB trigger skip converted invoices so source data never overwrites them.
 - Keep consulting service copy (packages, process, FAQs) in src/lib/consultingServices.ts and render service pages from it; this keeps the service pages and the Services overview consistent.
+- Render platform notices and digest chrome with the shared enterprise email template, independently of workspace color overrides; this keeps system notices consistent without changing white-label customer outreach.

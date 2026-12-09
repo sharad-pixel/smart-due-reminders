@@ -45,37 +45,34 @@ function generateConsolidatedEmailHtml(params: {
   branding?: { logoUrl?: string | null; businessName?: string | null; primaryColor?: string | null };
 }): string {
   const { recipientName, inboundEmail, tasks, debtorName, branding } = params;
-  const ctaColor = branding?.primaryColor || BRAND.primary;
-  const businessName = branding?.businessName || 'Revenue Intelligence Platform';
+  const ctaColor = BRAND.primary;
+  const businessName = branding?.businessName || 'AI Revenue Intelligence';
 
   const taskRows = tasks.map((t: any) => {
     const priorityColor = getPriorityColor(t.priority);
     return `
       <tr>
         <td style="padding: 12px 16px; border-bottom: 1px solid ${BRAND.border};">
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <span style="display: inline-block; padding: 3px 10px; font-size: 10px; font-weight: 700; color: #fff; background-color: ${priorityColor}; border-radius: 9999px; text-transform: uppercase;">${t.priority}</span>
+          <div style="line-height: 22px;">
+            <span style="display: inline-block; padding: 3px 10px; font-size: 10px; font-weight: 700; color: #fff; background-color: ${priorityColor}; border-radius: 4px; text-transform: uppercase;">${t.priority}</span>
             <span style="font-size: 11px; color: ${BRAND.muted}; font-weight: 600; text-transform: uppercase; margin-left: 8px;">${formatTaskType(t.task_type)}</span>
           </div>
           <p style="margin: 6px 0 0; font-size: 13px; color: ${BRAND.foreground}; font-weight: 500;">${t.summary}</p>
-          ${t.recommended_action ? `<p style="margin: 4px 0 0; font-size: 12px; color: #15803d;">💡 ${t.recommended_action}</p>` : ""}
+          ${t.recommended_action ? `<p style="margin: 4px 0 0; font-size: 12px; color: ${BRAND.accentDark};">${t.recommended_action}</p>` : ""}
         </td>
       </tr>`;
   }).join("");
 
   const bodyContent = `
-    <h2 style="margin: 0 0 8px; font-size: 20px; font-weight: 600; color: ${BRAND.foreground};">
-      Inbound Email Processed
-    </h2>
     <p style="margin: 0 0 20px; font-size: 14px; color: ${BRAND.muted};">
       Hi ${recipientName}, a new inbound email has been analyzed and ${tasks.length} task${tasks.length > 1 ? "s" : ""} created.
     </p>
 
     <!-- Inbound Email Card -->
-    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; margin-bottom: 20px;">
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: ${BRAND.primarySurface}; border: 1px solid ${BRAND.primaryBorder}; border-radius: 8px; margin-bottom: 20px;">
       <tr>
         <td style="padding: 16px;">
-          <p style="margin: 0 0 6px; font-size: 11px; font-weight: 600; color: ${BRAND.primary}; text-transform: uppercase; letter-spacing: 0.5px;">📧 Inbound Email</p>
+          <p style="margin: 0 0 6px; font-size: 11px; font-weight: 600; color: ${BRAND.primary}; text-transform: uppercase; letter-spacing: 0;">Inbound Email</p>
           <p style="margin: 0 0 4px; font-size: 14px; font-weight: 600; color: ${BRAND.foreground};">${inboundEmail.subject || "(No subject)"}</p>
           <p style="margin: 0 0 4px; font-size: 12px; color: ${BRAND.muted};">From: ${inboundEmail.from_name ? `${inboundEmail.from_name} &lt;${inboundEmail.from_email}&gt;` : inboundEmail.from_email}</p>
           <p style="margin: 0 0 4px; font-size: 12px; color: ${BRAND.muted};">Account: ${debtorName}</p>
@@ -104,8 +101,8 @@ function generateConsolidatedEmailHtml(params: {
   `;
 
   return wrapEnterpriseEmail(bodyContent, {
-    headerStyle: "gradient",
-    title: `📋 ${tasks.length} Task${tasks.length > 1 ? "s" : ""} from Inbound Email`,
+    headerStyle: "light",
+    title: `${tasks.length} Task${tasks.length > 1 ? "s" : ""} from Inbound Email`,
     subtitle: businessName,
     branding,
   });

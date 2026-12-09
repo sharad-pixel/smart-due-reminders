@@ -7,7 +7,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { VERIFIED_EMAIL_DOMAIN, INBOUND_EMAIL_DOMAIN } from "../_shared/emailConfig.ts";
-import { BRAND, logoImage, enterpriseFooter } from "../_shared/enterpriseEmailTemplate.ts";
+import { BRAND, enterpriseHeader, enterpriseFooter } from "../_shared/enterpriseEmailTemplate.ts";
 
 import { isAuthorizedCronRequest, unauthorizedResponse } from '../_shared/cronAuth.ts';
 const corsHeaders = {
@@ -1416,33 +1416,9 @@ function generateEmailHtml(data: {
   <![endif]-->
 </head>
 <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; margin: 0; padding: 16px; background-color: ${BRAND.background};">
-    <div style="max-width: 560px; margin: 0 auto; background: ${BRAND.cardBg}; border-radius: 14px; overflow: hidden; box-shadow: 0 1px 12px rgba(59,130,246,0.08), 0 1px 3px rgba(0,0,0,0.04);">
+    <div style="max-width: 600px; margin: 0 auto; background: ${BRAND.cardBg}; border-radius: 8px; overflow: hidden; border: 1px solid ${BRAND.border};">
     
-    <!-- Header with Recouply.ai Brand -->
-    <div style="background: linear-gradient(135deg, ${BRAND.primary} 0%, #2563eb 50%, ${BRAND.primaryDark} 100%); padding: 28px 24px 24px; text-align: center;">
-      <!-- Logo Row -->
-      <div style="margin-bottom: 14px;">
-        <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 0 auto;">
-          <tr>
-            <td style="padding-right: 10px; vertical-align: middle;">
-              ${logoImage(40, true)}
-            </td>
-            <td style="vertical-align: middle;">
-              <span style="color: #ffffff; font-size: 22px; font-weight: 800; letter-spacing: -0.5px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-                Recouply<span style="color: #22c55e;">.ai</span>
-              </span>
-            </td>
-          </tr>
-        </table>
-      </div>
-      <!-- Title -->
-      <h1 style="color: white; margin: 0 0 6px; font-size: 20px; font-weight: 700; letter-spacing: -0.3px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-        Daily Collections Health
-      </h1>
-      <p style="color: rgba(255,255,255,0.6); margin: 0; font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-        ${new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-      </p>
-    </div>
+    ${enterpriseHeader({ title: "Daily Collections Health", subtitle: new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) })}
     
     <div style="padding: 24px 22px;">
       <p style="font-size: 13px; color: ${BRAND.foreground}; margin: 0 0 18px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
@@ -1703,54 +1679,13 @@ function generateEmailHtml(data: {
       
       <!-- CTA Button -->
       <div style="text-align: center;">
-        <a href="https://recouply.ai/dashboard" style="display: inline-block; background: linear-gradient(135deg, ${BRAND.primary} 0%, ${BRAND.primaryDark} 100%); color: white; text-decoration: none; padding: 12px 32px; border-radius: 8px; font-weight: 600; font-size: 13px; box-shadow: 0 2px 10px rgba(59,130,246,0.25); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+        <a href="https://recouply.ai/dashboard" style="display: inline-block; background-color: ${BRAND.primary}; color: white; text-decoration: none; padding: 12px 32px; border-radius: 8px; font-weight: 600; font-size: 13px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
           Open Dashboard →
         </a>
       </div>
     </div>
     
-    <!-- Footer -->
-    <div style="background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #1e40af 100%); padding: 28px 24px; text-align: center;">
-      <!-- Footer Logo -->
-      <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 0 auto 10px;">
-        <tr>
-          <td style="padding-right: 8px; vertical-align: middle;">
-            ${logoImage(28, true)}
-          </td>
-          <td style="vertical-align: middle;">
-            <span style="color: rgba(255,255,255,0.85); font-size: 16px; font-weight: 700; letter-spacing: -0.3px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-              Recouply<span style="color: #22c55e;">.ai</span>
-            </span>
-          </td>
-        </tr>
-      </table>
-      <p style="color: #93c5fd; margin: 0 0 12px; font-size: 11px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-        Revenue Intelligence Platform
-      </p>
-      <!-- Links -->
-      <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 0 auto 14px;">
-        <tr>
-          <td style="padding: 0 8px;">
-            <a href="https://recouply.ai/dashboard" style="color: #60a5fa; font-size: 11px; text-decoration: none; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">Dashboard</a>
-          </td>
-          <td style="color: rgba(255,255,255,0.2); font-size: 11px;">|</td>
-          <td style="padding: 0 8px;">
-            <a href="https://recouply.ai/settings" style="color: #60a5fa; font-size: 11px; text-decoration: none; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">Settings</a>
-          </td>
-          <td style="color: rgba(255,255,255,0.2); font-size: 11px;">|</td>
-          <td style="padding: 0 8px;">
-            <a href="mailto:support@${INBOUND_EMAIL_DOMAIN}" style="color: #60a5fa; font-size: 11px; text-decoration: none; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">Support</a>
-          </td>
-          <td style="color: rgba(255,255,255,0.2); font-size: 11px;">|</td>
-          <td style="padding: 0 8px;">
-            <a href="https://www.linkedin.com/company/recouplyai-inc" style="color: #60a5fa; font-size: 11px; text-decoration: none; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">LinkedIn</a>
-          </td>
-        </tr>
-      </table>
-      <p style="color: rgba(255,255,255,0.3); margin: 0; font-size: 10px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-        © ${new Date().getFullYear()} RecouplyAI Inc. · Delaware, USA · All rights reserved
-      </p>
-    </div>
+    ${enterpriseFooter()}
   </div>
 </body>
 </html>
