@@ -6,6 +6,11 @@ export interface StaticSeoDocument {
   noindex?: boolean;
   modified: string;
   structuredData?: object;
+  /** Absolute or site-relative social preview image for this route. */
+  image?: string;
+  imageAlt?: string;
+  imageWidth?: number;
+  imageHeight?: number;
 }
 
 const SITE_URL = "https://recouply.ai";
@@ -20,6 +25,17 @@ const replaceMeta = (html: string, attribute: "name" | "property", key: string, 
 };
 
 export const absoluteSiteUrl = (path: string) => `${SITE_URL}${path === "/" ? "/" : path}`;
+
+const absoluteImageUrl = (image: string) =>
+  image.startsWith("http") ? image : `${SITE_URL}${image.startsWith("/") ? "" : "/"}${image}`;
+
+const imageMimeType = (image: string) => {
+  const ext = image.split("?")[0].split(".").pop()?.toLowerCase();
+  if (ext === "png") return "image/png";
+  if (ext === "webp") return "image/webp";
+  if (ext === "gif") return "image/gif";
+  return "image/jpeg";
+};
 
 export function renderStaticSeoHtml(template: string, route: StaticSeoDocument, content: string) {
   const canonical = absoluteSiteUrl(route.path);
@@ -36,6 +52,20 @@ export function renderStaticSeoHtml(template: string, route: StaticSeoDocument, 
   html = replaceMeta(html, "name", "twitter:title", route.title);
   html = replaceMeta(html, "name", "twitter:description", route.description);
   html = replaceMeta(html, "name", "twitter:url", canonical);
+
+  // Per-route social preview image; the base template's site-wide image stays when a route has none.
+  if (route.image) {
+    const image = absoluteImageUrl(route.image);
+    const alt = route.imageAlt ?? route.title;
+    html = replaceMeta(html, "property", "og:image", image);
+    html = replaceMeta(html, "property", "og:image:secure_url", image);
+    html = replaceMeta(html, "property", "og:image:type", imageMimeType(image));
+    html = replaceMeta(html, "property", "og:image:width", String(route.imageWidth ?? 1200));
+    html = replaceMeta(html, "property", "og:image:height", String(route.imageHeight ?? 630));
+    html = replaceMeta(html, "property", "og:image:alt", alt);
+    html = replaceMeta(html, "name", "twitter:image", image);
+    html = replaceMeta(html, "name", "twitter:image:alt", alt);
+  }
 
   const canonicalTag = `<link rel="canonical" href="${canonical}" />`;
   if (/<link\s+rel=["']canonical["'][^>]*>/i.test(html)) {
