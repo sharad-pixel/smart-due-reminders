@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { invoiceEditTotals } from "@/lib/invoiceEditTotals";
 import { formatCurrency } from "@/lib/formatters";
 import { getAgingBucketFromDays as getAgingBucket, getAgingBucketLabel } from "@/lib/agingBuckets";
 import { getInvoiceStatusColor as getStatusColor } from "@/lib/invoiceStatuses";
@@ -250,6 +251,20 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
   const [editLines, setEditLines] = useState<EditableLine[]>([]);
   const [editLinesOriginalCount, setEditLinesOriginalCount] = useState(0);
   const [editTaxTotal, setEditTaxTotal] = useState(0);
+  const [editFixedFee, setEditFixedFee] = useState(0);
+  const [loadingEditLines, setLoadingEditLines] = useState(false);
+  const [editLinesLoadError, setEditLinesLoadError] = useState(false);
+  const allowFullInvoiceEdit = !!invoice && (isRecouplyManualInvoice(invoice) || (usesPostingLifecycle(invoice) && getPostingState(invoice) === "draft"));
+  const editTotals = invoiceEditTotals({
+    productTotals: allowFullInvoiceEdit && (editLines.length > 0 || editLinesOriginalCount > 0) ? editLines.map(lineTotal) : null,
+    subtotal: Number(editAmount) || 0,
+    tax: allowFullInvoiceEdit ? editTaxTotal : 0,
+    feePercent: allowFullInvoiceEdit && editFixedFee === 0 ? Number(editProcessingFeePercent) || 0 : 0,
+    fixedFee: allowFullInvoiceEdit ? editFixedFee : 0,
+    originalTotal: invoice?.amount ?? 0,
+    outstanding: invoice?.amount_outstanding ?? null,
+    status: invoice?.status ?? "Open",
+  });
   const [productsVersion, setProductsVersion] = useState(0);
 
   // Auto-calc Due Date from Issue Date + Payment Terms while the edit dialog is
@@ -829,7 +844,9 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
     }
     setEditInvoiceNumber(invoice.invoice_number);
     // Edit the subtotal (pre-fee). Falls back to amount when no fee applied.
-    const currentSubtotal = invoice.subtotal_amount ?? invoice.amount;
+    const currentSubtotal = allowFullInvoiceEdit
+      ? invoice.subtotal_amount ?? invoice.subtotal ?? Math.max(0, invoice.amount - Number(invoice.tax_amount ?? 0) - Number(invoice.processing_fee_amount ?? 0))
+      : invoice.amount;
     setEditAmount(currentSubtotal.toString());
     setEditProcessingFeePercent((invoice.processing_fee_percent ?? 0).toString());
     setEditIssueDate(invoice.issue_date);
@@ -845,21 +862,34 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
     setEditDueDateTouched(true);
     setEditLines([]);
     setEditLinesOriginalCount(0);
-    setEditTaxTotal(0);
+    setEditTaxTotal(Number(invoice.tax_amount ?? 0));
+    setEditFixedFee(0);
+    setLoadingEditLines(true);
+    setEditLinesLoadError(false);
     setEditInvoiceDialogOpen(true);
     void (async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("invoice_line_items")
         .select("description, quantity, unit_price, product_id, product_description, unit_type, pricing_model, billing_period, line_type, line_total")
         .eq("invoice_id", invoice.id)
         .order("sort_order", { ascending: true });
+      if (error) {
+        setLoadingEditLines(false);
+        setEditLinesLoadError(true);
+        toast.error("Could not load invoice products. Close and reopen Edit Invoice before saving.");
+        return;
+      }
       const all = (data || []) as any[];
       // Tax rows are preserved on save; keep their total so the invoice amount still includes tax.
       const taxTotal = all
         .filter((r) => r.line_type === "tax")
         .reduce((sum, r) => sum + Number(r.line_total ?? Number(r.quantity ?? 1) * Number(r.unit_price ?? 0)), 0);
-      setEditTaxTotal(Math.round(taxTotal * 100) / 100);
-      const rows = all.filter((r) => r.line_type !== "tax").map((r: any) => ({
+      setEditTaxTotal(all.some(r => r.line_type === "tax") ? Math.round(taxTotal * 100) / 100 : Number(invoice.tax_amount ?? 0));
+      const feeRows = all.filter(r => ["fee", "processing_fee"].includes(r.line_type));
+      setEditFixedFee(feeRows.length > 0
+        ? feeRows.reduce((sum, r) => sum + Number(r.line_total ?? 0), 0)
+        : Number(invoice.processing_fee_percent ?? 0) === 0 ? Number(invoice.processing_fee_amount ?? 0) : 0);
+      const rows = all.filter((r) => !["tax", "fee", "processing_fee"].includes(r.line_type)).map((r: any) => ({
         key: crypto.randomUUID(),
         description: r.description || "",
         quantity: String(r.quantity ?? 1),
@@ -872,6 +902,8 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
       }));
       setEditLines(rows);
       setEditLinesOriginalCount(rows.length);
+      if (rows.length > 0) setEditAmount(linesSubtotal(rows).toString());
+      setLoadingEditLines(false);
     })();
   };
 
@@ -891,7 +923,7 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
   };
 
   const handleSaveInvoiceEdit = async () => {
-    if (!invoice || savingInvoiceEdit || isInvoiceEditLocked(invoice)) return;
+    if (!invoice || savingInvoiceEdit || loadingEditLines || editLinesLoadError || isInvoiceEditLocked(invoice)) return;
 
     // Processing fee is only available for Recouply-native invoices (not integrations or AI ingestion)
     // Processing fee is only available for Recouply-native invoices (not integrations or AI ingestion)
@@ -903,15 +935,7 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
       toast.error("Each product needs a description, quantity and price.");
       return;
     }
-    const subtotal = useLines ? linesSubtotal(editLines) : parseFloat(editAmount) || 0;
-    const feePercent = allowFullEdit
-      ? Math.max(0, Math.min(100, parseFloat(editProcessingFeePercent) || 0))
-      : 0;
-    const feeAmount = allowFullEdit ? Math.round(subtotal * feePercent) / 100 : 0;
-    const taxAmount = useLines ? editTaxTotal : 0;
-    const newTotal = allowFullEdit
-      ? Math.round((subtotal + feeAmount + taxAmount) * 100) / 100
-      : subtotal;
+    const { subtotal, feePercent, fee: feeAmount, tax: taxAmount, total: newTotal } = editTotals;
 
     if (!editInvoiceNumber.trim() || !editIssueDate || !editDueDate || (!useLines && !Number.isFinite(Number(editAmount))) || subtotal <= 0) {
       toast.error("Enter an invoice number, valid dates, and an amount greater than zero.");
@@ -985,6 +1009,9 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
         };
         if (allowFullEdit) {
           updatePayload.subtotal_amount = subtotal;
+          updatePayload.subtotal = subtotal;
+          updatePayload.tax_amount = taxAmount;
+          updatePayload.amount_outstanding = editTotals.outstanding;
           updatePayload.processing_fee_percent = feePercent;
           updatePayload.processing_fee_amount = feeAmount;
           updatePayload.total_amount = newTotal;
@@ -1008,7 +1035,7 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
             .from("invoice_line_items")
             .delete()
             .eq("invoice_id", invoice.id)
-            .neq("line_type", "tax");
+            .or("line_type.is.null,line_type.not.in.(tax,fee,processing_fee)");
           if (delErr) throw delErr;
           if (editLines.length > 0) {
             const { error: insErr } = await supabase.from("invoice_line_items").insert(
@@ -1733,6 +1760,8 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
               invoicePeriodStart={invoice.billing_period_start}
               invoicePeriodEnd={invoice.billing_period_end}
               billingFrequency={invoice.billing_frequency}
+              taxAmount={invoice.tax_amount}
+              processingFeeAmount={invoice.processing_fee_amount}
             />
 
 
@@ -2747,9 +2776,7 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
               {invoice?.debtors?.stripe_customer_id && (() => {
                 const dueMs = editDueDate ? new Date(editDueDate).getTime() : null;
                 const isPastDue = dueMs !== null && dueMs <= Date.now();
-                const sub = parseFloat(editAmount) || 0;
-                const pct = Math.max(0, Math.min(100, parseFloat(editProcessingFeePercent) || 0));
-                const total = Math.round((sub + Math.round(sub * pct) / 100) * 100) / 100;
+                const total = editTotals.total;
                 const checks = [
                   { label: "Customer linked", ok: !!invoice.debtors?.stripe_customer_id, detail: invoice.debtors?.stripe_customer_id || "Missing" },
                   { label: "Amount", ok: total > 0, detail: total > 0 ? `${editCurrency || "USD"} ${total.toFixed(2)}` : "Missing / zero" },
@@ -2798,7 +2825,7 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
                 const isManual = isRecouplyManualInvoice(invoice);
                 const isDraft = usesPostingLifecycle(invoice as any) && getPostingState(invoice as any) === "draft";
                 const allowFull = isManual || isDraft;
-                const lineMode = allowFull && editLines.length > 0;
+                const lineMode = allowFull && (editLines.length > 0 || editLinesOriginalCount > 0);
                 return (
                   <>
                     {allowFull && (
@@ -2817,7 +2844,7 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
                         id="amount"
                         type="number"
                         step="0.01"
-                        value={lineMode ? linesSubtotal(editLines).toString() : editAmount}
+                        value={lineMode ? editTotals.subtotal.toString() : editAmount}
                         readOnly={lineMode}
                         onChange={(e) => setEditAmount(e.target.value)}
                       />
@@ -2833,20 +2860,20 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
                           min="0"
                           max="100"
                           placeholder="e.g. 2.9"
-                          value={editProcessingFeePercent}
+                          value={editFixedFee > 0 ? "0" : editProcessingFeePercent}
+                          disabled={editFixedFee > 0}
                           onChange={(e) => setEditProcessingFeePercent(e.target.value)}
                         />
                         {(() => {
-                          const sub = parseFloat(editAmount) || 0;
-                          const pct = Math.max(0, Math.min(100, parseFloat(editProcessingFeePercent) || 0));
-                          const fee = Math.round(sub * pct) / 100;
-                          const total = Math.round((sub + fee) * 100) / 100;
+                          const { subtotal: sub, feePercent: pct, fee, tax, total, outstanding } = editTotals;
                           const currency = editCurrency || invoice?.currency || 'USD';
                           return (
                             <div className="mt-2 text-xs text-muted-foreground space-y-0.5 rounded-md border p-2 bg-muted/30">
                               <div className="flex justify-between"><span>Subtotal</span><span>{formatCurrency(sub, currency)}</span></div>
-                              <div className="flex justify-between"><span>Processing fee ({pct.toFixed(2)}%)</span><span>{formatCurrency(fee, currency)}</span></div>
+                              <div className="flex justify-between"><span>{editFixedFee > 0 ? "Stored fee" : `Processing fee (${pct.toFixed(2)}%)`}</span><span>{formatCurrency(fee, currency)}</span></div>
+                              {tax !== 0 && <div className="flex justify-between"><span>Tax</span><span>{formatCurrency(tax, currency)}</span></div>}
                               <div className="flex justify-between font-semibold text-foreground pt-1 border-t"><span>Invoice total</span><span>{formatCurrency(total, currency)}</span></div>
+                              <div className="flex justify-between"><span>Outstanding after payments / credits</span><span>{formatCurrency(outstanding, currency)}</span></div>
                             </div>
                           );
                         })()}
@@ -2927,7 +2954,7 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
               <Button variant="outline" disabled={savingInvoiceEdit} onClick={() => setEditInvoiceDialogOpen(false)}>
                 Cancel
               </Button>
-              <Button onClick={handleSaveInvoiceEdit} disabled={savingInvoiceEdit}>
+              <Button onClick={handleSaveInvoiceEdit} disabled={savingInvoiceEdit || loadingEditLines || editLinesLoadError}>
                 {savingInvoiceEdit && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {savingInvoiceEdit ? "Saving…" : "Save Changes"}
               </Button>

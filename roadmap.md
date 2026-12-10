@@ -79,3 +79,5 @@
 - [x] Steps A–E: misuse check, risky tools restricted, reset/checkout/credits/Stripe keys, cross-company checks, email/roles/paid features
 - [ ] Signed-in regression pass in the separate test copy (waits on the test copy and test inbox)
 - [ ] F. Decide on customer notification (no misuse evidence found)
+
+- [x] Tie edited invoice previews and saved totals to products, tax, fees and existing settlements; 153 offline tests passed, including product-edit interactions. No production records changed. Combined transactional saves remain explicitly out of scope; live saved-invoice/customer-page verification waits on the isolated environment.

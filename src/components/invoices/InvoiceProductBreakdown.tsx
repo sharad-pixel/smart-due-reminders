@@ -25,6 +25,8 @@ interface Props {
   invoicePeriodStart?: string | null;
   invoicePeriodEnd?: string | null;
   billingFrequency?: string | null;
+  taxAmount?: number | null;
+  processingFeeAmount?: number | null;
 }
 
 export function InvoiceProductBreakdown({
@@ -33,6 +35,8 @@ export function InvoiceProductBreakdown({
   invoicePeriodStart,
   invoicePeriodEnd,
   billingFrequency,
+  taxAmount,
+  processingFeeAmount,
 }: Props) {
   const [items, setItems] = useState<LineItemRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -58,10 +62,12 @@ export function InvoiceProductBreakdown({
     };
   }, [invoiceId]);
 
-  const products = items.filter((i) => i.line_type !== "tax");
+  const products = items.filter((i) => !["tax", "fee", "processing_fee"].includes(i.line_type));
   const taxes = items.filter((i) => i.line_type === "tax");
+  const fees = items.filter((i) => ["fee", "processing_fee"].includes(i.line_type));
   const subtotal = products.reduce((s, i) => s + Number(i.line_total || 0), 0);
-  const taxTotal = taxes.reduce((s, i) => s + Number(i.line_total || 0), 0);
+  const taxTotal = taxes.length > 0 ? taxes.reduce((s, i) => s + Number(i.line_total || 0), 0) : Number(taxAmount ?? 0);
+  const feeTotal = processingFeeAmount ?? fees.reduce((s, i) => s + Number(i.line_total || 0), 0);
 
   const termLabel = (() => {
     if (invoicePeriodStart && invoicePeriodEnd) {
@@ -171,13 +177,19 @@ export function InvoiceProductBreakdown({
                     </td>
                   </tr>
                 ))}
-                {taxes.length > 0 && (
+                {taxes.length === 0 && taxTotal !== 0 && (
+                  <tr><td colSpan={4} className="py-1 pr-3 text-right text-muted-foreground">Tax</td><td className="py-1 pl-3 text-right tabular-nums">{formatCurrency(taxTotal, currency)}</td></tr>
+                )}
+                {feeTotal !== 0 && (
+                  <tr><td colSpan={4} className="py-1 pr-3 text-right text-muted-foreground">Processing fee</td><td className="py-1 pl-3 text-right tabular-nums">{formatCurrency(feeTotal, currency)}</td></tr>
+                )}
+                {(
                   <tr className="text-sm border-t">
                     <td colSpan={4} className="py-2 pr-3 text-right font-semibold">
                       Total
                     </td>
                     <td className="py-2 pl-3 text-right tabular-nums font-semibold">
-                      {formatCurrency(subtotal + taxTotal, currency)}
+                      {formatCurrency(subtotal + taxTotal + feeTotal, currency)}
                     </td>
                   </tr>
                 )}

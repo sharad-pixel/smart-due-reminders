@@ -51,3 +51,5 @@
 - Authorize every edge function through `supabase/functions/_shared/accessGuard.ts`: confirm the caller can read/write the owning account of each requested row, keep internal/test/replay tools service-or-platform-admin only, and validate redirects with `safeRedirect`; caller-supplied IDs, recipients, prices and paths are never trusted.
 - Charge paid AI/OCR work before running it; a failed charge refuses the work instead of running it free.
 - Latch session expiry until sign-out completes; pointer activity, cross-tab activity and repeated SIGNED_IN notifications must not revive it, because auth events also fire on tab focus.
+
+- Calculate edited invoice previews and saved headers through invoiceEditTotals using rounded product totals, preserved tax/fees and applied settlements; this prevents the displayed amount and outstanding balance diverging from the saved products.
