@@ -9,3 +9,14 @@ export function invoiceActivityLabel(event: { event_type: string; status: string
   if (event.event_type === "cleared") return "Balance cleared";
   return event.event_type.replace(/_/g, " ").replace(/^./, (letter) => letter.toUpperCase());
 }
+/** Credits charged per invoice counted in a monthly term. */
+export const INVOICE_TERM_CREDITS = 2;
+
+const TERMINAL = new Set(["paid", "settled", "canceled", "cancelled", "voided", "void", "writtenoff", "credited"]);
+
+/** Categorize a counted invoice for the term: settled once terminal or fully paid, otherwise open. */
+export function invoiceTermCategory(status: string | null | undefined, outstanding: number | null | undefined): "open" | "settled" {
+  if (status && TERMINAL.has(status.toLowerCase().replace(/[\s_-]/g, ""))) return "settled";
+  if (outstanding !== null && outstanding !== undefined && Number(outstanding) <= 0) return "settled";
+  return "open";
+}

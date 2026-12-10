@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { invoiceActivityLabel, invoiceActorLabel } from "@/lib/invoiceUsageAudit";
+import { invoiceActivityLabel, invoiceActorLabel, invoiceTermCategory, INVOICE_TERM_CREDITS } from "@/lib/invoiceUsageAudit";
 
 const money = (value: number | null, currency: string) => {
   if (value === null) return "—";
@@ -22,9 +22,10 @@ export default function InvoiceUsageAudit({ refreshKey }: { refreshKey: boolean 
   const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
   const [view, setView] = useState("settlements");
   const [page, setPage] = useState(0);
+  const [statusFilter, setStatusFilter] = useState<"all" | "open" | "settled">("all");
   const pageSize = view === "counted" ? 15 : 10;
   const query = useQuery({
-    queryKey: ["invoice-usage-audit", accountId, month, view, page, refreshKey],
+    queryKey: ["invoice-usage-audit", accountId, month, view, page, statusFilter, refreshKey],
     enabled: !!accountId && /^\d{4}-\d{2}$/.test(month),
     queryFn: async () => {
       if (!accountId) throw new Error("Account unavailable");
@@ -33,12 +34,26 @@ export default function InvoiceUsageAudit({ refreshKey }: { refreshKey: boolean 
         if (error) throw error;
       }
       if (view === "counted") {
-        const { data, error, count } = await supabase.from("invoice_usage_entries")
-          .select("id, invoice_id, invoice_number, entry_reason, first_counted_at", { count: "exact" })
+        const { data, error } = await supabase.from("invoice_usage_entries")
+          .select("id, invoice_id, invoice_number, entry_reason, first_counted_at")
           .eq("account_id", accountId).eq("month", month).order("first_counted_at", { ascending: false }).order("id")
-          .range(page * pageSize, (page + 1) * pageSize - 1);
+          .limit(1000);
         if (error) throw error;
-        return { entries: data ?? [], activity: [], count: count ?? 0 };
+        const ids = (data ?? []).map((entry) => entry.invoice_id);
+        const statusById = new Map<string, { status: string | null; amount_outstanding: number | null }>();
+        for (let i = 0; i < ids.length; i += 200) {
+          const { data: rows, error: invoiceError } = await supabase.from("invoices")
+            .select("id, status, amount_outstanding").in("id", ids.slice(i, i + 200));
+          if (invoiceError) throw invoiceError;
+          (rows ?? []).forEach((row) => statusById.set(row.id, row));
+        }
+        const all = (data ?? []).map((entry) => {
+          const invoice = statusById.get(entry.invoice_id);
+          return { ...entry, status: invoice?.status ?? null, category: invoiceTermCategory(invoice?.status, invoice?.amount_outstanding) };
+        });
+        const summary = { open: all.filter((e) => e.category === "open").length, settled: all.filter((e) => e.category === "settled").length };
+        const filtered = statusFilter === "all" ? all : all.filter((e) => e.category === statusFilter);
+        return { entries: filtered.slice(page * pageSize, (page + 1) * pageSize), activity: [], count: filtered.length, summary };
       }
       let request = supabase.from("invoice_usage_activity").select("*", { count: "exact" })
         .eq("account_id", accountId).eq("month", view === "undated" ? "unknown" : month);
@@ -64,12 +79,28 @@ export default function InvoiceUsageAudit({ refreshKey }: { refreshKey: boolean 
       </div>
       <Tabs value={view} onValueChange={(value) => { setView(value); setPage(0); }}>
         <TabsList className="flex h-auto flex-wrap justify-start">
-          <TabsTrigger value="counted">Counted invoices</TabsTrigger>
+          <TabsTrigger value="counted">Term credits</TabsTrigger>
           <TabsTrigger value="settlements">Settlements</TabsTrigger>
           <TabsTrigger value="activity">All activity</TabsTrigger>
           <TabsTrigger value="undated">Undated settlements</TabsTrigger>
         </TabsList>
       </Tabs>
+      {view === "counted" && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          {(["all", "open", "settled"] as const).map((key) => (
+            <Button key={key} size="sm" variant={statusFilter === key ? "default" : "outline"} aria-pressed={statusFilter === key}
+              onClick={() => { setStatusFilter(key); setPage(0); }}>
+              {key === "all" ? "All" : key === "open" ? "Open" : "Settled"}
+              {query.data?.summary && <span className="ml-1 opacity-80">
+                ({key === "all" ? query.data.summary.open + query.data.summary.settled : query.data.summary[key]})
+              </span>}
+            </Button>
+          ))}
+          {query.data?.summary && <span className="text-muted-foreground">
+            {((query.data.summary.open + query.data.summary.settled) * INVOICE_TERM_CREDITS).toLocaleString()} credits this term · {INVOICE_TERM_CREDITS} per invoice
+          </span>}
+        </div>
+      )}
       {query.isError ? <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
         Invoice activity could not be loaded.
         <Button variant="outline" size="sm" onClick={() => query.refetch()}>Retry</Button>
@@ -81,13 +112,17 @@ export default function InvoiceUsageAudit({ refreshKey }: { refreshKey: boolean 
               <TableHeader><TableRow>
                 <TableHead>Invoice</TableHead><TableHead>{view === "counted" ? "First counted" : "Activity"}</TableHead>
                 <TableHead>{view === "counted" ? "Counted for" : "Details"}</TableHead>
+                {view === "counted" && <><TableHead>Status this term</TableHead><TableHead>Credits</TableHead></>}
                 {view !== "counted" && <><TableHead>By</TableHead><TableHead>Date (UTC)</TableHead></>}
               </TableRow></TableHeader>
               <TableBody>
                 {query.data.entries.map((entry) => <TableRow key={entry.id}>
                   <TableCell><Link className="text-primary underline" to={`/invoices/${entry.invoice_id}`}>{entry.invoice_number ?? entry.invoice_id.slice(0, 8)}</Link></TableCell>
                   <TableCell>{new Date(entry.first_counted_at).toLocaleString("en-US", { timeZone: "UTC" })}</TableCell>
-                  <TableCell>{entry.entry_reason === "opening_snapshot" ? "Opening snapshot" : "Added during term"}<Badge variant="outline" className="ml-2">1 invoice</Badge></TableCell>
+                  <TableCell>{entry.entry_reason === "opening_snapshot" ? "Opening snapshot" : "Added during term"}</TableCell>
+                  <TableCell><Badge variant={entry.category === "settled" ? "secondary" : "outline"}>{entry.category === "settled" ? "Settled" : "Open"}</Badge>
+                    {entry.status && <span className="ml-2 text-xs text-muted-foreground">{entry.status}</span>}</TableCell>
+                  <TableCell>{INVOICE_TERM_CREDITS}</TableCell>
                 </TableRow>)}
                 {query.data.activity.map((event) => <TableRow key={event.id}>
                   <TableCell className="align-top"><Link className="text-primary underline" to={`/invoices/${event.invoice_id}`}>{event.invoice_number ?? event.invoice_id.slice(0, 8)}</Link></TableCell>
