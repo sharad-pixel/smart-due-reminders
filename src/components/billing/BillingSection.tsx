@@ -24,7 +24,7 @@ import {
 import { CreditCard, CheckCircle2, AlertTriangle, ExternalLink, Loader2, RefreshCw, Crown, ArrowRight, TrendingUp } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { PLAN_CONFIGS, STRIPE_PRICES, formatPrice, SEAT_PRICING, type PlanType } from "@/lib/subscriptionConfig";
-import { isImpersonating } from "@/lib/supportImpersonation";
+import { isImpersonating, invokeFunction } from "@/lib/supportImpersonation";
 
 interface BillingSectionProps {
   profile: {
@@ -34,6 +34,7 @@ interface BillingSectionProps {
     subscription_status: string | null;
     stripe_customer_id: string | null;
     stripe_subscription_id: string | null;
+    admin_override?: boolean | null;
   };
   canManageBilling: boolean;
   onRefresh: () => void;
@@ -44,6 +45,7 @@ const BillingSection = ({ profile, canManageBilling, onRefresh, isTeamMember = f
   const _navigate = useNavigate();
   const { toast } = useToast();
   const [processing, setProcessing] = useState(false);
+  const [adminOverride, setAdminOverride] = useState(profile.admin_override === true);
   const [syncing, setSyncing] = useState(false);
   const [canceling, setCanceling] = useState(false);
   const [billingInterval, setBillingInterval] = useState<'month' | 'year'>('month');
@@ -80,7 +82,7 @@ const BillingSection = ({ profile, canManageBilling, onRefresh, isTeamMember = f
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return;
 
-      const { data, error } = await supabase.functions.invoke("sync-subscription", {
+      const { data, error } = await invokeFunction("sync-subscription", {
         headers: {
           Authorization: `Bearer ${session.access_token}`,
         },
@@ -89,6 +91,7 @@ const BillingSection = ({ profile, canManageBilling, onRefresh, isTeamMember = f
       if (error) throw error;
 
       if (data) {
+        setAdminOverride(data.admin_override === true);
         setSubscriptionDetails({
           status: data.subscription_status,
           currentPeriodEnd: data.current_period_end,
@@ -115,7 +118,7 @@ const BillingSection = ({ profile, canManageBilling, onRefresh, isTeamMember = f
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return;
 
-      const { data, error } = await supabase.functions.invoke('get-monthly-usage');
+      const { data, error } = await invokeFunction('get-monthly-usage');
       if (!error && data) {
         setUsageData({
           includedUsed: data.included_invoices_used || 0,
@@ -301,7 +304,7 @@ const BillingSection = ({ profile, canManageBilling, onRefresh, isTeamMember = f
             <div className="flex items-center gap-2">
               <Crown className="h-5 w-5 text-primary" />
               <span className="font-semibold text-lg">
-                {currentPlanConfig?.displayName || 'Free'} Plan
+                {adminOverride ? 'Admin override' : `${currentPlanConfig?.displayName || 'Free'} Plan`}
               </span>
             </div>
             {hasActiveSubscription ? (
@@ -314,7 +317,7 @@ const BillingSection = ({ profile, canManageBilling, onRefresh, isTeamMember = f
             )}
           </div>
 
-          {currentPlanConfig && (
+          {currentPlanConfig && !adminOverride && (
             <p className="text-2xl font-bold text-primary">
               {formatPrice(billingInterval === 'year' 
                 ? currentPlanConfig.equivalentMonthly 
@@ -330,7 +333,9 @@ const BillingSection = ({ profile, canManageBilling, onRefresh, isTeamMember = f
 
           {subscriptionDetails?.currentPeriodEnd && (
             <p className="text-sm text-muted-foreground">
-              {subscriptionDetails.cancelAtPeriodEnd 
+              {adminOverride
+                ? `Term ends on ${new Date(subscriptionDetails.currentPeriodEnd).toLocaleDateString()}`
+                : subscriptionDetails.cancelAtPeriodEnd
                 ? `Cancels on ${new Date(subscriptionDetails.currentPeriodEnd).toLocaleDateString()}`
                 : `Renews on ${new Date(subscriptionDetails.currentPeriodEnd).toLocaleDateString()}`
               }
@@ -347,7 +352,7 @@ const BillingSection = ({ profile, canManageBilling, onRefresh, isTeamMember = f
                 <span className="font-medium">Monthly Credit Usage</span>
               </div>
               <Badge variant="outline" className="capitalize">
-                {currentPlan}
+                {adminOverride ? 'Admin override' : currentPlan}
               </Badge>
             </div>
 
@@ -399,7 +404,7 @@ const BillingSection = ({ profile, canManageBilling, onRefresh, isTeamMember = f
         )}
 
         {/* Upgrade Options - Show only if not on highest plan */}
-        {currentPlan !== 'professional' && currentPlan !== 'enterprise' && canManageBilling && (
+        {!adminOverride && currentPlan !== 'professional' && currentPlan !== 'enterprise' && canManageBilling && (
           <>
             <Separator />
             
@@ -495,7 +500,7 @@ const BillingSection = ({ profile, canManageBilling, onRefresh, isTeamMember = f
         {/* Billing Actions */}
         {canManageBilling && (
           <div className="space-y-3">
-            {hasActiveSubscription && (
+            {hasActiveSubscription && (!adminOverride || !!profile.stripe_subscription_id) && (
               <>
                 <Button 
                   onClick={handleManageBilling}

@@ -25,6 +25,9 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { formatPrice } from "@/lib/subscriptionConfig";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { getEffectiveAccountId } from "@/hooks/useAccountId";
+import { invokeFunction } from "@/lib/supportImpersonation";
+import { billingUsageDisplay } from "@/lib/billingUsageDisplay";
 
 interface IngestionChargesData {
   fileCount: number;
@@ -103,6 +106,7 @@ interface UpcomingCharges {
 }
 
 const ConsumptionTracker = () => {
+  const [adminOverride, setAdminOverride] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [consumption, setConsumption] = useState<ConsumptionData | null>(null);
@@ -120,7 +124,14 @@ const ConsumptionTracker = () => {
   const fetchData = async () => {
     try {
       // Fetch usage data
-      const { data: usageData, error: usageError } = await supabase.functions.invoke('get-monthly-usage');
+      const accountId = await getEffectiveAccountId();
+      if (!accountId) return;
+      const [{ data: usageData, error: usageError }, { data: account, error: accountError }] = await Promise.all([
+        invokeFunction('get-monthly-usage'),
+        supabase.from('profiles_admin_safe').select('admin_override').eq('id', accountId).maybeSingle(),
+      ]);
+      if (accountError) throw accountError;
+      setAdminOverride(account?.admin_override === true);
       
       if (!usageError && usageData) {
         const limit = usageData.included_allowance || 0;
@@ -144,7 +155,7 @@ const ConsumptionTracker = () => {
             overageCharges: usageData.overage_charges_total ?? calculatedOverageCharges,
             remaining: usageData.remaining_quota || 0,
             percentUsed: limit > 0 ? Math.min(100, (used / limit) * 100) : 0,
-            planName: usageData.plan_name || 'Unknown',
+            planName: billingUsageDisplay({ planName: usageData.plan_name || 'Unknown', adminOverride: account?.admin_override === true, allowance: limit, includedUsed: used, overageCredits: overage }).planLabel,
             overageRate,
           },
           period: usageData.month || new Date().toISOString().slice(0, 7),
@@ -179,7 +190,7 @@ const ConsumptionTracker = () => {
         console.error("Error fetching ingestion charges:", ingErr);
       }
 
-      const { data: chargesData, error: chargesError } = await supabase.functions.invoke('get-upcoming-charges');
+      const { data: chargesData, error: chargesError } = await invokeFunction('get-upcoming-charges');
       
       if (!chargesError && chargesData?.has_upcoming_invoice) {
         setUpcomingCharges({
@@ -393,10 +404,10 @@ const ConsumptionTracker = () => {
         <div className="space-y-4">
           <div className="flex items-center gap-2 flex-wrap">
             <FileText className="h-4 w-4 text-muted-foreground" />
-            <h3 className="font-semibold">Invoice Usage</h3>
+            <h3 className="font-semibold">Credit Usage</h3>
             {consumption && (
               <Badge variant="secondary" className="ml-2 capitalize">
-                {consumption.invoices.planName} Plan
+                {consumption.invoices.planName}{adminOverride ? '' : ' Plan'}
               </Badge>
             )}
             <Badge variant="outline" className="ml-auto">
@@ -404,12 +415,12 @@ const ConsumptionTracker = () => {
             </Badge>
             {subscriptionTerm?.currentPeriodEnd && (
               <Badge variant="outline">
-                Renews {formatDate(subscriptionTerm.currentPeriodEnd)}
+                {adminOverride ? 'Term ends' : 'Renews'} {formatDate(subscriptionTerm.currentPeriodEnd)}
               </Badge>
             )}
             {!subscriptionTerm?.currentPeriodEnd && consumption?.period && (
               <Badge variant="outline">
-                Renews {formatDate(getPeriodRenewalDate(consumption.period))}
+                {adminOverride ? 'Term ends' : 'Renews'} {formatDate(getPeriodRenewalDate(consumption.period))}
               </Badge>
             )}
           </div>

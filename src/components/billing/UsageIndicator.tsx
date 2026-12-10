@@ -6,6 +6,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AlertCircle, Calendar } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useAccountId } from "@/hooks/useAccountId";
+import { invokeFunction } from "@/lib/supportImpersonation";
+import { billingUsageDisplay } from "@/lib/billingUsageDisplay";
 
 interface UsageData {
   plan: string;
@@ -27,6 +30,8 @@ interface TermData {
 }
 
 export const UsageIndicator = () => {
+  const { accountId } = useAccountId();
+  const [adminOverride, setAdminOverride] = useState(false);
   const [usage, setUsage] = useState<UsageData | null>(null);
   const [term, setTerm] = useState<TermData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -52,9 +57,16 @@ export const UsageIndicator = () => {
         return;
       }
 
-      // Fetch usage data
-      const { data, error } = await supabase.functions.invoke("get-monthly-usage");
+      if (!accountId) return;
+      // Read the effective account's override, not the signed-in viewer's role.
+      const [{ data, error }, { data: account, error: accountError }] = await Promise.all([
+        invokeFunction("get-monthly-usage"),
+        supabase.from("profiles_admin_safe").select("admin_override").eq("id", accountId).maybeSingle(),
+      ]);
       if (error) throw error;
+      if (accountError) throw accountError;
+      if (!data) throw new Error("Usage data unavailable.");
+      setAdminOverride(account?.admin_override === true);
 
       setUsage({
         plan: data.plan_name || "free",
@@ -70,7 +82,7 @@ export const UsageIndicator = () => {
 
       // Fetch term data (non-blocking)
       const { data: chargesData, error: chargesError } =
-        await supabase.functions.invoke("get-upcoming-charges");
+        await invokeFunction("get-upcoming-charges");
 
       if (!chargesError && chargesData?.subscription) {
         setTerm({
@@ -87,7 +99,7 @@ export const UsageIndicator = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [accountId]);
 
   useEffect(() => {
     fetchUsage();
@@ -147,13 +159,8 @@ export const UsageIndicator = () => {
     );
   }
 
-  const isUnlimited = usage.invoiceAllowance === "Unlimited";
-  const percentUsed = isUnlimited
-    ? 0
-    : typeof usage.invoiceAllowance === "number"
-      ? (usage.includedUsed / usage.invoiceAllowance) * 100
-      : 0;
-  const isNearLimit = percentUsed >= 80 && !usage.isOverLimit;
+  const display = billingUsageDisplay({ planName: usage.plan, adminOverride, allowance: usage.invoiceAllowance, includedUsed: usage.includedUsed, overageCredits: usage.overageCount });
+  const { unlimited: isUnlimited, percentUsed, nearLimit: isNearLimit, overLimit: isOverLimit } = display;
 
   return (
     <div className="space-y-3">
@@ -162,10 +169,10 @@ export const UsageIndicator = () => {
         <div className="flex items-center justify-between mb-2">
           <span className="text-sm font-medium">Credit Usage</span>
           <Badge
-            variant={usage.isOverLimit ? "destructive" : "secondary"}
+            variant={isOverLimit ? "destructive" : "secondary"}
             className="text-xs capitalize"
           >
-            {usage.plan}
+            {display.planLabel}
           </Badge>
         </div>
 
@@ -175,7 +182,7 @@ export const UsageIndicator = () => {
               <strong className="text-foreground">{usage.includedUsed}</strong> /{" "}
               {isUnlimited ? "∞" : usage.invoiceAllowance} credits used
             </span>
-            <span>{isUnlimited ? "Unlimited" : `${usage.remaining} left`}</span>
+            <span>{isUnlimited ? "Unlimited" : `${display.remaining} left`}</span>
           </div>
 
           {/* Progress Bar */}
@@ -183,7 +190,7 @@ export const UsageIndicator = () => {
             <div className="w-full bg-secondary rounded-full h-1.5">
               <div
                 className={`h-1.5 rounded-full transition-all ${
-                  usage.isOverLimit
+                  isOverLimit
                     ? "bg-destructive"
                     : isNearLimit
                       ? "bg-accent"
@@ -196,8 +203,8 @@ export const UsageIndicator = () => {
 
           {usage.overageCount > 0 && (
             <div className="pt-2 border-t">
-              <p className="text-xs font-medium text-destructive">
-                Overages: {usage.overageCount} ($
+              <p className="text-xs font-medium text-muted-foreground">
+                Recorded term overages: {usage.overageCount} credits ($
                 {(usage.overageCount * usage.overageRate).toFixed(2)})
               </p>
             </div>
@@ -211,7 +218,7 @@ export const UsageIndicator = () => {
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Calendar className="h-3 w-3" />
             <span>
-              {term.cancelAtPeriodEnd ? "Ends" : "Renews"}: {" "}
+              {adminOverride ? "Term ends" : term.cancelAtPeriodEnd ? "Ends" : "Renews"}: {" "}
               <strong className="text-foreground">
                 {formatDateShort(term.currentPeriodEnd)}
               </strong>
@@ -225,12 +232,12 @@ export const UsageIndicator = () => {
       )}
 
       {/* Warning Alert - Near Limit or Over Limit */}
-      {(isNearLimit || usage.isOverLimit) && !isUnlimited && (
-        <Alert variant={usage.isOverLimit ? "destructive" : "default"} className="py-2">
+      {(isNearLimit || isOverLimit) && display.showUpgrade && (
+        <Alert variant={isOverLimit ? "destructive" : "default"} className="py-2">
           <AlertCircle className="h-3 w-3" />
           <AlertDescription className="flex items-center justify-between text-xs">
             <span className="flex-1 pr-2">
-              {usage.isOverLimit ? "Recorded usage overages" : "Approaching limit"}
+              {isOverLimit ? "Monthly plan credits exhausted" : "Approaching limit"}
             </span>
             <Button
               variant="outline"

@@ -109,6 +109,7 @@ interface UsageData {
 }
 
 interface ProfileData {
+  admin_override?: boolean;
   plan_type: string;
   invoice_limit: number;
   billing_interval: string;
@@ -168,7 +169,7 @@ const Billing = () => {
       // Fetch profile data
       const { data: profileData } = await supabase
         .from('profiles')
-        .select('plan_type, invoice_limit, billing_interval, subscription_status, current_period_end, stripe_subscription_id, is_account_locked, account_locked_at, payment_failure_notice_sent_at')
+        .select('plan_type, invoice_limit, billing_interval, subscription_status, current_period_end, stripe_subscription_id, is_account_locked, account_locked_at, payment_failure_notice_sent_at, admin_override')
         .eq('id', accountId)
         .single();
 
@@ -281,6 +282,7 @@ const Billing = () => {
       : (profile?.billing_interval || stripeData?.billing_interval || 'month');
 
   const planConfig = getPlanConfig(effectivePlanType);
+  const hasAdminOverride = profile?.admin_override === true;
   
   // Derive invoice limit from usage data (source of truth) or plan config
   const invoiceLimit = usage?.included_allowance ?? planConfig?.creditAllotment ?? 5;
@@ -445,9 +447,9 @@ const Billing = () => {
               <div className="grid md:grid-cols-2 gap-6">
                 <div>
                   <h3 className="text-2xl font-bold mb-2">
-                    {planConfig?.displayName || 'Free'}
+                    {hasAdminOverride ? 'Admin override' : planConfig?.displayName || 'Free'}
                   </h3>
-                  {planConfig && (
+                  {planConfig && !hasAdminOverride && (
                     <div className="mb-4">
                       {effectiveBillingInterval === 'year' ? (
                         <>
@@ -495,7 +497,7 @@ const Billing = () => {
                       )}
                     </div>
                     <p>
-                      <strong>Invoice Limit:</strong>{' '}
+                      <strong>Monthly Credit Allowance:</strong>{' '}
                       {isUnlimited ? 'Unlimited' : `${Number(invoiceLimit).toLocaleString()} credits/month (about ${Math.floor(Number(invoiceLimit) / 2).toLocaleString()} invoices)`}
                     </p>
                     {stripeData?.current_period_start && (
@@ -519,7 +521,7 @@ const Billing = () => {
                       </Alert>
                     )}
                     {/* Monthly Charges Breakdown */}
-                    <div className="pt-3 mt-3 border-t space-y-1">
+                    {!hasAdminOverride && <div className="pt-3 mt-3 border-t space-y-1">
                       <p className="font-semibold text-foreground">Monthly Charges</p>
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Base Plan ({planConfig?.displayName || 'Free'})</span>
@@ -548,11 +550,13 @@ const Billing = () => {
                           )}/mo
                         </span>
                       </div>
-                    </div>
+                    </div>}
                   </div>
                 </div>
                 <div className="flex flex-col justify-center">
-                  {canManageBilling ? (
+                  {hasAdminOverride ? (
+                    <p className="text-sm text-muted-foreground">Administrator-managed plan allowance.</p>
+                  ) : canManageBilling ? (
                     <>
                       {!profile?.stripe_subscription_id ? (
                         <Button onClick={() => navigate('/upgrade')} className="w-full">
