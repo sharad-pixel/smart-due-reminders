@@ -113,6 +113,13 @@
       "when": 1796858851459,
       "tag": "0015_contract_void_and_archive_lifecycle",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796861071851,
+      "tag": "0016_zero_terminal_invoice_balances",
+      "breakpoints": true
     }
   ]
 }

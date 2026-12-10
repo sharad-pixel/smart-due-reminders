@@ -16,6 +16,7 @@ import { format, addWeeks, addMonths } from "date-fns";
 import { Send, Copy, Check, DollarSign } from "lucide-react";
 import { usePaymentPlans, getPaymentPlanARUrl, CreatePaymentPlanData } from "@/hooks/usePaymentPlans";
 import { getPlatformFromAddress, getDebtorReplyTo } from "@/lib/emailSending";
+import { getOpenBalance } from "@/lib/agingBuckets";
 
 interface Invoice {
   id: string;
@@ -73,7 +74,7 @@ export function PaymentPlanModal({
 
   // Calculate total from selected invoices
   const selectedInvoices = invoices.filter((inv) => selectedInvoiceIds.includes(inv.id));
-  const totalAmount = selectedInvoices.reduce((sum, inv) => sum + (inv.amount_outstanding || inv.amount), 0);
+  const totalAmount = selectedInvoices.reduce((sum, inv) => sum + getOpenBalance(inv), 0);
   const planCurrency = selectedInvoices[0]?.currency || 'USD';
   const cs = (amt: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: planCurrency, minimumFractionDigits: 2 }).format(amt);
 
@@ -336,7 +337,7 @@ export function PaymentPlanModal({
                         <div className="flex items-center justify-between">
                           <span className="font-mono text-sm">{invoice.invoice_number}</span>
                           <span className="font-medium">
-                            {cs(invoice.amount_outstanding || invoice.amount)}
+                            {cs(getOpenBalance(invoice))}
                           </span>
                         </div>
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">

@@ -103,7 +103,7 @@ const AccountSummaryModal = ({ open, onOpenChange, debtor }: AccountSummaryModal
           .from("invoices")
           .select("*")
           .eq("debtor_id", debtor.id)
-          .in("status", ["Open", "InPaymentPlan"])
+          .in("status", ["Open", "InPaymentPlan", "PartiallyPaid"])
           .order("due_date", { ascending: true }),
         supabase
           .from("collection_tasks")

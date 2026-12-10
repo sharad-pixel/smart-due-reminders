@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { resolveStripeContext } from "../_shared/stripeAuth.ts";
+import { getStripeOutstandingMinor } from "../_shared/stripeInvoiceBalances.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -65,7 +66,7 @@ serve(async (req) => {
       const patch: any = {
         status: mapStripeStatus(si.status),
         total_amount: fromMinor(si.total, currency),
-        amount_outstanding: fromMinor(si.amount_due, currency),
+        amount_outstanding: fromMinor(getStripeOutstandingMinor(si.status, si.amount_remaining), currency),
         currency,
         stripe_invoice_id: si.id,
         stripe_hosted_url: si.hosted_invoice_url ?? null,

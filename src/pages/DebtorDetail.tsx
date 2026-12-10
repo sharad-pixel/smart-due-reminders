@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { getInvoiceStatusColor as getStatusColor } from "@/lib/invoiceStatuses";
+import { getOpenBalance } from "@/lib/agingBuckets";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import Layout from "@/components/layout/Layout";
@@ -1088,7 +1089,7 @@ const DebtorDetail = () => {
                   const byCurrency: Record<string, number> = {};
                   activeInvoices.forEach(inv => {
                     const curr = inv.currency || "USD";
-                    const balance = inv.amount_outstanding ?? inv.amount;
+                    const balance = getOpenBalance(inv);
                     byCurrency[curr] = (byCurrency[curr] || 0) + balance;
                   });
                   const currencies = Object.keys(byCurrency);
@@ -1097,7 +1098,7 @@ const DebtorDetail = () => {
                     const symbol = curr === "USD" ? "$" : curr === "EUR" ? "€" : curr === "GBP" ? "£" : `${curr} `;
                     return (
                       <p className="text-2xl font-bold">
-                        {symbol}{(byCurrency[curr] || debtor.current_balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {symbol}{(byCurrency[curr] ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </p>
                     );
                   }

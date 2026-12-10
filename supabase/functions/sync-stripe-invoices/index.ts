@@ -6,6 +6,7 @@ import {
   areLineItemsEqual,
   type ComparableLineItem,
 } from '../_shared/syncBatching.ts';
+import { getStripeOutstandingMinor } from '../_shared/stripeInvoiceBalances.ts';
 
 type StripeInvoice = any;
 type StripeCustomer = any;
@@ -311,7 +312,6 @@ Deno.serve(async (req) => {
     // Recouply treats void/uncollectible as TERMINAL - not sync failures
     const mapStripeStatus = (stripeInvoice: StripeInvoice): NormalizedInvoice => {
       const amountPaid = stripeInvoice.amount_paid || 0;
-      const amountDue = stripeInvoice.amount_due || 0;
       const amountRemaining = stripeInvoice.amount_remaining || 0;
       const hasPaymentIntent = !!stripeInvoice.payment_intent;
 
@@ -325,15 +325,8 @@ Deno.serve(async (req) => {
             warnings.push(`Invoice ${stripeInvoice.id} paid without Stripe payment object (external/manual settlement)`);
           }
           
-          if (amountPaid > 0 && amountPaid < amountDue && amountRemaining === 0) {
-            return {
-              status: 'PartiallyPaid',
-              normalizedStatus: 'partially_paid',
-              isCollectible: false,
-              terminalReason: null,
-              paymentOrigin
-            };
-          }
+          // A paid Stripe invoice is fully settled even when credits or an external
+          // payment covered part of its face value. Zero remaining means zero owed.
           return {
             status: 'Paid',
             normalizedStatus: 'paid',
@@ -711,7 +704,7 @@ Deno.serve(async (req) => {
           sync_log_id: syncLogId,
           invoice_number: stripeInvoice.number || `STR-${(stripeInvoice.created ? new Date(stripeInvoice.created * 1000) : new Date()).toISOString().slice(0,10).replace(/-/g,'')}-${(stripeInvoice.id || '').slice(-4).toUpperCase() || Math.random().toString(36).slice(2,6).toUpperCase()}`,
           amount: stripeAmount,
-          amount_outstanding: (stripeInvoice.amount_remaining || 0) / 100,
+          amount_outstanding: getStripeOutstandingMinor(stripeInvoice.status, stripeInvoice.amount_remaining) / 100,
           amount_original: (stripeInvoice.total || 0) / 100,
           currency: stripeInvoice.currency?.toUpperCase() || 'USD',
           issue_date: stripeInvoice.created ? new Date(stripeInvoice.created * 1000).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],

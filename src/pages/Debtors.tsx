@@ -1017,7 +1017,7 @@ const Debtors = () => {
                           <span>Balance</span>
                         </div>
                         <p className="font-semibold text-sm tabular-nums">
-                          {currencyFilter !== "all" ? getCurrencySymbol(currencyFilter) : "$"}{(debtor.total_open_balance || debtor.current_balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          {currencyFilter !== "all" ? getCurrencySymbol(currencyFilter) : "$"}{(debtor.total_open_balance ?? debtor.current_balance ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </p>
                       </div>
                       <div className="bg-muted/50 rounded-md p-2">
@@ -1274,12 +1274,12 @@ const Debtors = () => {
                           </span>
                         </TableCell>
                         <TableCell className="text-right font-medium tabular-nums" onClick={() => navigate(`/debtors/${debtor.id}`)}>
-                          {currencyFilter !== "all" ? getCurrencySymbol(currencyFilter) : "$"}{(debtor.total_open_balance || debtor.current_balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          {currencyFilter !== "all" ? getCurrencySymbol(currencyFilter) : "$"}{(debtor.total_open_balance ?? debtor.current_balance ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </TableCell>
                         <TableCell className="text-right tabular-nums" onClick={() => navigate(`/debtors/${debtor.id}`)}>
                           {debtor.credit_limit != null && debtor.credit_limit > 0 ? (() => {
                             const util = calculateCreditUtilization(
-                              debtor.total_open_balance || debtor.current_balance || 0,
+                              debtor.total_open_balance ?? debtor.current_balance ?? 0,
                               debtor.credit_limit,
                             );
                             return (
