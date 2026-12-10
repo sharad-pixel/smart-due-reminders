@@ -152,13 +152,15 @@ Deno.serve(async (req) => {
       // Fallback to hardcoded plan limits if no database plan found
       if (!plan) {
         const planTypeLimits: Record<string, number> = {
-          'free': 5, // Free tier now has 5 invoice limit (same as trial)
-          'solo_pro': 25, // Solo Pro: $49/mo, 25 invoices
-          'starter': 100,
-          'growth': 300,
-          'professional': 500,
-          'pro': 500, // alias for professional
-          'enterprise': 10000 // effectively unlimited
+          // Monthly credit allotments (2 credits per invoice); mirrors PLAN_CONFIGS.
+          'free': 5,
+          'launch': 50,
+          'solo_pro': 25,
+          'starter': 150,
+          'growth': 500,
+          'professional': 1500,
+          'pro': 1500,
+          'enterprise': 999999
         };
         
         const planType = profile?.plan_type || 'free';
@@ -204,7 +206,7 @@ Deno.serve(async (req) => {
     }
     const liveContractCreditBoost = activeLiveContracts * CREDITS_PER_LIVE_CONTRACT;
 
-    const baseAllowance = plan.invoice_limit || 0;
+    const baseAllowance = Number((hasAdminOverride ? plan.invoice_limit : (plan.credit_allotment ?? plan.invoice_limit)) || 0);
     const { data: allocation, error: allocationError } = await supabaseClient
       .from('invoice_usage').select('credit_allowance, prepaid_credits_used, wallet_overage_credits')
       .eq('user_id', accountId).eq('month', currentMonth).single();
@@ -251,6 +253,7 @@ Deno.serve(async (req) => {
       opening_invoice_count: openingCount ?? 0,
       added_invoice_count: actualInvoiceCount - (openingCount ?? 0),
       credits_per_invoice: CREDITS_PER_INVOICE,
+      cost_per_credit: plan.monthly_price && baseAllowance > 0 ? Math.round((Number(plan.monthly_price) / baseAllowance) * 100) / 100 : null,
       metering_basis: 'distinct_monthly_invoices',
       remaining_quota: remaining,
       is_over_limit: isOverLimit,

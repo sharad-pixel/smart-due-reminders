@@ -9951,6 +9951,7 @@ export type Database = {
       plans: {
         Row: {
           created_at: string
+          credit_allotment: number | null
           feature_flags: NonNullable<Json>
           id: string
           invoice_limit: number | null
@@ -9962,6 +9963,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          credit_allotment?: number | null
           feature_flags?: NonNullable<Json>
           id?: string
           invoice_limit?: number | null
@@ -9972,6 +9974,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          credit_allotment?: number | null
           feature_flags?: NonNullable<Json>
           id?: string
           invoice_limit?: number | null

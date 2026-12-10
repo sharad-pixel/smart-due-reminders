@@ -283,7 +283,7 @@ const Billing = () => {
   const planConfig = getPlanConfig(effectivePlanType);
   
   // Derive invoice limit from usage data (source of truth) or plan config
-  const invoiceLimit = usage?.included_allowance ?? planConfig?.invoiceLimit ?? 15;
+  const invoiceLimit = usage?.included_allowance ?? planConfig?.creditAllotment ?? 5;
   const isUnlimited = invoiceLimit === -1 || invoiceLimit === 'Unlimited';
   const _invoicesUsed = usage?.included_invoices_used ?? 0;
 
@@ -496,7 +496,7 @@ const Billing = () => {
                     </div>
                     <p>
                       <strong>Invoice Limit:</strong>{' '}
-                      {isUnlimited ? 'Unlimited' : `${invoiceLimit} invoices/month`}
+                      {isUnlimited ? 'Unlimited' : `${Number(invoiceLimit).toLocaleString()} credits/month (about ${Math.floor(Number(invoiceLimit) / 2).toLocaleString()} invoices)`}
                     </p>
                     {stripeData?.current_period_start && (
                       <p>

@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { PLAN_CONFIGS, SEAT_PRICING, ANNUAL_DISCOUNT_RATE, CREDIT_PRICING, LIVE_CONTRACTS_PRICING, INVOICE_PRICING, SMART_INGESTION_PRICING, formatPrice } from "@/lib/subscriptionConfig";
+import { PLAN_CONFIGS, SEAT_PRICING, ANNUAL_DISCOUNT_RATE, CREDIT_PRICING, LIVE_CONTRACTS_PRICING, INVOICE_PRICING, SMART_INGESTION_PRICING, CREDITS_PER_INVOICE, costPerCredit, savingsVsBase, formatPrice } from "@/lib/subscriptionConfig";
 import { CostComparisonSection } from "@/components/marketing/CostComparisonSection";
 import SEOHead from "@/components/seo/SEOHead";
 import { PAGE_SEO, generateFAQSchema } from "@/lib/seoConfig";
@@ -35,7 +35,9 @@ const planMeta = (key: 'launch' | 'starter' | 'growth' | 'professional') => {
     annualPrice: c.annualPrice,
     equivalentMonthly: c.equivalentMonthly,
     period: "/month",
-    invoiceLimit: `${c.creditAllotment} credits/month included`,
+    invoiceLimit: `${c.creditAllotment.toLocaleString()} credits/month (about ${c.invoiceLimit.toLocaleString()} invoices)`,
+    costPerCredit: costPerCredit(c),
+    savingsPct: savingsVsBase(c),
     contractLimit: c.includedContracts > 0
       ? `${c.includedContracts} Live Contracts included`
       : `Live Contracts add-on: $${LIVE_CONTRACTS_PRICING.pricePerContractPerMonth.toFixed(2)}/ea/mo`,
@@ -56,7 +58,9 @@ const plans = [
     annualPrice: 0,
     equivalentMonthly: 0,
     period: "",
-    invoiceLimit: "500+ active invoices/month",
+    invoiceLimit: "Custom credit volume",
+    costPerCredit: 0,
+    savingsPct: 0,
     description: "Everything in Professional, plus: Custom integrations, CS case intelligence, cross-functional alignment with Finance, Sales & RevOps teams.",
     cta: "Contact Sales",
     planType: "enterprise",
@@ -195,7 +199,7 @@ const Pricing = () => {
   // Pricing FAQs for structured data
   const pricingFaqs = [
     { question: 'What is included in the free trial?', answer: 'All plans include a 7-day free trial with full platform access, all six AI agents, and risk-aware automation. Payment info is required upfront and auto-converts unless cancelled.' },
-    { question: 'How is pricing calculated?', answer: 'Pricing is based on your monthly active invoice volume. All plans include unlimited users and full feature access.' },
+    { question: 'How is pricing calculated?', answer: 'Each plan includes a monthly credit allowance. Every invoice uses 2 credits per monthly term, AI report refreshes use 1 credit and scanned pages use 1 credit each. Larger plans cost less per credit.' },
     { question: 'Can I switch plans at any time?', answer: 'Yes, you can upgrade or downgrade your plan at any time. Changes take effect at the start of your next billing cycle.' },
   ];
 
@@ -218,13 +222,13 @@ const Pricing = () => {
             Transparent <span className="text-primary">Pricing</span>
           </h1>
           <p className="text-xl text-muted-foreground mb-4">
-            All plans include full platform access. Choose based on your monthly active invoice volume.
+            All plans include full platform access. Choose based on how many credits you need each month. Each invoice uses 2 credits.
           </p>
           <p className="text-lg text-primary font-medium mb-4">
             7-day free trial. Card required, cancel anytime from Billing settings.
           </p>
           <p className="text-sm text-muted-foreground mb-8">
-            If you don't cancel before day 7, your chosen plan starts and your card is charged. Pricing is based on active invoices per month. Trial includes 5 invoices. All plans include risk-aware automation, dashboards, and support.
+            If you don't cancel before day 7, your chosen plan starts and your card is charged. Pricing is based on monthly credits; each invoice uses 2 credits. Trial includes 5 credits. All plans include risk-aware automation, dashboards, and support.
           </p>
         </div>
       </section>
@@ -426,7 +430,7 @@ const Pricing = () => {
             Choose Your Plan
           </h2>
           <p className="text-lg text-muted-foreground mb-8">
-            Select the plan that matches your invoice volume. Scale up anytime.
+            Select the plan that matches your monthly credit needs. Larger plans cost less per credit.
           </p>
           
           {/* Billing Toggle */}
@@ -493,7 +497,15 @@ const Pricing = () => {
                 {!isAnnual && plan.planType !== "enterprise" && (
                   <p className="text-xs text-muted-foreground mb-2">Billed monthly</p>
                 )}
-                <p className="text-sm font-medium text-primary mb-2">{plan.invoiceLimit}</p>
+                <p className="text-sm font-medium text-primary mb-1">{plan.invoiceLimit}</p>
+                {plan.planType !== "enterprise" && (
+                  <p className="text-xs text-muted-foreground mb-2">
+                    {formatPrice(plan.costPerCredit, { showCents: true })} per credit
+                    {plan.savingsPct > 0 && (
+                      <span className="ml-1 font-medium text-green-600">· Save {plan.savingsPct}% per credit vs Launch</span>
+                    )}
+                  </p>
+                )}
                 <p className="text-sm text-muted-foreground mb-6">{plan.description}</p>
                 
                 <div className="border-t pt-4 mb-4">
@@ -512,7 +524,7 @@ const Pricing = () => {
 
                 {plan.planType !== "enterprise" && (
                   <div className="text-xs text-muted-foreground mb-4 bg-muted/50 p-2 rounded space-y-1">
-                    <p>+{formatPrice(INVOICE_PRICING.perInvoice, { showCents: true })} per invoice</p>
+                    <p>Extra invoices: {CREDITS_PER_INVOICE} credits each · {formatPrice(CREDIT_PRICING.prepaidPerCredit, { showCents: true })}/credit prepaid or {formatPrice(CREDIT_PRICING.overagePerCredit, { showCents: true })}/credit on demand</p>
                     <p>
                       +{formatPrice(isAnnual ? SEAT_PRICING.annualPrice : SEAT_PRICING.monthlyPrice)} per additional user/{isAnnual ? 'year' : 'month'}
                       {isAnnual && <span className="text-green-600 ml-1">({discountPercent}% off)</span>}
@@ -544,8 +556,35 @@ const Pricing = () => {
 
           <div className="mt-8 text-center space-y-2">
             <p className="text-sm text-muted-foreground bg-background/50 inline-block px-6 py-3 rounded-lg">
-              Overage charges are calculated monthly based on actual active invoice usage.
+              Each invoice uses 2 credits per monthly term: invoices open at the start of the term are charged then, and new invoices when they arrive. Extra invoices also use 2 credits each, from prepaid credits first.
             </p>
+            <div className="mx-auto mt-4 max-w-2xl overflow-x-auto rounded-lg border bg-background/70 text-left">
+              <table className="w-full text-sm">
+                <caption className="px-4 pt-3 text-left font-semibold">Cost per credit by plan</caption>
+                <thead>
+                  <tr className="text-xs text-muted-foreground">
+                    <th className="px-4 py-2 font-medium">Plan</th>
+                    <th className="px-4 py-2 font-medium">Credits / month</th>
+                    <th className="px-4 py-2 font-medium">Cost per credit</th>
+                    <th className="px-4 py-2 font-medium">Saving vs Launch</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(['launch', 'starter', 'growth', 'professional'] as const).map((key) => {
+                    const c = PLAN_CONFIGS[key];
+                    const pct = savingsVsBase(c);
+                    return (
+                      <tr key={key} className="border-t">
+                        <td className="px-4 py-2 font-medium">{c.displayName}</td>
+                        <td className="px-4 py-2">{c.creditAllotment.toLocaleString()}</td>
+                        <td className="px-4 py-2">{formatPrice(costPerCredit(c), { showCents: true })}</td>
+                        <td className="px-4 py-2 text-green-600">{pct > 0 ? `${pct}%` : "—"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {/* Add-ons: Smart Ingestion + Live Contracts */}
@@ -861,13 +900,13 @@ const Pricing = () => {
             <div>
               <h3 className="font-semibold mb-2">What counts as an "active invoice"?</h3>
               <p className="text-muted-foreground">
-                An active invoice is any invoice with status "Open" or "In Payment Plan" during the billing month. Paid, settled, or canceled invoices do not count toward your limit.
+                An active invoice is any invoice with status "Open" or "In Payment Plan" during the billing month. Each one uses 2 credits per monthly term. Invoices open at the start of the term are charged then; invoices settled later in the month are not charged again the next month.
               </p>
             </div>
             <div>
-              <h3 className="font-semibold mb-2">What happens if I exceed my invoice limit?</h3>
+              <h3 className="font-semibold mb-2">What happens if I use more than my included credits?</h3>
               <p className="text-muted-foreground">
-                You'll be charged {formatPrice(INVOICE_PRICING.perInvoice, { showCents: true })} per additional active invoice beyond your plan limit. Overage charges are calculated monthly based on actual usage—no surprise bills.
+                Each extra invoice still uses {CREDITS_PER_INVOICE} credits. Those come from your prepaid credits first ({formatPrice(CREDIT_PRICING.prepaidPerCredit, { showCents: true })}/credit), then on-demand overage ({formatPrice(CREDIT_PRICING.overagePerCredit, { showCents: true })}/credit)—no surprise bills.
               </p>
             </div>
             <div>
@@ -891,13 +930,13 @@ const Pricing = () => {
             <div>
               <h3 className="font-semibold mb-2">Do all plans include the same features?</h3>
               <p className="text-muted-foreground">
-                Yes! All plans include full platform access—six AI agents, automation, dashboards, analytics, and support. The only difference is invoice volume.
+                Yes! All plans include full platform access—six AI agents, automation, dashboards, analytics, and support. The only difference is the monthly credit allowance and cost per credit.
               </p>
             </div>
             <div>
               <h3 className="font-semibold mb-2">Is there a free trial?</h3>
               <p className="text-muted-foreground">
-                Yes! All plans come with a 7-day free trial with payment info. Trial includes 5 invoices and full platform access. Auto-converts unless cancelled.
+                Yes! All plans come with a 7-day free trial with payment info. Trial includes 5 credits and full platform access. Auto-converts unless cancelled.
               </p>
             </div>
             <div>

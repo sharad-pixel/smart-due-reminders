@@ -404,3 +404,24 @@ export function formatPrice(amount: number, options?: { showCents?: boolean }): 
   }
   return `$${Math.round(amount)}`;
 }
+
+// ============================================================================
+// CREDIT ECONOMICS (plan comparison)
+// ============================================================================
+
+/** Effective monthly cost per included credit for a plan, rounded to cents. */
+export function costPerCredit(plan: Pick<PlanConfig, 'monthlyPrice' | 'creditAllotment'>): number {
+  if (!plan.creditAllotment) return 0;
+  return Math.round((plan.monthlyPrice / plan.creditAllotment) * 100) / 100;
+}
+
+/** Whole-percent saving per credit versus the entry (Launch) plan; 0 for the base plan. */
+export function savingsVsBase(
+  plan: Pick<PlanConfig, 'monthlyPrice' | 'creditAllotment'>,
+  base: Pick<PlanConfig, 'monthlyPrice' | 'creditAllotment'> = PLAN_CONFIGS.launch,
+): number {
+  const baseRate = base.monthlyPrice / base.creditAllotment;
+  const rate = plan.monthlyPrice / plan.creditAllotment;
+  if (!(baseRate > 0) || rate >= baseRate) return 0;
+  return Math.round((1 - rate / baseRate) * 100);
+}

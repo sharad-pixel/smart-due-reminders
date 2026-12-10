@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { PLAN_CONFIGS, ANNUAL_DISCOUNT_RATE, formatPrice, SEAT_PRICING } from "@/lib/subscriptionConfig";
+import { PLAN_CONFIGS, ANNUAL_DISCOUNT_RATE, formatPrice, SEAT_PRICING, CREDIT_PRICING, CREDITS_PER_INVOICE, costPerCredit, savingsVsBase } from "@/lib/subscriptionConfig";
 
 const Upgrade = () => {
   const navigate = useNavigate();
@@ -399,7 +399,11 @@ const Upgrade = () => {
                     )}
                   </div>
                   <CardDescription className="mt-2">
-                    Up to {plan.invoiceLimit} invoices/month
+                    {plan.creditAllotment.toLocaleString()} credits/month (about {plan.invoiceLimit.toLocaleString()} invoices)
+                    <span className="block text-xs">
+                      {formatPrice(costPerCredit(plan), { showCents: true })} per credit
+                      {savingsVsBase(plan) > 0 && <span className="ml-1 text-green-600">· Save {savingsVsBase(plan)}% vs Launch</span>}
+                    </span>
                   </CardDescription>
                 </CardHeader>
                 
@@ -414,7 +418,7 @@ const Upgrade = () => {
                   </ul>
                   
                   <div className="text-xs text-muted-foreground mb-4 p-2 bg-muted/50 rounded">
-                    <p>+$1.99 per invoice over limit</p>
+                    <p>Extra invoices: {CREDITS_PER_INVOICE} credits each ({formatPrice(CREDIT_PRICING.prepaidPerCredit, { showCents: true })} prepaid / {formatPrice(CREDIT_PRICING.overagePerCredit, { showCents: true })} on demand)</p>
                     <p>+{formatPrice(seatPrice)}/seat{isAnnual ? '/year' : '/month'}</p>
                   </div>
                   
