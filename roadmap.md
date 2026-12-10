@@ -74,3 +74,8 @@
 - [ ] Execute remaining H1–H11 full-handler/DB failure tests; requires verified distinct backend and controlled provider/messaging environment, with unmatched migration-history records resolved separately.
 - [ ] Verify backup/storage evidence and run isolated restore rehearsal if approved; owner must supply backup inventory and separate destination.
 - [ ] Refresh security/dependency scans after explicit scan approval; no findings ignored or fixed in Stage 0.
+
+## Emergency security containment (2026-12-10)
+- [x] Steps A–E: misuse check, risky tools restricted, reset/checkout/credits/Stripe keys, cross-company checks, email/roles/paid features
+- [ ] Signed-in regression pass in the separate test copy (waits on the test copy and test inbox)
+- [ ] F. Decide on customer notification (no misuse evidence found)

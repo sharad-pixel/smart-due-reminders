@@ -1,3 +1,4 @@
+import { userCanWrite, effectiveAccountId } from "../_shared/accessGuard.ts";
 import { OCR_CREDITS_PER_PAGE } from "../_shared/reportCredits.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -115,6 +116,39 @@ Deno.serve(async (req) => {
       }
     }
     if (!accountId) accountId = user.id;
+    if (!accountId) accountId = await effectiveAccountId(supabase, user.id);
+    if (!(await userCanWrite(supabase, user.id, accountId))) return json({ error: "Contract not found" }, 404);
+    if (debtorId) {
+      const { data: d } = await supabase.from("debtors").select("user_id").eq("id", debtorId).maybeSingle();
+      if (!d || d.user_id !== accountId) return json({ error: "Customer not found" }, 404);
+    }
+
+    // Charge platform credits (1 credit / page). Auto-accrues to overage if balance is empty.
+    const creditsToCharge = pageCount * CREDITS_PER_PAGE;
+    let ledgerId: string | null = null;
+    let chargeMethod: "credits" | "overage" | null = null;
+    let chargeError: string | null = null;
+    try {
+      const { data: consume, error: consErr } = await supabase.rpc(
+        "consume_platform_credits",
+        {
+          _account_id: accountId,
+          _amount: creditsToCharge,
+          _service: "smart_ingestion",
+          _user_id: user.id,
+          _reference_id: contractImportId || null,
+          _note: `Smart Ingestion — ${fileName || "document"} (${pageCount} pg)`,
+        },
+      );
+      if (consErr) throw consErr;
+      ledgerId = (consume as any)?.ledger_id ?? null;
+      chargeMethod = ((consume as any)?.method ?? null) as "credits" | "overage" | null;
+    } catch (e: any) {
+      chargeError = e?.message || String(e);
+      log("Credit consume failed", { error: chargeError });
+    }
+    // Charge before the scan runs: no credits and no overage allowance means no scan.
+    if (chargeError) return json({ error: "Not enough credits to scan this document", detail: chargeError }, 402);
 
     // Run AI extraction (same prompt shape as extract-invoice-pdf)
     const extractionPrompt = `You are an expert invoice data extraction system with built-in OCR.
@@ -248,7 +282,8 @@ Extract: invoice_number, invoice_date (YYYY-MM-DD), due_date (YYYY-MM-DD), debto
                 status: "invoice_created",
                 attachment_source: "ocr",
               })
-              .eq("id", scheduleId);
+              .eq("id", scheduleId)
+              .eq("account_id", accountId);
           }
 
           // AI / OCR audit trail of every extracted data point
@@ -278,31 +313,6 @@ Extract: invoice_number, invoice_date (YYYY-MM-DD), due_date (YYYY-MM-DD), debto
           log("Invoice insert failed", { error: iErr.message });
         }
       }
-    }
-
-    // Charge platform credits (1 credit / page). Auto-accrues to overage if balance is empty.
-    const creditsToCharge = pageCount * CREDITS_PER_PAGE;
-    let ledgerId: string | null = null;
-    let chargeMethod: "credits" | "overage" | null = null;
-    let chargeError: string | null = null;
-    try {
-      const { data: consume, error: consErr } = await supabase.rpc(
-        "consume_platform_credits",
-        {
-          _account_id: accountId,
-          _amount: creditsToCharge,
-          _service: "smart_ingestion",
-          _user_id: user.id,
-          _reference_id: invoiceId || contractImportId || null,
-          _note: `Smart Ingestion — ${fileName || "document"} (${pageCount} pg)`,
-        },
-      );
-      if (consErr) throw consErr;
-      ledgerId = (consume as any)?.ledger_id ?? null;
-      chargeMethod = ((consume as any)?.method ?? null) as "credits" | "overage" | null;
-    } catch (e: any) {
-      chargeError = e?.message || String(e);
-      log("Credit consume failed", { error: chargeError });
     }
 
     // Record activity event (linked to its ledger entry)

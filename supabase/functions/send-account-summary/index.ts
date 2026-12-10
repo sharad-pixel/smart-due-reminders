@@ -1,3 +1,4 @@
+import { userCanWrite } from "../_shared/accessGuard.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getEmailFromAddress } from "../_shared/emailSignature.ts";
@@ -102,6 +103,9 @@ serve(async (req) => {
       .single();
 
     if (debtorError || !debtor) {
+      throw new Error("Debtor not found");
+    }
+    if (!(await userCanWrite(supabase, user.id, debtor.user_id))) {
       throw new Error("Debtor not found");
     }
 

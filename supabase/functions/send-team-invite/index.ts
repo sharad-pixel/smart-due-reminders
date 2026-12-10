@@ -1,3 +1,4 @@
+import { platformAdminGuard } from "../_shared/accessGuard.ts";
 import { Resend } from 'https://esm.sh/resend@2.0.0';
 import { wrapEnterpriseEmail, BRAND } from "../_shared/enterpriseEmailTemplate.ts";
 
@@ -23,6 +24,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
+  { const denied = await platformAdminGuard(req); if (denied) return denied; }
 
   try {
     const resendApiKey = Deno.env.get('RESEND_API_KEY');

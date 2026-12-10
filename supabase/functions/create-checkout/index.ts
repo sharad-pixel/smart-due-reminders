@@ -1,3 +1,4 @@
+import { safeRedirect } from "../_shared/accessGuard.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
@@ -63,6 +64,7 @@ serve(async (req) => {
 
   try {
     logStep('Function started');
+    const checkoutOrigin = new URL(safeRedirect(req.headers.get('origin') ? `${req.headers.get('origin')}/` : '', 'https://recouply.ai/')).origin;
     
     const body = await req.json();
     const { 
@@ -76,6 +78,13 @@ serve(async (req) => {
     
     logStep('Request params', { planId, directPriceId, billingInterval, additionalSeats });
     
+    if (!Number.isInteger(additionalSeats) || additionalSeats < 0 || additionalSeats > 500) {
+      return new Response(
+        JSON.stringify({ error: 'Invalid number of additional seats' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     if (!['month', 'year'].includes(billingInterval)) {
       return new Response(
         JSON.stringify({ error: 'Invalid billing interval. Must be "month" or "year"' }),
@@ -85,7 +94,15 @@ serve(async (req) => {
     
     // Allow either planId or direct priceId
     let selectedPriceId: string;
+    // A direct price ID is accepted only when it is one of Recouply's own plan prices.
+    const knownPriceIds = new Set(Object.values(PRICE_IDS).flatMap((m) => Object.values(m as Record<string, string>)));
     if (directPriceId) {
+      if (typeof directPriceId !== 'string' || !knownPriceIds.has(directPriceId)) {
+        return new Response(
+          JSON.stringify({ error: 'Invalid plan ID or price ID' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
       selectedPriceId = directPriceId;
     } else if (planId && PRICE_IDS[billingInterval]?.[planId]) {
       selectedPriceId = PRICE_IDS[billingInterval][planId];
@@ -205,8 +222,8 @@ serve(async (req) => {
       line_items: lineItems,
       mode: 'subscription',
       subscription_data: subscriptionData,
-      success_url: `${req.headers.get('origin')}/dashboard?checkout=success`,
-      cancel_url: `${req.headers.get('origin')}/dashboard?checkout=cancelled`,
+      success_url: `${checkoutOrigin}/dashboard?checkout=success`,
+      cancel_url: `${checkoutOrigin}/dashboard?checkout=cancelled`,
       metadata: {
         user_id: user.id,
         plan: planId,

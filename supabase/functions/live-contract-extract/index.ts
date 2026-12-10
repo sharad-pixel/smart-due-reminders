@@ -1,3 +1,4 @@
+import { userCanWrite } from "../_shared/accessGuard.ts";
 import { OCR_CREDITS_PER_PAGE } from "../_shared/reportCredits.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { classifyLineItem, revenueTypeFor } from "../_shared/contractMetrics.ts";
@@ -80,6 +81,7 @@ async function recordContractUsage(
   });
   if (error) log("Usage insert failed", { error: error.message });
   else log("Usage recorded", { pages, credits, method });
+  return chargeError;
 }
 
 function parseJsonFromText(text: string, label: string): any {
@@ -600,6 +602,7 @@ Deno.serve(async (req) => {
 
     const { data: imp } = await supabase.from("live_contract_imports").select("*").eq("id", importId).single();
     if (!imp) throw new Error("Import not found");
+    if (!(await userCanWrite(supabase, user.id, imp.account_id))) return new Response(JSON.stringify({ error: "Not authorized" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     await supabase
       .from("live_contract_imports")
@@ -696,6 +699,19 @@ Deno.serve(async (req) => {
     if (!text || text.length < 50) {
       await supabase.from("live_contract_imports").update({ status: "failed", error: "Could not extract text from file" }).eq("id", imp.id);
       throw new Error("No extractable text. The PDF appears to be empty or unreadable.");
+    }
+
+    // Charge before any AI work runs; no credits and no overage allowance means no analysis.
+    const usageError = await recordContractUsage(supabase, {
+      userId: imp.user_id || user.id,
+      accountId: imp.account_id,
+      importId: imp.id,
+      fileName: imp.file_name || null,
+      pageCount,
+    });
+    if (usageError) {
+      await supabase.from("live_contract_imports").update({ status: "failed", error: "Not enough credits to analyze this contract" }).eq("id", imp.id);
+      return new Response(JSON.stringify({ error: "Not enough credits to analyze this contract" }), { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     log("Calling AI", { textLen: text.length });
@@ -1296,14 +1312,6 @@ Deno.serve(async (req) => {
       event_details: { confidence: extracted.confidence, fields: fieldRows.length, schedules: sched.length, risks: flags.length, page_count: pageCount },
     });
 
-    // Record AI Smart Ingestion usage (idempotent per contract import)
-    await recordContractUsage(supabase, {
-      userId: imp.user_id || user.id,
-      accountId: imp.account_id,
-      importId: imp.id,
-      fileName: imp.file_name || null,
-      pageCount,
-    });
 
     // Fire-and-forget reconciliation against existing Recouply invoices.
     // Tasks are NOT created until contract is published (handled inside contract-reconcile).

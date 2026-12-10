@@ -1,3 +1,4 @@
+import { userCanWrite } from "../_shared/accessGuard.ts";
 // Recomputes finance-grade MRR/ARR/ACV/TCV for a single live contract import
 // (or all imports in the caller's account) and caches the result on
 // `live_contract_imports.metrics_jsonb` + `metrics_computed_at`.
@@ -72,6 +73,7 @@ Deno.serve(async (req) => {
           admin.from("contract_invoice_schedules").select("*").eq("import_id", id),
         ]);
         if (!imp) continue;
+        if (!(await userCanWrite(admin, userData.user.id, imp.account_id))) { errors.push({ id, error: "forbidden" }); continue; }
 
         // Pull structured components if the extractor stored them under
         // field_group='commercial' / field_key='recurring_components' as JSON.

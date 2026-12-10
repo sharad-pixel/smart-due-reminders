@@ -1,3 +1,4 @@
+import { userCanAccessDocument } from "../_shared/accessGuard.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -51,6 +52,9 @@ serve(async (req) => {
 
     if (docError) {
       throw new Error(`Document not found: ${docError.message}`);
+    }
+    if (!(await userCanAccessDocument(supabaseClient, user.id, document))) {
+      throw new Error("Document not found");
     }
 
     // Analyze document based on category using Lovable AI

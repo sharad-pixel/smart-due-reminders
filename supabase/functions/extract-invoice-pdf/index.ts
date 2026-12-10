@@ -118,7 +118,7 @@ Deno.serve(async (req) => {
       .eq('user_id', user.id)
       .single();
 
-    if (fileErr || !scannedFile) {
+    if (fileErr || !scannedFile || (scannedFile.drive_connections && scannedFile.drive_connections.user_id !== user.id)) {
       return new Response(JSON.stringify({ error: 'File not found' }), {
         status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });

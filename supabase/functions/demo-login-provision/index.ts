@@ -1,3 +1,4 @@
+import { platformAdminGuard } from "../_shared/accessGuard.ts";
 // Provisions (or refreshes) the shared demo auth user and returns credentials
 // so the client can sign in. The demo user is granted admin privileges so it
 // can call demo-workspace-seed to reset data.
@@ -21,6 +22,7 @@ Deno.serve(async (req) => {
         status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+  { const denied = await platformAdminGuard(req); if (denied) return denied; }
 
     const admin = createClient(
       Deno.env.get("SUPABASE_URL")!,

@@ -1,3 +1,4 @@
+import { guardAdminClient } from "../_shared/accessGuard.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -47,7 +48,14 @@ Deno.serve(async (req) => {
     if (body.include_docs_scope) scopes.push('https://www.googleapis.com/auth/documents');
     const scope = scopes.join(' ');
     const origin = body.origin || supabaseUrl;
-    const state = btoa(JSON.stringify({ userId: user.id, origin }));
+    // One-time nonce binds the OAuth callback to this signed-in user.
+    const nonce = crypto.randomUUID();
+    const { error: nonceErr } = await guardAdminClient().from('oauth_states').insert({
+      user_id: user.id, provider: 'google_drive', state: nonce,
+      expires_at: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+    });
+    if (nonceErr) throw new Error('Could not start Google Drive connection');
+    const state = btoa(JSON.stringify({ userId: user.id, origin, nonce }));
 
     // If user signed in with Google, use their email as login_hint for seamless auth
     const isGoogleUser = user.app_metadata?.provider === 'google' || 

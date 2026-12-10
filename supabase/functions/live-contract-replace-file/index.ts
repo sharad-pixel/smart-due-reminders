@@ -44,7 +44,8 @@ Deno.serve(async (req) => {
     if (upErr) throw new Error(`Upload: ${upErr.message}`);
 
     // Best-effort remove old file
-    if (imp.storage_path) {
+    // Only remove files stored inside this account's own folder.
+    if (imp.storage_path && String(imp.storage_path).startsWith(`${imp.account_id}/`)) {
       await supabase.storage.from("live-contracts").remove([imp.storage_path]).catch(() => {});
     }
 

@@ -1,3 +1,4 @@
+import { isAccountOwner } from "../_shared/accessGuard.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -90,6 +91,13 @@ serve(async (req) => {
     // Get effective account ID
     const { data: effectiveAccountId } = await supabaseAdmin.rpc('get_effective_account_id', { p_user_id: user.id });
     const accountId = effectiveAccountId || user.id;
+
+    // Only the account owner may replace the company's Stripe keys.
+    if (!(await isAccountOwner(supabaseAdmin, { userId: user.id, email: user.email ?? null, isService: false }, accountId))) {
+      return new Response(JSON.stringify({ error: 'Only the account owner can change Stripe credentials' }), {
+        status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
     // Upsert stripe integration with encrypted key
     const { error: upsertError } = await supabaseAdmin

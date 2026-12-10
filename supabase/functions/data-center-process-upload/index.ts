@@ -1,3 +1,4 @@
+import { userCanWrite } from "../_shared/accessGuard.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -94,6 +95,12 @@ serve(async (req) => {
     if (userError || !user) throw new Error("Unauthorized");
 
     const { uploadId, rows, mappings, fileType, batchIndex = 0, totalBatches = 1, isLastBatch = true }: ProcessRequest = await req.json();
+    {
+      const { data: upl } = await supabase.from("data_center_uploads").select("user_id").eq("id", uploadId).maybeSingle();
+      if (!upl || !(await userCanWrite(supabase, user.id, upl.user_id))) {
+        return new Response(JSON.stringify({ error: "Upload not found" }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+    }
 
     console.log(`Processing upload ${uploadId}: batch ${batchIndex + 1}/${totalBatches}, ${rows.length} rows, fileType: ${fileType}`);
 

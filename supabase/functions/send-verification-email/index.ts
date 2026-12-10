@@ -32,6 +32,15 @@ serve(async (req: Request): Promise<Response> => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
+    // The address must be the one on that sign-in account, so nobody can verify someone else's email.
+    const { data: authUser } = await supabase.auth.admin.getUserById(userId);
+    if (!authUser?.user?.email || authUser.user.email.toLowerCase() !== String(email).toLowerCase()) {
+      return new Response(
+        JSON.stringify({ error: "Email does not match this account" }),
+        { status: 403, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
     const token = crypto.randomUUID() + "-" + crypto.randomUUID();
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 

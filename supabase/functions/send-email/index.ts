@@ -1,3 +1,4 @@
+import { guardAdminClient, isRecouplyAdmin } from "../_shared/accessGuard.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { isCircuitOpen, recordFailure, recordSuccess } from '../_shared/rateLimiting.ts';
@@ -123,6 +124,13 @@ serve(async (req) => {
       return new Response(
         JSON.stringify({ error: "Unauthorized" }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    // Direct calls from the app are limited to Recouply platform admins.
+    if (!(await isRecouplyAdmin(guardAdminClient(), user.id))) {
+      return new Response(
+        JSON.stringify({ error: "Forbidden" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
   }

@@ -1,3 +1,4 @@
+import { getCaller, isMemberOfAccount, userCanWrite } from "../_shared/accessGuard.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { Resend } from "https://esm.sh/resend@2.0.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -107,6 +108,18 @@ const handler = async (req: Request): Promise<Response> => {
         JSON.stringify({ error: "Missing required fields" }),
         { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
       );
+    }
+
+    const caller = await getCaller(req, supabase);
+    if (!caller) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { "Content-Type": "application/json", ...corsHeaders } });
+    }
+    {
+      const { data: t } = await supabase.from("collection_tasks").select("user_id").eq("id", taskId).maybeSingle();
+      const okTask = !!t && (caller.isService || await userCanWrite(supabase, caller.userId, t.user_id));
+      if (!okTask || !(await isMemberOfAccount(supabase, mentionedUserId, t!.user_id))) {
+        return new Response(JSON.stringify({ error: "Task not found" }), { status: 404, headers: { "Content-Type": "application/json", ...corsHeaders } });
+      }
     }
 
     const { data: mentionedUser, error: userError } = await supabase

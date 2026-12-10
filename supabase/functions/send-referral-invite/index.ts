@@ -1,3 +1,4 @@
+import { getCaller, guardAdminClient } from "../_shared/accessGuard.ts";
 import { wrapEnterpriseEmail, BRAND } from "../_shared/enterpriseEmailTemplate.ts";
 
 const corsHeaders = {
@@ -26,9 +27,20 @@ Deno.serve(async (req) => {
     const resend = new Resend(resendApiKey);
 
     const body: ReferralInviteRequest = await req.json();
-    const { email, referralCode, referrerName, referrerCompany, signupLink } = body;
+    const caller = await getCaller(req, guardAdminClient());
+    if (!caller || caller.isService) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    const { data: refProfile } = await guardAdminClient().from('profiles').select('name, company_name').eq('id', caller.userId).maybeSingle();
+    const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+    const { email, referralCode } = body;
+    const referrerName = esc(refProfile?.name || 'A Recouply user');
+    const referrerCompany = esc(refProfile?.company_name || '');
+    const signupLink = `https://recouply.ai/signup?ref=${encodeURIComponent(String(referralCode ?? ''))}`;
 
-    if (!email || !signupLink) {
+    if (!email || !referralCode) {
       return new Response(JSON.stringify({ error: 'Missing required fields' }), {
         status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });

@@ -1,3 +1,4 @@
+import { getCaller } from "../_shared/accessGuard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
 const corsHeaders = {
@@ -64,7 +65,13 @@ Deno.serve(async (req) => {
       // If userId is provided, verify it actually belongs to the blocked email
       // before deleting, to prevent attackers from deleting arbitrary accounts
       // by supplying any victim's UUID alongside a known blocked email.
-      if (userId) {
+      // Only the signed-in user themself (or the backend) may trigger deletion of their own account.
+      const caller = userId ? await getCaller(req, supabase) : null;
+      const callerOwnsAccount = !!caller && (caller.isService || caller.userId === userId);
+      if (userId && !callerOwnsAccount) {
+        console.warn('Refusing blocked-user deletion: caller is not the account holder');
+      }
+      if (userId && callerOwnsAccount) {
         const { data: targetProfile } = await supabase
           .from('profiles')
           .select('id, email')

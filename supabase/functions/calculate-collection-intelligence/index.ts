@@ -1,3 +1,4 @@
+import { userCanWrite } from "../_shared/accessGuard.ts";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -204,6 +205,10 @@ Deno.serve(async (req) => {
     // Determine debtor IDs to process
     let debtorIds: string[] = [];
     if (debtor_id && !recalculate_all) {
+      const { data: owned } = await supabase.from("debtors").select("user_id").eq("id", debtor_id).maybeSingle();
+      if (!owned || !(await userCanWrite(supabase, user.id, owned.user_id))) {
+        return new Response(JSON.stringify({ error: "Account not found" }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
       debtorIds = [debtor_id];
     } else {
       // Fetch all active debtor IDs for this user

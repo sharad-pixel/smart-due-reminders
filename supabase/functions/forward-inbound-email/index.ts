@@ -1,3 +1,4 @@
+import { effectiveAccountId, getCaller, userCanRead } from "../_shared/accessGuard.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -40,7 +41,24 @@ serve(async (req) => {
       );
     }
 
-    console.log(`[FORWARD] Forwarding ${email_ids.length} emails to ${forward_to}`);
+    const caller = await getCaller(req, supabase);
+    if (!caller || caller.isService) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    // Forwarding is allowed only to the caller's own address or an active member of their team.
+    const accountForForward = await effectiveAccountId(supabase, caller.userId);
+    const target = String(forward_to).trim().toLowerCase();
+    let allowedTarget = target === (caller.email ?? "").toLowerCase();
+    if (!allowedTarget) {
+      const { data: members } = await supabase.from("account_users").select("email, user_id, status").eq("account_id", accountForForward).eq("status", "active");
+      const { data: ownerProfile } = await supabase.from("profiles").select("email").eq("id", accountForForward).maybeSingle();
+      allowedTarget = (members || []).some((m: any) => (m.email ?? "").toLowerCase() === target) || (ownerProfile?.email ?? "").toLowerCase() === target;
+    }
+    if (!allowedTarget) {
+      return new Response(JSON.stringify({ error: "Emails can only be forwarded to you or your team" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
+    console.log(`[FORWARD] Forwarding ${email_ids.length} emails`);
 
     // Fetch emails to forward
     const { data: emails, error: fetchError } = await supabase
@@ -50,6 +68,11 @@ serve(async (req) => {
 
     if (fetchError || !emails) {
       throw new Error(`Failed to fetch emails: ${fetchError?.message}`);
+    }
+    for (const e of emails) {
+      if (!(await userCanRead(supabase, caller.userId, e.user_id))) {
+        return new Response(JSON.stringify({ error: "Email not found" }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
     }
 
     let forwarded = 0;

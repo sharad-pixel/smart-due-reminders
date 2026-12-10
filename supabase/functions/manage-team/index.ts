@@ -305,6 +305,15 @@ Deno.serve(async (req) => {
     const isActiveMember = membershipCheck && membershipCheck.status === 'active';
     const isReadOnlyAction = action === 'list' || action === 'getAssignedTasksCount';
 
+    // Roles granted through invites or role changes are limited to admin, member and viewer.
+    // Ownership changes go only through transfer_ownership, which requires the current owner.
+    if (role !== undefined && role !== null && !['admin', 'member', 'viewer'].includes(role)) {
+      return new Response(
+        JSON.stringify({ error: 'Invalid role' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     // Allow read-only actions for any active team member
     if (!isOwnerOrAdmin && !isStandaloneOwner && !(isActiveMember && isReadOnlyAction)) {
       return new Response(

@@ -1,3 +1,4 @@
+import { userCanWrite } from "../_shared/accessGuard.ts";
 // ⚠️ EMAIL DOMAIN WARNING ⚠️
 // This function generates email templates.
 // Any FROM email MUST use verified domain: send.inbound.services.recouply.ai
@@ -126,6 +127,19 @@ Deno.serve(async (req) => {
 
     if (channel === 'email' && subject) {
       updateData.subject_template = subject;
+    }
+
+    // The step must belong to one of the caller's own workflows.
+    const { data: stepRow } = await supabaseClient
+      .from('collection_workflow_steps')
+      .select('id, collection_workflows!inner(user_id)')
+      .eq('id', stepId)
+      .maybeSingle();
+    const stepOwner = (stepRow as any)?.collection_workflows?.user_id;
+    if (!stepRow || !(await userCanWrite(supabaseClient, userData.user.id, stepOwner))) {
+      return new Response(JSON.stringify({ error: 'Workflow step not found' }), {
+        status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     const { error: updateError } = await supabaseClient

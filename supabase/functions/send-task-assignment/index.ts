@@ -1,3 +1,4 @@
+import { getCaller, isMemberOfAccount, userCanWrite } from "../_shared/accessGuard.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { Resend } from "https://esm.sh/resend@2.0.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -175,6 +176,13 @@ const handler = async (req: Request): Promise<Response> => {
       );
     }
 
+    {
+      const caller = await getCaller(req, supabase);
+      const okTask = !!caller && (caller.isService || await userCanWrite(supabase, caller.userId, task.user_id));
+      if (!okTask || !(await isMemberOfAccount(supabase, memberUserId, task.user_id))) {
+        return new Response(JSON.stringify({ error: "Task not found" }), { status: 404, headers: { "Content-Type": "application/json", ...corsHeaders } });
+      }
+    }
     console.log("[SEND-TASK-ASSIGNMENT] Task fetched:", task.id);
 
     // Fetch team member from profiles table

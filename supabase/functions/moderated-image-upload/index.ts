@@ -198,6 +198,15 @@ serve(async (req) => {
     const bucket = formData.get("bucket") as string || "org-logos";
     const storagePath = formData.get("storagePath") as string;
 
+    // Uploads may only go to approved buckets, inside the caller's own folder.
+    if (!["org-logos", "avatars", "documents"].includes(bucket) ||
+        (storagePath && (!storagePath.startsWith(`${user.id}/`) || storagePath.includes("..")))) {
+      return new Response(JSON.stringify({ error: "Invalid upload location" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     if (!file) {
       return new Response(JSON.stringify({ error: "No file provided" }), {
         status: 400,

@@ -1,3 +1,4 @@
+import { userCanWrite } from "../_shared/accessGuard.ts";
 // ⚠️ EMAIL DOMAIN WARNING ⚠️
 // This function sends emails via Resend.
 // The FROM email MUST use verified domain: send.inbound.services.recouply.ai
@@ -86,10 +87,10 @@ serve(async (req) => {
       // Fetch debtor
       const { data: debtor, error: debtorErr } = await supabaseClient
         .from("debtors")
-        .select("id, name, company_name, email, phone, outreach_paused")
+        .select("id, user_id, name, company_name, email, phone, outreach_paused")
         .eq("id", debtor_id)
         .single();
-      if (debtorErr || !debtor) throw new Error("Account not found");
+      if (debtorErr || !debtor || !(await userCanWrite(supabaseClient, user.id, debtor.user_id))) throw new Error("Account not found");
 
       // Check if outreach is paused
       if (debtor.outreach_paused === true) {
@@ -222,7 +223,7 @@ serve(async (req) => {
       .eq("id", draft_id)
       .single();
 
-    if (draftError || !draft) throw new Error("Draft not found");
+    if (draftError || !draft || !(await userCanWrite(supabaseClient, user.id, draft.user_id))) throw new Error("Draft not found");
 
     // CRITICAL: Prevent duplicate sends - check if already sent
     // NOTE: draft_status enum does NOT include 'sent'; use sent_at as the source of truth.

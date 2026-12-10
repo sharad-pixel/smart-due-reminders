@@ -1,3 +1,4 @@
+import { guardAdminClient, safeRedirect } from "../_shared/accessGuard.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { encryptToken } from "../_shared/tokenCrypto.ts";
 
@@ -14,7 +15,7 @@ Deno.serve(async (req) => {
     const clientSecret = Deno.env.get('GOOGLE_DRIVE_CLIENT_SECRET')!;
 
     // Parse state to extract origin and userId
-    let stateData: { userId?: string; origin?: string } = {};
+    let stateData: { userId?: string; origin?: string; nonce?: string } = {};
     let effectiveSiteUrl = 'https://recouply.ai';
 
     if (state) {
@@ -25,7 +26,7 @@ Deno.serve(async (req) => {
           origin: stateData.origin 
         }));
         if (stateData.origin) {
-          effectiveSiteUrl = stateData.origin;
+          effectiveSiteUrl = new URL(safeRedirect(`${stateData.origin}/`, `${effectiveSiteUrl}/`)).origin;
         }
       } catch (parseErr) {
         console.error('[DRIVE-CALLBACK] Failed to parse state:', parseErr);
@@ -43,6 +44,20 @@ Deno.serve(async (req) => {
       console.error('[DRIVE-CALLBACK] No userId in state');
       const errUrl = `${effectiveSiteUrl}/data-center?drive_status=error&drive_message=${encodeURIComponent('Invalid state: missing user')}`;
       return Response.redirect(errUrl, 302);
+    }
+
+    // The state must carry an unused, unexpired nonce issued to this same user.
+    {
+      const guard = guardAdminClient();
+      const { data: claimed } = await guard.from('oauth_states')
+        .update({ used_at: new Date().toISOString() })
+        .eq('provider', 'google_drive').eq('state', stateData.nonce ?? '').eq('user_id', userId)
+        .is('used_at', null).gt('expires_at', new Date().toISOString())
+        .select('id');
+      if (!stateData.nonce || !claimed?.length) {
+        const errUrl = `${effectiveSiteUrl}/data-center?drive_status=error&drive_message=${encodeURIComponent('Connection link expired. Please try again.')}`;
+        return Response.redirect(errUrl, 302);
+      }
     }
 
     const redirectUri = `${supabaseUrl}/functions/v1/google-drive-callback`;

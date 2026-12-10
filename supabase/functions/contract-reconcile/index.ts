@@ -1,3 +1,4 @@
+import { userCanWrite } from "../_shared/accessGuard.ts";
 // Reconcile a contract's billing schedule against existing Recouply invoices
 // for the same debtor, write reconciliation_status + candidates per row,
 // and (when contract is published) emit collection_tasks for missing/unclear/extra.
@@ -197,6 +198,7 @@ Deno.serve(async (req) => {
       .eq("id", importId)
       .maybeSingle();
     if (!imp) return json({ error: "Contract not found" }, 404);
+    if (!(await userCanWrite(supabase, user.id, imp.account_id))) return json({ error: "Contract not found" }, 404);
 
     const { data: schedules } = await supabase
       .from("contract_invoice_schedules")

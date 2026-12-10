@@ -1,3 +1,4 @@
+import { getCaller, canWriteAccount } from "../_shared/accessGuard.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -32,6 +33,14 @@ serve(async (req) => {
       apiVersion: "2025-08-27.basil",
     });
 
+    // Only a signed-in member with write access to the purchasing account may apply it.
+    const caller = await getCaller(req, admin);
+    if (!caller) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const session = await stripe.checkout.sessions.retrieve(sessionId);
     if (session.payment_status !== "paid") {
       return new Response(JSON.stringify({ status: "unpaid", payment_status: session.payment_status }), {
@@ -45,6 +54,12 @@ serve(async (req) => {
     const userId = session.metadata?.user_id ?? null;
     const service = (session.metadata?.service === "ingestion" ? "smart_ingestion" : "asc606");
     const pi = (session.payment_intent as string | null) ?? null;
+
+    if (accountId && !(await canWriteAccount(admin, caller, accountId))) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     if (!accountId || credits <= 0 || !kind) {
       return new Response(JSON.stringify({ error: "Session metadata incomplete" }), {
@@ -77,7 +92,13 @@ serve(async (req) => {
         created_by: userId,
         service,
       });
-      if (ledErr && ledErr.code !== "23505") throw ledErr;
+      if (ledErr?.code === "23505") {
+        // Another request already recorded this purchase; never add the credits twice.
+        return new Response(JSON.stringify({ status: "already_applied" }), {
+          status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (ledErr) throw ledErr;
 
       await admin.from("asc606_credit_wallets").upsert(
         { account_id: accountId, stripe_customer_id: (session.customer as string) ?? null },
@@ -109,7 +130,13 @@ serve(async (req) => {
         created_by: userId,
         service,
       });
-      if (ledErr && ledErr.code !== "23505") throw ledErr;
+      if (ledErr?.code === "23505") {
+        // Another request already recorded this purchase; never add the credits twice.
+        return new Response(JSON.stringify({ status: "already_applied" }), {
+          status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (ledErr) throw ledErr;
 
       const { data: w } = await admin.from("asc606_credit_wallets")
         .select("pending_overage_credits").eq("account_id", accountId).maybeSingle();

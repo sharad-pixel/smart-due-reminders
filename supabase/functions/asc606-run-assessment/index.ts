@@ -103,6 +103,15 @@ serve(async (req) => {
     }
     userId = user.id;
 
+    // Card-paid runs are started only by the payment webhook. A signed-in user always pays with credits,
+    // and cannot reuse another checkout to skip the charge.
+    if (!trustedStripeRun && (method === "stripe_one_time" || stripeSessionId)) {
+      return new Response(JSON.stringify({ error: "Card-paid reviews start automatically after payment" }), {
+        status: 402,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     contract = await loadContract(admin, contractId);
     if (!contract) throw new Error("Contract not found");
 

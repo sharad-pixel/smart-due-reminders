@@ -77,7 +77,7 @@ Deno.serve(async (req) => {
         try { await supabase.from(t).delete().eq("import_id", importId); } catch (_) { /* ignore missing tables */ }
       }
       if (imp.storage_path) {
-        try { await supabase.storage.from("live-contracts").remove([imp.storage_path]); } catch (_) { /* ignore */ }
+        try { if (imp.storage_path && String(imp.storage_path).startsWith(`${imp.account_id}/`)) await supabase.storage.from("live-contracts").remove([imp.storage_path]); } catch (_) { /* ignore */ }
       }
       const { error: delErr } = await supabase.from("live_contract_imports").delete().eq("id", importId);
       if (delErr) return json({ error: delErr.message }, 500);

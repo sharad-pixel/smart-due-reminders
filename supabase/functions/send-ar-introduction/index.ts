@@ -1,3 +1,4 @@
+import { guardAdminClient, userCanWrite } from "../_shared/accessGuard.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { wrapEnterpriseEmail, BRAND } from "../_shared/enterpriseEmailTemplate.ts";
@@ -92,6 +93,19 @@ serve(async (req) => {
   }
 
   const { debtorIds, customMessage, businessName, replyTo }: SendIntroRequest = requestBody;
+  // Every requested customer must belong to an account the caller can write to.
+  if (Array.isArray(debtorIds) && debtorIds.length) {
+    const unique = [...new Set(debtorIds)];
+    const guard = guardAdminClient();
+    const owners: Record<string, boolean> = {};
+    for (let i = 0; i < unique.length; i += 200) {
+      const { data: rows } = await guard.from("debtors").select("id, user_id").in("id", unique.slice(i, i + 200));
+      for (const r of rows || []) owners[r.id] = isServiceRole ? r.user_id === userId : await userCanWrite(guard, userId, r.user_id);
+    }
+    if (unique.some((id) => !owners[id])) {
+      return new Response(JSON.stringify({ error: "One or more customers were not found" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+  }
 
   if (!debtorIds?.length) {
     return new Response(

@@ -1,3 +1,4 @@
+import { userCanRead } from "../_shared/accessGuard.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 
 const corsHeaders = {
@@ -65,6 +66,7 @@ Deno.serve(async (req) => {
       .eq("id", importId)
       .maybeSingle();
     if (impErr || !imp) return json({ error: "Contract not found" }, 404);
+    if (!(await userCanRead(admin, userData.user.id, imp.account_id))) return json({ error: "Contract not found" }, 404);
 
     const { data: ext } = await admin
       .from("live_contract_extractions")

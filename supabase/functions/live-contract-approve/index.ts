@@ -1,3 +1,4 @@
+import { userCanWrite } from "../_shared/accessGuard.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -82,6 +83,7 @@ Deno.serve(async (req) => {
 
     const { data: imp } = await supabase.from("live_contract_imports").select("*").eq("id", importId).single();
     if (!imp) throw new Error("Import not found");
+    if (!(await userCanWrite(supabase, user.id, imp.account_id))) return new Response(JSON.stringify({ error: "Not authorized" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     if (action === "reject") {
       await supabase.from("live_contract_imports").update({ status: "rejected" }).eq("id", imp.id);

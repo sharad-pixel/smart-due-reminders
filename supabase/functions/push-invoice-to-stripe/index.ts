@@ -1,3 +1,4 @@
+import {  } from "../_shared/accessGuard.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
@@ -103,13 +104,14 @@ function parseLineBillingPeriod(bp: string | null | undefined): { start: number;
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
-    const { supa, stripeKey } = await resolveStripeContext(req.headers.get("Authorization"));
+    const { supa, stripeKey, accountId } = await resolveStripeContext(req.headers.get("Authorization"));
     const { invoice_id, finalize, action } = await req.json();
     if (!invoice_id) throw new Error("invoice_id required");
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
 
     const { data: inv } = await supa.from("invoices").select("*").eq("id", invoice_id).maybeSingle();
     if (!inv) throw new Error("Invoice not found");
+    if (inv.user_id !== accountId) throw new Error("Invoice not found");
 
     // Void action — called when the invoice is Canceled/Voided in Recouply so
     // Stripe reflects the same terminal state. Draft invoices in Stripe must be
