@@ -52,3 +52,17 @@ See stage0-characterization.md for executed-current-behavior cases versus desire
 5. Published source/function parity and deployed schedule execution remain unverified; Stage 0 makes no changes to obtain them.
 
 Stage 0 tooling is implemented, but these blockers mean it is **not yet a complete release-safety clearance**. Do not proceed to financial/billing/messaging remediation on the basis of the 122 tests alone. Follow stage0-isolation-rollback.md for safe next steps and rollback; preserve functionality and historical financial/usage records.
+
+## Blocker checklist — updated 2026-12-10 (security triage)
+| Blocker | Status |
+|---|---|
+| Quick security scan | Done — 0 findings |
+| Deep security scan | Running — results not yet recorded |
+| Dependency triage | Done — 86 rows: P0 0, P1 8, P2 42, P3 36 (`stage0-dependency-triage.md`) |
+| P1 dependency fixes (xlsx; MCP SDK via mcp-js) | Open — need approval |
+| Type baseline (plan A) | Open |
+| Isolated infra / migration parity (plan B) | Open — needs approval |
+| Backup verification (plan C) | Open — owner action |
+| Published parity (plan D) | Open |
+
+Stage 0 remains **BLOCKED**.
