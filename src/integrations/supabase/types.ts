@@ -7190,7 +7190,9 @@ export type Database = {
           id: string
           included_invoices_used: number
           last_updated_at: string | null
+          metering_version: number
           month: string
+          monthly_invoice_count: number
           overage_charges_total: number
           overage_invoices: number
           user_id: string
@@ -7201,7 +7203,9 @@ export type Database = {
           id?: string
           included_invoices_used?: number
           last_updated_at?: string | null
+          metering_version?: number
           month: string
+          monthly_invoice_count?: number
           overage_charges_total?: number
           overage_invoices?: number
           user_id: string
@@ -7211,10 +7215,125 @@ export type Database = {
           id?: string
           included_invoices_used?: number
           last_updated_at?: string | null
+          metering_version?: number
           month?: string
+          monthly_invoice_count?: number
           overage_charges_total?: number
           overage_invoices?: number
           user_id?: string
+        }
+        Relationships: []
+      }
+      invoice_usage_activity: {
+        Row: {
+          account_id: string
+          actor_id: string | null
+          actor_kind: string
+          actor_name: string | null
+          amount: number | null
+          balance: number | null
+          currency: string
+          event_type: string
+          historical: boolean
+          id: string
+          invoice_id: string
+          invoice_number: string | null
+          month: string
+          notes: string | null
+          occurred_at: string
+          payment_method: string | null
+          previous_balance: number | null
+          previous_status: string | null
+          reason: string | null
+          reference_number: string | null
+          source: string | null
+          status: string | null
+          transaction_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          actor_id?: string | null
+          actor_kind: string
+          actor_name?: string | null
+          amount?: number | null
+          balance?: number | null
+          currency?: string
+          event_type: string
+          historical?: boolean
+          id?: string
+          invoice_id: string
+          invoice_number?: string | null
+          month: string
+          notes?: string | null
+          occurred_at?: string
+          payment_method?: string | null
+          previous_balance?: number | null
+          previous_status?: string | null
+          reason?: string | null
+          reference_number?: string | null
+          source?: string | null
+          status?: string | null
+          transaction_id?: string | null
+        }
+        Update: {
+          account_id?: string
+          actor_id?: string | null
+          actor_kind?: string
+          actor_name?: string | null
+          amount?: number | null
+          balance?: number | null
+          currency?: string
+          event_type?: string
+          historical?: boolean
+          id?: string
+          invoice_id?: string
+          invoice_number?: string | null
+          month?: string
+          notes?: string | null
+          occurred_at?: string
+          payment_method?: string | null
+          previous_balance?: number | null
+          previous_status?: string | null
+          reason?: string | null
+          reference_number?: string | null
+          source?: string | null
+          status?: string | null
+          transaction_id?: string | null
+        }
+        Relationships: []
+      }
+      invoice_usage_entries: {
+        Row: {
+          account_id: string
+          currency: string
+          entry_reason: string
+          first_counted_at: string
+          id: string
+          invoice_id: string
+          invoice_number: string | null
+          month: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          currency?: string
+          entry_reason: string
+          first_counted_at?: string
+          id?: string
+          invoice_id: string
+          invoice_number?: string | null
+          month: string
+        }
+        Update: {
+          account_id?: string
+          currency?: string
+          entry_reason?: string
+          first_counted_at?: string
+          id?: string
+          invoice_id?: string
+          invoice_number?: string | null
+          month?: string
         }
         Relationships: []
       }
@@ -12822,6 +12941,10 @@ export type Database = {
         Returns: number
       }
       get_effective_account_id: { Args: { p_user_id: string }; Returns: string }
+      get_invoice_usage_month: {
+        Args: { p_account_id: string }
+        Returns: number
+      }
       get_owner_account_info: {
         Args: { p_account_id: string }
         Returns: {
@@ -12971,6 +13094,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      refresh_monthly_invoice_usage: {
+        Args: { p_account_id: string }
+        Returns: number
+      }
       request_clm_revision_review: {
         Args: { p_emails: string[]; p_revision_id: string }
         Returns: undefined
@@ -12998,6 +13125,10 @@ export type Database = {
           p_title?: string
         }
         Returns: string
+      }
+      seed_monthly_invoice_usage: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       set_contract_lifecycle: {
         Args: {

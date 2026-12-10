@@ -36,3 +36,5 @@
 - Keep consulting service copy (packages, process, FAQs) in src/lib/consultingServices.ts and render service pages from it; this keeps the service pages and the Services overview consistent.
 - Render small-business setup from shared service data and a reusable marketing section on Pricing and Services, with the existing contact intent flow; this keeps scope, starting price and inquiries consistent.
 - Render platform notices and digest chrome with the shared enterprise email template, independently of workspace color overrides; this keeps system notices consistent without changing white-label customer outreach.
+
+- Meter calendar-month invoices in a unique account/invoice/month database ledger and record invoice/transaction activity through immutable, account-scoped triggers; settlement must not erase monthly usage, retries must not increment charges, and actor attribution must come from authenticated sessions or recorded transaction actors.

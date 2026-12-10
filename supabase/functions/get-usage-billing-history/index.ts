@@ -1,3 +1,4 @@
+import { wasInvoiceActiveInMonth } from "../_shared/monthlyInvoiceUsage.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 
@@ -53,6 +54,9 @@ Deno.serve(async (req) => {
     const { data: effectiveAccountId } = await supabaseClient
       .rpc('get_effective_account_id', { p_user_id: user.id });
     const accountId = effectiveAccountId || user.id;
+
+    const { error: meterError } = await supabaseClient.rpc('refresh_monthly_invoice_usage', { p_account_id: accountId });
+    if (meterError) throw meterError;
 
     // Get user's plan info
     const { data: profile } = await supabaseClient
@@ -222,39 +226,15 @@ Deno.serve(async (req) => {
     // which were active during each historical billing period.
     // We need: created_at (when it became active), payment_date / updated_at
     // (when it was resolved), status, and currency.
-    const { data: allInvoices, error: invoicesError } = await supabaseClient
-      .from('invoices')
-      .select('id, created_at, status, payment_date, updated_at, amount_outstanding, currency')
-      .eq('user_id', accountId);
-
-    if (invoicesError) {
-      logStep("Error fetching invoices (non-blocking)", { error: invoicesError.message });
+    const allInvoices: Array<{ id: string; created_at: string; status: string; payment_date: string | null; amount_outstanding: number | null; currency: string | null }> = [];
+    for (let offset = 0; ; offset += 1000) {
+      const { data: page, error } = await supabaseClient.from('invoices')
+        .select('id, created_at, status, payment_date, amount_outstanding, currency')
+        .eq('user_id', accountId).order('id').range(offset, offset + 999);
+      if (error) throw error;
+      allInvoices.push(...(page ?? []));
+      if (!page || page.length < 1000) break;
     }
-
-    const ACTIVE_STATUSES = new Set(['Open', 'InPaymentPlan', 'PartiallyPaid']);
-    // Statuses that mean the invoice is no longer consuming capacity
-    const RESOLVED_STATUSES = new Set(['Paid', 'Settled', 'Canceled', 'Voided', 'Disputed', 'FinalInternalCollections']);
-
-    // For each invoice, determine its "active window":
-    // - active_from: created_at
-    // - active_until: null (still active), or the date it left the active pool
-    //   We use payment_date if available, otherwise fall back to updated_at for resolved statuses
-    const invoiceWindows = (allInvoices || []).map(inv => {
-      const activeFrom = new Date(inv.created_at);
-      let activeUntil: Date | null = null;
-
-      if (RESOLVED_STATUSES.has(inv.status)) {
-        // Use payment_date first, then updated_at as fallback
-        if (inv.payment_date) {
-          activeUntil = new Date(inv.payment_date);
-        } else if (inv.updated_at) {
-          activeUntil = new Date(inv.updated_at);
-        }
-      }
-      // If still in ACTIVE_STATUSES, activeUntil stays null (still consuming capacity)
-
-      return { id: inv.id, activeFrom, activeUntil, currency: inv.currency || 'USD', status: inv.status };
-    });
 
     // Build a richer picture: for each period, how many invoices were active
     const periodActiveCount: Record<string, { count: number; peak_overage: number; currency_breakdown: Record<string, number> }> = {};
@@ -267,16 +247,7 @@ Deno.serve(async (req) => {
       // An invoice was active during this period if:
       // 1. It was created (entered active pool) on or before the period ended, AND
       // 2. It was either still active (no resolution date) OR resolved AFTER the period started
-      const activeInPeriod = invoiceWindows.filter(inv => {
-        const enteredBeforePeriodEnded = inv.activeFrom <= periodEnd;
-        const wasActiveOrResolvedDuringPeriod =
-          inv.activeUntil === null || inv.activeUntil >= periodStart;
-
-        // Only count if it was ever an active status (not just created and immediately resolved)
-        const wasEverActive = ACTIVE_STATUSES.has(inv.status) || RESOLVED_STATUSES.has(inv.status);
-
-        return enteredBeforePeriodEnded && wasActiveOrResolvedDuringPeriod && wasEverActive;
-      });
+      const activeInPeriod = allInvoices.filter(inv => wasInvoiceActiveInMonth(inv, periodKey));
 
       const currencyBreakdown: Record<string, number> = {};
       for (const inv of activeInPeriod) {
@@ -326,11 +297,10 @@ Deno.serve(async (req) => {
         const stripe_period = billingPeriods[periodKey];
 
         // Use the larger of tracked usage or actual active count as the authoritative count
-        const trackedTotal = usage ? ((usage.included_invoices_used || 0) + (usage.overage_invoices || 0)) : 0;
         const erpActiveCount = activeData.count;
 
         // ERP consumption: use the higher signal
-        const effectiveCount = Math.max(trackedTotal, erpActiveCount);
+        const effectiveCount = usage?.metering_version === 1 ? usage.monthly_invoice_count : erpActiveCount;
         const overageCount = isUnlimited ? 0 : Math.max(0, effectiveCount - planLimit);
         const includedCount = Math.min(effectiveCount, isUnlimited ? effectiveCount : planLimit);
         const overageCharges = overageCount * OVERAGE_RATE;
@@ -341,7 +311,8 @@ Deno.serve(async (req) => {
           period_end: stripe_period?.period_end || periodEnd,
 
           // ERP consumption data
-          active_invoice_count: erpActiveCount,
+          active_invoice_count: effectiveCount,
+          metering_basis: usage?.metering_version === 1 ? "recorded_monthly" : "historical_estimate",
           plan_limit: isUnlimited ? null : planLimit,
           plan_type: planType,
 

@@ -1,3 +1,4 @@
+import InvoiceUsageAudit from "./InvoiceUsageAudit";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -36,6 +37,9 @@ interface IngestionChargesData {
 interface ConsumptionData {
   invoices: {
     used: number;
+    invoiceCount: number;
+    openingCount: number;
+    addedCount: number;
     limit: number;
     overage: number;
     overageCharges: number;
@@ -127,6 +131,9 @@ const ConsumptionTracker = () => {
         setConsumption({
           invoices: {
             used,
+            invoiceCount: usageData.monthly_invoice_count ?? 0,
+            openingCount: usageData.opening_invoice_count ?? 0,
+            addedCount: usageData.added_invoice_count ?? 0,
             limit,
             overage,
             overageCharges: usageData.overage_charges_total || calculatedOverageCharges,
@@ -388,9 +395,7 @@ const ConsumptionTracker = () => {
               </Badge>
             )}
             <Badge variant="outline" className="ml-auto">
-              {subscriptionTerm?.currentPeriodStart 
-                ? `${formatDate(subscriptionTerm.currentPeriodStart)} – ${formatDate(subscriptionTerm.currentPeriodEnd)}`
-                : consumption?.period ? formatPeriod(consumption.period) : 'Current Period'}
+              {consumption?.period ? formatPeriod(consumption.period) : 'Current Month'}
             </Badge>
             {subscriptionTerm?.currentPeriodEnd && (
               <Badge variant="outline">
@@ -406,9 +411,14 @@ const ConsumptionTracker = () => {
           
           {consumption && (
             <div className="space-y-3">
+              <div className="flex flex-wrap gap-2 text-sm">
+                <Badge variant="outline">Opening snapshot: {consumption.invoices.openingCount}</Badge>
+                <Badge variant="outline">Added this term: {consumption.invoices.addedCount}</Badge>
+                <Badge variant="secondary">Monthly total: {consumption.invoices.invoiceCount}</Badge>
+              </div>
               <div className="flex justify-between items-center text-sm">
                 <span className="text-muted-foreground">
-                  {consumption.invoices.used} of {consumption.invoices.limit} included invoices used
+                  {consumption.invoices.invoiceCount} invoices · {consumption.invoices.used} of {consumption.invoices.limit} included credits used
                 </span>
                 <span className={`font-semibold ${getUsageColor(consumption.invoices.percentUsed)}`}>
                   {Math.round(consumption.invoices.percentUsed)}%
@@ -440,12 +450,12 @@ const ConsumptionTracker = () => {
                 <div className="mt-4 p-4 rounded-lg border-2 border-amber-500/30 bg-amber-500/5">
                   <div className="flex items-center gap-2 mb-3">
                     <AlertTriangle className="h-5 w-5 text-amber-600" />
-                    <h4 className="font-semibold text-amber-800">Invoice Overages</h4>
+                    <h4 className="font-semibold text-amber-800">Credit Overages</h4>
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="text-center p-3 bg-amber-100/50 rounded-lg">
                       <p className="text-3xl font-bold text-amber-700">{consumption.invoices.overage}</p>
-                      <p className="text-xs text-amber-600">Overage Invoices</p>
+                      <p className="text-xs text-amber-600">Overage Credits</p>
                     </div>
                     <div className="text-center p-3 bg-amber-100/50 rounded-lg">
                       <p className="text-3xl font-bold text-amber-700">
@@ -455,8 +465,8 @@ const ConsumptionTracker = () => {
                     </div>
                   </div>
                   <div className="mt-3 text-sm text-amber-700 text-center">
-                    <span className="font-medium">{consumption.invoices.overage} invoices</span> × 
-                    <span className="font-medium ml-1">${consumption.invoices.overageRate.toFixed(2)}/invoice</span> = 
+                    <span className="font-medium">{consumption.invoices.overage} credits</span> × 
+                    <span className="font-medium ml-1">${consumption.invoices.overageRate.toFixed(2)}/credit</span> = 
                     <span className="font-bold ml-1">{formatPrice(consumption.invoices.overageCharges)}</span>
                   </div>
                 </div>
@@ -501,6 +511,8 @@ const ConsumptionTracker = () => {
             </div>
           )}
         </div>
+
+        <InvoiceUsageAudit refreshKey={refreshing} />
 
         <Separator />
 
@@ -586,7 +598,7 @@ const ConsumptionTracker = () => {
                 )}
                 {upcomingCharges.breakdown.overageCharges > 0 && (
                   <div className="flex justify-between text-sm text-amber-600">
-                    <span>Invoice Overages</span>
+                    <span>Credit Overages</span>
                     <span>{formatPrice(upcomingCharges.breakdown.overageCharges)}</span>
                   </div>
                 )}

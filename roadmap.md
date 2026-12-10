@@ -57,3 +57,7 @@
 - [x] Set user-selected Gemini 3.8 Flash as the library ingestion default; verify real content and private PDF extraction, evidenced SSP versus discounted contract totals, missing SSP preservation, reviewed saving/readback, original download and mobile layout.
 - [x] Zero balances for invoices settled by any terminal outcome, recalculate all account totals, preserve genuine partial balances, and verify the linked account plus an isolated cancellation/rewrite test.
 - [x] Add small-business setup starting at $999 on Pricing and Services, with compatible-tool scope and setup inquiries; verified starting-price test, contact selection and mobile layout.
+
+- [ ] Preserve calendar-month invoice usage through settlement; add account-scoped invoice activity and settlement audit; verify monthly rollover, deduplication and authenticated readback.
+
+- [ ] Show the opening invoice snapshot and subsequently added invoices under the current monthly term, with historical monthly activity logs.

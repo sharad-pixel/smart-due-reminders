@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
     // Demo account: unlimited, never over limit, no overage charges.
     if ((user.email || '').toLowerCase() === 'demo@recouply.ai') {
       const now = new Date();
-      const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const currentMonth = now.toISOString().slice(0, 7);
       return new Response(JSON.stringify({
         month: currentMonth,
         included_allowance: 999999,
@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
 
     // Get current month in YYYY-MM format
     const now = new Date();
-    const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const currentMonth = now.toISOString().slice(0, 7);
     logStep("Checking usage for month", { month: currentMonth });
 
     // Get account owner's profile and plan (use effective account ID)
@@ -175,118 +175,17 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Get or create usage record for current month (use effective account ID)
-    let { data: usage, error: usageError } = await supabaseClient
-      .from('invoice_usage')
-      .select('*')
-      .eq('user_id', accountId)
-      .eq('month', currentMonth)
-      .single();
-
-    if (usageError && usageError.code !== 'PGRST116') {
-      throw new Error(`Error fetching usage: ${usageError.message}`);
-    }
-
-    if (!usage) {
-      // Create usage record if it doesn't exist (only for account owner)
-      const { data: newUsage, error: createError } = await supabaseClient
-        .from('invoice_usage')
-        .insert({
-          user_id: accountId,
-          month: currentMonth,
-          included_invoices_used: 0,
-          overage_invoices: 0,
-          overage_charges_total: 0
-        })
-        .select()
-        .single();
-
-      if (createError) {
-        throw new Error(`Error creating usage record: ${createError.message}`);
-      }
-      usage = newUsage;
-      logStep("Created new usage record");
-    }
-
-    // IMPORTANT: If subscription is inactive and we have a populated usage record (e.g. subscription expired billing),
-    // treat invoice_usage as the source of truth so the UI can show account-level overages.
-    const subscriptionStatus = profile?.subscription_status || 'inactive';
-    const isInactiveSubscription = !['active', 'trialing'].includes(subscriptionStatus);
-    const planType = profile?.plan_type || 'free';
-    const isFreeTier = planType === 'free';
-
-    if (
-      isInactiveSubscription &&
-      isFreeTier &&
-      ((usage.included_invoices_used ?? 0) > 0 || (usage.overage_invoices ?? 0) > 0)
-    ) {
-      // IMPORTANT: use the plan invoice_limit as the allowance; if missing, default to Free (5)
-      const includedAllowance = plan.invoice_limit ?? 5;
-
-      // invoice_usage may be populated by older logic that only increments included_invoices_used.
-      // Derive a clean breakdown so UI shows e.g. 5/5 +10 overage (instead of 15/5).
-      const rawIncluded = usage.included_invoices_used ?? 0;
-      const rawOverage = usage.overage_invoices ?? 0;
-      const totalInvoicesUsed = rawIncluded + rawOverage;
-
-      const includedInvoicesUsed = Math.min(totalInvoicesUsed, includedAllowance);
-      const overageInvoices = Math.max(0, totalInvoicesUsed - includedAllowance);
-      const remaining = Math.max(0, includedAllowance - includedInvoicesUsed);
-      const isOverLimit = totalInvoicesUsed > includedAllowance;
-
-      logStep("Using invoice_usage record for account-level overages", {
-        subscriptionStatus,
-        includedInvoicesUsed,
-        overageInvoices,
-        overageChargesTotal: usage.overage_charges_total,
-      });
-
-      return new Response(JSON.stringify({
-        month: currentMonth,
-        included_allowance: includedAllowance,
-        included_invoices_used: includedInvoicesUsed,
-        overage_invoices: overageInvoices,
-        overage_charges_total: usage.overage_charges_total,
-        total_invoices_used: totalInvoicesUsed,
-        remaining_quota: remaining,
-        is_over_limit: isOverLimit,
-        plan_name: plan.name,
-        overage_rate: plan.overage_amount || 0,
-        is_team_member: isTeamMember,
-        billing_mode: 'account_overages'
-      }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 200,
-      });
-    }
-
-    // Count ALL active Open and InPaymentPlan invoices (not just current month)
-    // Use pagination to bypass the default 1000-row limit
-    const allCountableInvoices: Array<{ id: string; is_overage: boolean | null }> = [];
-    let offset = 0;
-    const PAGE_SIZE = 1000;
-    while (true) {
-      const { data: page, error: pageError } = await supabaseClient
-        .from('invoices')
-        .select('id, is_overage')
-        .eq('user_id', accountId)
-        .in('status', ['Open', 'InPaymentPlan', 'PartiallyPaid'])
-        .range(offset, offset + PAGE_SIZE - 1);
-
-      if (pageError) {
-        throw new Error(`Error counting invoices: ${pageError.message}`);
-      }
-      if (!page || page.length === 0) break;
-      allCountableInvoices.push(...page);
-      if (page.length < PAGE_SIZE) break;
-      offset += PAGE_SIZE;
-    }
-    const countableInvoices = allCountableInvoices;
-
-    // Each invoice consumes 2 credits — usage is tracked in credits, not raw invoice count
+    // The database ledger preserves invoices settled during this UTC month.
+    const { data: monthlyCount, error: meterError } = await supabaseClient
+      .rpc('refresh_monthly_invoice_usage', { p_account_id: accountId });
+    if (meterError) throw new Error(`Invoice metering failed: ${meterError.message}`);
+    const { count: openingCount, error: openingError } = await supabaseClient
+      .from('invoice_usage_entries').select('id', { count: 'exact', head: true })
+      .eq('account_id', accountId).eq('month', currentMonth).eq('entry_reason', 'opening_snapshot');
+    if (openingError) throw openingError;
+    const actualInvoiceCount = Number(monthlyCount ?? 0);
     const CREDITS_PER_INVOICE = 2;
     const CREDITS_PER_LIVE_CONTRACT = 5;
-    const actualInvoiceCount = countableInvoices?.length || 0;
     const actualInvoicesUsed = actualInvoiceCount * CREDITS_PER_INVOICE;
 
     // Count active Live Contracts and allocate 5 credits/month per contract
@@ -337,6 +236,11 @@ Deno.serve(async (req) => {
       overage_invoices: overageInvoices,
       overage_charges_total: overageChargesTotal,
       total_invoices_used: actualInvoicesUsed,
+      monthly_invoice_count: actualInvoiceCount,
+      opening_invoice_count: openingCount ?? 0,
+      added_invoice_count: actualInvoiceCount - (openingCount ?? 0),
+      credits_per_invoice: CREDITS_PER_INVOICE,
+      metering_basis: 'distinct_monthly_invoices',
       remaining_quota: remaining,
       is_over_limit: isOverLimit,
       plan_name: plan.name,

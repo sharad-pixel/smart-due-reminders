@@ -234,7 +234,7 @@ const UsageBillingLog = () => {
                         Consumption vs Limit
                       </TooltipTrigger>
                       <TooltipContent side="top" className="max-w-xs">
-                        Active invoice count (Open + InPaymentPlan + PartiallyPaid) measured at the end of each billing period vs your plan commitment.
+                        Recorded monthly invoice count, including invoices settled during the month. Older months without recorded activity are estimates.
                       </TooltipContent>
                     </Tooltip>
                   </TableHead>

@@ -120,6 +120,20 @@
       "when": 1796861071851,
       "tag": "0016_zero_terminal_invoice_balances",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796868358399,
+      "tag": "0017_monthly_invoice_usage_audit",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796868563432,
+      "tag": "0018_invoice_term_snapshot_and_legacy_history",
+      "breakpoints": true
     }
   ]
 }
