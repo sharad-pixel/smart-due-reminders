@@ -15,6 +15,8 @@ interface UsageData {
   invoiceAllowance: number | string;
   includedUsed: number;
   overageCount: number;
+  prepaidUsed: number;
+  walletBalance: number;
   totalUsed: number;
   remaining: number | string;
   isOverLimit: boolean;
@@ -73,6 +75,8 @@ export const UsageIndicator = () => {
         invoiceAllowance: data.included_allowance,
         includedUsed: data.included_invoices_used,
         overageCount: data.overage_invoices,
+        prepaidUsed: Number(data.prepaid_credits_used ?? 0),
+        walletBalance: Number(data.wallet_balance ?? 0),
         totalUsed: data.total_invoices_used,
         remaining: data.remaining_quota,
         isOverLimit: data.is_over_limit,
@@ -201,14 +205,23 @@ export const UsageIndicator = () => {
             </div>
           )}
 
-          {usage.overageCount > 0 && (
-            <div className="pt-2 border-t">
-              <p className="text-xs font-medium text-muted-foreground">
-                Recorded term overages: {usage.overageCount} credits ($
-                {(usage.overageCount * usage.overageRate).toFixed(2)})
-              </p>
+          <div className="grid grid-cols-3 gap-2 pt-2 border-t" data-testid="usage-buckets">
+            <div className="rounded-md border p-2">
+              <p className="text-[11px] text-muted-foreground">Included</p>
+              <p className="text-sm font-semibold text-foreground">{usage.includedUsed}</p>
+              <p className="text-[11px] text-muted-foreground">{isUnlimited ? "Unlimited" : `of ${usage.invoiceAllowance}`}</p>
             </div>
-          )}
+            <div className="rounded-md border p-2">
+              <p className="text-[11px] text-muted-foreground">Pre-paid</p>
+              <p className="text-sm font-semibold text-foreground">{usage.prepaidUsed}</p>
+              <p className="text-[11px] text-muted-foreground">{usage.walletBalance} left</p>
+            </div>
+            <div className="rounded-md border p-2">
+              <p className="text-[11px] text-muted-foreground">Overage</p>
+              <p className="text-sm font-semibold text-foreground">{usage.overageCount}</p>
+              <p className="text-[11px] text-muted-foreground">${(usage.overageCount * usage.overageRate).toFixed(2)}</p>
+            </div>
+          </div>
         </div>
       </div>
 
