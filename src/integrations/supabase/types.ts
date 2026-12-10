@@ -725,9 +725,12 @@ export type Database = {
           created_at: string
           created_by: string | null
           delta: number
+          effective_unit_price_cents: number | null
           id: string
           kind: string
           note: string | null
+          overage_credits: number | null
+          prepaid_credits: number | null
           reference_id: string | null
           service: string
           stripe_checkout_session_id: string | null
@@ -743,9 +746,12 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           delta: number
+          effective_unit_price_cents?: number | null
           id?: string
           kind: string
           note?: string | null
+          overage_credits?: number | null
+          prepaid_credits?: number | null
           reference_id?: string | null
           service?: string
           stripe_checkout_session_id?: string | null
@@ -760,9 +766,12 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           delta?: number
+          effective_unit_price_cents?: number | null
           id?: string
           kind?: string
           note?: string | null
+          overage_credits?: number | null
+          prepaid_credits?: number | null
           reference_id?: string | null
           service?: string
           stripe_checkout_session_id?: string | null
@@ -7187,6 +7196,7 @@ export type Database = {
       invoice_usage: {
         Row: {
           created_at: string | null
+          credit_allowance: number | null
           id: string
           included_invoices_used: number
           last_updated_at: string | null
@@ -7195,11 +7205,15 @@ export type Database = {
           monthly_invoice_count: number
           overage_charges_total: number
           overage_invoices: number
+          prepaid_credits_used: number
           user_id: string
+          wallet_metered_credits: number
+          wallet_overage_credits: number
         }
         ComputedFields: never
         Insert: {
           created_at?: string | null
+          credit_allowance?: number | null
           id?: string
           included_invoices_used?: number
           last_updated_at?: string | null
@@ -7208,10 +7222,14 @@ export type Database = {
           monthly_invoice_count?: number
           overage_charges_total?: number
           overage_invoices?: number
+          prepaid_credits_used?: number
           user_id: string
+          wallet_metered_credits?: number
+          wallet_overage_credits?: number
         }
         Update: {
           created_at?: string | null
+          credit_allowance?: number | null
           id?: string
           included_invoices_used?: number
           last_updated_at?: string | null
@@ -7220,7 +7238,10 @@ export type Database = {
           monthly_invoice_count?: number
           overage_charges_total?: number
           overage_invoices?: number
+          prepaid_credits_used?: number
           user_id?: string
+          wallet_metered_credits?: number
+          wallet_overage_credits?: number
         }
         Relationships: []
       }
@@ -13010,6 +13031,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      invoice_credit_allowance: {
+        Args: { p_account_id: string }
+        Returns: number
       }
       is_account_manager: {
         Args: { _account_id: string; _user_id: string }

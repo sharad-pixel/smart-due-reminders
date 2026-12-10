@@ -39,6 +39,7 @@ interface UsageMonth {
   included_invoices_used: number;
   overage_invoices: number;
   overage_charges_total: number;
+  prepaid_credits_used?: number;
   total_invoices_used: number;
   currency_breakdown: Record<string, number>;
   is_unlimited: boolean;
@@ -295,6 +296,7 @@ const UsageBillingLog = () => {
                                 : `${month.active_invoice_count} active · ${month.plan_limit} limit`
                               }
                             </div>
+                            {Number(month.prepaid_credits_used) > 0 && <div className="text-xs text-muted-foreground">{month.prepaid_credits_used} wallet credits used</div>}
                           </div>
                         </TableCell>
 
@@ -460,10 +462,10 @@ const UsageBillingLog = () => {
             </div>
             <div className="flex items-center gap-1.5">
               <div className="w-3 h-1.5 rounded-full bg-destructive" />
-              Over limit (${data.overage_rate.toFixed(2)}/invoice)
+              Overages apply only after included and wallet credits
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="italic">Consumption = active invoices (Open, InPaymentPlan, PartiallyPaid) at term end</span>
+              <span className="italic">Monthly invoices include the opening snapshot and additions, even when settled during the month.</span>
             </div>
           </div>
         </CardContent>

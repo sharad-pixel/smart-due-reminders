@@ -42,3 +42,4 @@
 - Render platform notices and digest chrome with the shared enterprise email template, independently of workspace color overrides; this keeps system notices consistent without changing white-label customer outreach.
 
 - Meter calendar-month invoices in a unique account/invoice/month database ledger and record invoice/transaction activity through immutable, account-scoped triggers; settlement must not erase monthly usage, retries must not increment charges, and actor attribution must come from authenticated sessions or recorded transaction actors.
+- Allocate invoice excess through the shared wallet in an atomic, persisted monthly meter; all usage views read the recorded allocation and partial prepaid balances are exhausted before overages, preventing duplicate charges and contradictory balances.

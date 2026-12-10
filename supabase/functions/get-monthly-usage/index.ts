@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { allocateUsageCredits, OVERAGE_CREDIT_RATE } from "../_shared/creditAllocation.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -204,15 +205,23 @@ Deno.serve(async (req) => {
     const liveContractCreditBoost = activeLiveContracts * CREDITS_PER_LIVE_CONTRACT;
 
     const baseAllowance = plan.invoice_limit || 0;
-    const includedAllowance = baseAllowance + liveContractCreditBoost;
+    const { data: allocation, error: allocationError } = await supabaseClient
+      .from('invoice_usage').select('credit_allowance, prepaid_credits_used, wallet_overage_credits')
+      .eq('user_id', accountId).eq('month', currentMonth).single();
+    if (allocationError) throw allocationError;
+    const { data: wallet, error: walletError } = await supabaseClient
+      .from('asc606_credit_wallets').select('balance_credits').eq('account_id', accountId).maybeSingle();
+    if (walletError) throw walletError;
+    const includedAllowance = Number(allocation.credit_allowance ?? (baseAllowance + liveContractCreditBoost));
 
     // Overage = total credits beyond plan allowance (high water mark model)
-    const includedInvoicesUsed = Math.min(actualInvoicesUsed, includedAllowance);
-    const overageInvoices = Math.max(0, actualInvoicesUsed - includedAllowance);
+    const { includedUsed: includedInvoicesUsed } = allocateUsageCredits(actualInvoicesUsed, includedAllowance, 0);
+    const prepaidCreditsUsed = Number(allocation.prepaid_credits_used ?? 0);
+    const overageInvoices = Number(allocation.wallet_overage_credits ?? 0);
     const remaining = Math.max(0, includedAllowance - includedInvoicesUsed);
-    const isOverLimit = actualInvoicesUsed > includedAllowance;
+    const isOverLimit = overageInvoices > 0;
     // Overage is priced per credit at $1.00 on-demand (matches CREDIT_PRICING.overagePerCredit).
-    const OVERAGE_PER_CREDIT = 1.00;
+    const OVERAGE_PER_CREDIT = OVERAGE_CREDIT_RATE;
     const overageChargesTotal = overageInvoices * OVERAGE_PER_CREDIT;
 
     logStep("Active credit usage v3 (with live contract allocation)", {
@@ -235,6 +244,8 @@ Deno.serve(async (req) => {
       included_invoices_used: includedInvoicesUsed,
       overage_invoices: overageInvoices,
       overage_charges_total: overageChargesTotal,
+      prepaid_credits_used: prepaidCreditsUsed,
+      wallet_balance: Number(wallet?.balance_credits ?? 0),
       total_invoices_used: actualInvoicesUsed,
       monthly_invoice_count: actualInvoiceCount,
       opening_invoice_count: openingCount ?? 0,

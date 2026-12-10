@@ -15,6 +15,9 @@ interface LedgerRow {
   kind: string;
   service: string | null;
   unit_price_cents: number | null;
+  effective_unit_price_cents: number | null;
+  prepaid_credits: number | null;
+  overage_credits: number | null;
   note: string | null;
 }
 
@@ -45,7 +48,7 @@ export default function UsageReconciliationCard() {
       const since = new Date(Date.now() - 30 * 86400 * 1000).toISOString();
       const [{ data: w, error: wErr }, { data: l, error: lErr }] = await Promise.all([
         supabase.from("asc606_credit_wallets").select("*").eq("account_id", accountId).maybeSingle(),
-        supabase.from("asc606_credit_ledger").select("id, created_at, delta, kind, service, unit_price_cents, note")
+        supabase.from("asc606_credit_ledger").select("id, created_at, delta, kind, service, unit_price_cents, effective_unit_price_cents, prepaid_credits, overage_credits, note")
           .eq("account_id", accountId).gte("created_at", since).order("created_at", { ascending: false }).limit(200),
       ]);
       if (wErr || lErr) console.error("Usage reconciliation load failed", wErr ?? lErr);
@@ -64,8 +67,13 @@ export default function UsageReconciliationCard() {
     const key = r.service || "platform";
     const cur = breakdown.get(key) || { prepaidCredits: 0, prepaidDollars: 0, overageCredits: 0, overageDollars: 0 };
     const credits = Math.abs(Number(r.delta) || 0);
-    const price = (r.unit_price_cents || 0) / 100;
-    if (r.kind === "consume") {
+    const price = (r.effective_unit_price_cents ?? r.unit_price_cents ?? 0) / 100;
+    if (r.prepaid_credits != null && r.overage_credits != null) {
+      cur.prepaidCredits += Number(r.prepaid_credits);
+      cur.prepaidDollars += Number(r.prepaid_credits) * 0.8;
+      cur.overageCredits += Number(r.overage_credits);
+      cur.overageDollars += Number(r.overage_credits);
+    } else if (r.kind === "consume") {
       cur.prepaidCredits += credits;
       cur.prepaidDollars += credits * price;
     } else if (r.kind === "overage_accrue") {
@@ -168,7 +176,7 @@ export default function UsageReconciliationCard() {
             <div className="border rounded-md divide-y max-h-96 overflow-y-auto">
               {rows.map((r) => {
                 const credits = Math.abs(Number(r.delta) || 0);
-                const price = (r.unit_price_cents || 0) / 100;
+                const price = (r.effective_unit_price_cents ?? r.unit_price_cents ?? 0) / 100;
                 const dollars = credits * price;
                 const isCharge = r.kind === "consume" || r.kind === "overage_accrue";
                 const tone = r.kind === "overage_accrue" ? "bg-amber-100 text-amber-800 border-amber-300"
@@ -180,7 +188,7 @@ export default function UsageReconciliationCard() {
                       {new Date(r.created_at).toLocaleString()}
                     </div>
                     <div className="col-span-3 flex items-center gap-1.5 flex-wrap">
-                      <Badge variant="outline" className={`text-[10px] ${tone}`}>{kindLabel(r.kind)}</Badge>
+                      <Badge variant="outline" className={`text-[10px] ${tone}`}>{Number(r.prepaid_credits) > 0 && Number(r.overage_credits) > 0 ? "Wallet + overage" : kindLabel(r.kind)}</Badge>
                       <Badge variant="secondary" className="text-[10px]">{serviceLabel(r.service)}</Badge>
                     </div>
                     <div className="col-span-4 truncate text-muted-foreground">{r.note || "—"}</div>

@@ -63,6 +63,7 @@ export const OcrUsageCard = () => {
               const badge =
                 e.allocation === "overage" ? { label: "Overage", cls: "bg-amber-100 text-amber-800 border-amber-300" }
                 : e.allocation === "prepaid" ? { label: "Pre-paid", cls: "bg-emerald-100 text-emerald-800 border-emerald-300" }
+                : e.allocation === "mixed" ? { label: "Wallet + overage", cls: "bg-muted text-foreground" }
                 : { label: "Unbilled", cls: "bg-muted text-muted-foreground" };
               return (
                 <div key={e.id} className="px-3 py-2 text-xs flex items-center justify-between gap-2">

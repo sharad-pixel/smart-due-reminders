@@ -301,9 +301,10 @@ Deno.serve(async (req) => {
 
         // ERP consumption: use the higher signal
         const effectiveCount = usage?.metering_version === 1 ? usage.monthly_invoice_count : erpActiveCount;
-        const overageCount = isUnlimited ? 0 : Math.max(0, effectiveCount - planLimit);
+        const walletMetered = usage?.credit_allowance != null;
+        const overageCount = walletMetered ? Number(usage.wallet_overage_credits ?? 0) : isUnlimited ? 0 : Math.max(0, effectiveCount - planLimit);
         const includedCount = Math.min(effectiveCount, isUnlimited ? effectiveCount : planLimit);
-        const overageCharges = overageCount * OVERAGE_RATE;
+        const overageCharges = walletMetered ? overageCount : overageCount * OVERAGE_RATE;
 
         return {
           month: periodKey,
@@ -320,6 +321,7 @@ Deno.serve(async (req) => {
           included_invoices_used: includedCount,
           overage_invoices: overageCount,
           overage_charges_total: overageCharges,
+          prepaid_credits_used: Number(usage?.prepaid_credits_used ?? 0),
           total_invoices_used: effectiveCount,
 
           // Currency breakdown (multi-currency ERP support)

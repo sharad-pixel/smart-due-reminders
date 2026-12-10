@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { useSearchParams } from "react-router-dom";
 import { ComplianceDocsManager } from "@/components/clm/ComplianceDocsManager";
 import { usePayOverage } from "@/hooks/usePayOverage";
+import { PREPAID_CREDIT_RATE, OVERAGE_CREDIT_RATE } from "@/../supabase/functions/_shared/creditAllocation";
 
 const PACKS = [
   { credits: 25, popular: false },
@@ -36,6 +37,8 @@ export default function CreditsPanel() {
   const load = useCallback(async () => {
     if (!accountId) return;
     setLoading(true);
+    const { error: usageError } = await supabase.functions.invoke("get-monthly-usage");
+    if (usageError) toast.error("Couldn't refresh invoice credit usage.");
     const [{ data: w, error: wErr }, { data: l, error: lErr }] = await Promise.all([
       supabase.from("asc606_credit_wallets").select("*").eq("account_id", accountId).maybeSingle(),
       supabase.from("asc606_credit_ledger").select("*").eq("account_id", accountId).order("created_at", { ascending: false }).limit(50),
@@ -118,6 +121,7 @@ export default function CreditsPanel() {
         <ul className="text-xs text-muted-foreground mt-2 list-disc pl-5 space-y-0.5">
           <li><strong>ASC 606 GAAP Revenue Risk Assessment</strong> — 10 credits per contract</li>
           <li><strong>AI Smart Ingestion</strong> — 1 credit per page processed</li>
+          <li><strong>Monthly invoice usage</strong> — 2 credits per counted invoice; included plan credits are used first</li>
           <li>Additional paid services as they launch</li>
         </ul>
       </div>
@@ -161,6 +165,7 @@ export default function CreditsPanel() {
       <div className="rounded-md border border-border bg-muted/30 p-3 flex gap-2 text-xs text-muted-foreground">
         <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
         <div className="space-y-1">
+          <div><strong className="text-foreground">Included plan credits → available wallet credits → overages.</strong> A partial wallet balance is used in full before the remaining usage is billed.</div>
           <div>
             <strong className="text-foreground">20% discount applies to pre-paid credits only.</strong> Only usage processed against a positive pre-purchased balance qualifies for the $0.80/credit rate. Any usage that exceeds your balance is billed post-paid at $1.00/credit.
           </div>
@@ -173,7 +178,7 @@ export default function CreditsPanel() {
       {/* Packs */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {PACKS.map((p) => {
-          const total = p.credits * 0.8;
+          const total = p.credits * PREPAID_CREDIT_RATE;
           return (
             <Card key={p.credits} className={p.popular ? "border-primary" : ""}>
               <CardHeader>
@@ -186,7 +191,7 @@ export default function CreditsPanel() {
               <CardContent>
                 <div className="text-3xl font-bold mb-1">${total.toFixed(2)}</div>
                 <div className="text-xs text-muted-foreground mb-4">
-                  $0.80 / credit · save ${(p.credits * 0.2).toFixed(2)} vs post-paid
+                  $0.80 / credit · save ${(p.credits * (OVERAGE_CREDIT_RATE - PREPAID_CREDIT_RATE)).toFixed(2)} vs post-paid
                 </div>
                 <Button className="w-full" onClick={() => buy(p.credits)} disabled={busy === String(p.credits)}>
                   {busy === String(p.credits) ? <Loader2 className="h-4 w-4 animate-spin" /> : <><ExternalLink className="h-4 w-4 mr-1" />Buy</>}
@@ -217,7 +222,7 @@ export default function CreditsPanel() {
             />
           </div>
           <div className="text-sm text-muted-foreground sm:pb-2">
-            {customN >= 10 ? <>Total <strong>${(customN * 0.8).toFixed(2)}</strong></> : "Min 10 credits"}
+            {customN >= 10 ? <>Total <strong>${(customN * PREPAID_CREDIT_RATE).toFixed(2)}</strong></> : "Min 10 credits"}
           </div>
           <Button onClick={() => buy(customN)} disabled={customN < 10 || busy === String(customN)}>
             {busy === String(customN) ? <Loader2 className="h-4 w-4 animate-spin" /> : "Buy"}
@@ -252,6 +257,7 @@ export default function CreditsPanel() {
                       <Badge variant="secondary" className="text-[10px] shrink-0">{serviceLabel}</Badge>
                       <span className="text-muted-foreground text-xs shrink-0">{new Date(row.created_at).toLocaleString()}</span>
                       {row.note && <span className="text-xs text-muted-foreground truncate">{row.note}</span>}
+                      {row.prepaid_credits != null && <span className="text-xs text-muted-foreground">Wallet: {Number(row.prepaid_credits)} · Overage: {Number(row.overage_credits ?? 0)}</span>}
                     </div>
                     <span className={`font-mono shrink-0 ${Number(row.delta) > 0 ? "text-green-600" : Number(row.delta) < 0 ? "text-destructive" : "text-muted-foreground"}`}>
                       {Number(row.delta) > 0 ? "+" : ""}{Number(row.delta).toFixed(0)}

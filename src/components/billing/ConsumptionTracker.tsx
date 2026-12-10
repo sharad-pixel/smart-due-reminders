@@ -1,4 +1,5 @@
 import InvoiceUsageAudit from "./InvoiceUsageAudit";
+import { Link } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -40,6 +41,8 @@ interface ConsumptionData {
     invoiceCount: number;
     openingCount: number;
     addedCount: number;
+    prepaidUsed: number;
+    walletBalance: number;
     limit: number;
     overage: number;
     overageCharges: number;
@@ -123,9 +126,9 @@ const ConsumptionTracker = () => {
         const limit = usageData.included_allowance || 0;
         const used = usageData.included_invoices_used || 0;
         const overage = usageData.overage_invoices || 0;
-        const overageRate = usageData.overage_rate || 1.99;
+        const overageRate = usageData.overage_rate ?? 1;
         
-        // Calculate overage charges: $1.99 per invoice over the plan limit
+        // Only uncovered credits become overages after plan and wallet allocation.
         const calculatedOverageCharges = overage * overageRate;
         
         setConsumption({
@@ -134,9 +137,11 @@ const ConsumptionTracker = () => {
             invoiceCount: usageData.monthly_invoice_count ?? 0,
             openingCount: usageData.opening_invoice_count ?? 0,
             addedCount: usageData.added_invoice_count ?? 0,
+            prepaidUsed: usageData.prepaid_credits_used ?? 0,
+            walletBalance: usageData.wallet_balance ?? 0,
             limit,
             overage,
-            overageCharges: usageData.overage_charges_total || calculatedOverageCharges,
+            overageCharges: usageData.overage_charges_total ?? calculatedOverageCharges,
             remaining: usageData.remaining_quota || 0,
             percentUsed: limit > 0 ? Math.min(100, (used / limit) * 100) : 0,
             planName: usageData.plan_name || 'Unknown',
@@ -415,6 +420,12 @@ const ConsumptionTracker = () => {
                 <Badge variant="outline">Opening snapshot: {consumption.invoices.openingCount}</Badge>
                 <Badge variant="outline">Added this term: {consumption.invoices.addedCount}</Badge>
                 <Badge variant="secondary">Monthly total: {consumption.invoices.invoiceCount}</Badge>
+                <Badge variant="outline">Wallet credits used: {consumption.invoices.prepaidUsed}</Badge>
+                <Badge variant="outline">Wallet balance: {consumption.invoices.walletBalance}</Badge>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-muted-foreground">Included credits first, then wallet credits. Only the remainder is billed as overage.</p>
+                <Button asChild variant="outline" size="sm"><Link to="/billing?tab=credits">Pre-purchase credits · save 20%</Link></Button>
               </div>
               <div className="flex justify-between items-center text-sm">
                 <span className="text-muted-foreground">
@@ -473,7 +484,7 @@ const ConsumptionTracker = () => {
               ) : (
                 <div className="mt-4 p-3 rounded-lg border border-green-500/30 bg-green-500/5 text-center">
                   <p className="text-sm text-green-700">
-                    ✓ No overages this period — all invoices within plan limit
+                    No overages this period — usage covered by included and wallet credits
                   </p>
                 </div>
               )}

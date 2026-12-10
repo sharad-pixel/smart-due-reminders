@@ -13,7 +13,9 @@ export interface OcrUsageEvent {
   created_at: string;
   ledger_id: string | null;
   /** Hydrated from the linked ledger row. */
-  allocation?: "prepaid" | "overage" | "unbilled";
+  allocation?: "prepaid" | "overage" | "mixed" | "unbilled";
+  prepaid_credits?: number;
+  overage_credits?: number;
   /** Actual unit price (cents) used by the ledger entry (80 = prepaid, 100 = overage). */
   ledger_unit_price_cents?: number;
   /** Actual dollars charged for this event, reconciled to the ledger. */
@@ -32,14 +34,14 @@ export async function fetchOcrUsage(rangeDays = 30) {
   const events = (data || []) as OcrUsageEvent[];
   const ledgerIds = events.map((e) => e.ledger_id).filter((x): x is string => !!x);
 
-  const ledgerMap = new Map<string, { kind: string; unit_price_cents: number }>();
+  const ledgerMap = new Map<string, { kind: string; unit_price_cents: number; prepaid_credits: number | null; overage_credits: number | null }>();
   if (ledgerIds.length > 0) {
     const { data: ledger, error: ledgerError } = await supabase
       .from("asc606_credit_ledger")
-      .select("id, kind, unit_price_cents")
+      .select("id, kind, unit_price_cents, effective_unit_price_cents, prepaid_credits, overage_credits")
       .in("id", ledgerIds);
     if (ledgerError) throw ledgerError;
-    (ledger || []).forEach((row) => ledgerMap.set(row.id, { kind: row.kind, unit_price_cents: Number(row.unit_price_cents ?? 0) }));
+    (ledger || []).forEach((row) => ledgerMap.set(row.id, { kind: row.kind, unit_price_cents: Number(row.effective_unit_price_cents ?? row.unit_price_cents ?? 0), prepaid_credits: row.prepaid_credits, overage_credits: row.overage_credits }));
   }
 
   return events.map((e) => {
@@ -49,10 +51,13 @@ export async function fetchOcrUsage(rangeDays = 30) {
     if (ledger) {
       unit = ledger.unit_price_cents || unit;
       allocation = ledger.kind === "overage_accrue" ? "overage" : ledger.kind === "consume" ? "prepaid" : "unbilled";
+      if (Number(ledger.prepaid_credits) > 0 && Number(ledger.overage_credits) > 0) allocation = "mixed";
     }
     return {
       ...e,
       allocation,
+      prepaid_credits: ledger?.prepaid_credits ?? undefined,
+      overage_credits: ledger?.overage_credits ?? undefined,
       ledger_unit_price_cents: unit,
       reconciled_dollars: (e.page_count * unit) / 100,
     };
@@ -71,8 +76,8 @@ export function summarizeOcrUsage(events: OcrUsageEvent[]) {
     (s, e) => s + (e.reconciled_dollars != null ? Math.round(e.reconciled_dollars * 100) : (e.total_cents || 0)),
     0,
   );
-  const prepaidPages = events.filter((e) => e.allocation === "prepaid").reduce((s, e) => s + e.page_count, 0);
-  const overagePages = events.filter((e) => e.allocation === "overage").reduce((s, e) => s + e.page_count, 0);
+  const prepaidPages = events.reduce((s, e) => s + (e.prepaid_credits ?? (e.allocation === "prepaid" ? e.page_count : 0)), 0);
+  const overagePages = events.reduce((s, e) => s + (e.overage_credits ?? (e.allocation === "overage" ? e.page_count : 0)), 0);
   const unbilledPages = events.filter((e) => e.allocation === "unbilled" || !e.allocation).reduce((s, e) => s + e.page_count, 0);
   return {
     totalPages,
@@ -83,7 +88,7 @@ export function summarizeOcrUsage(events: OcrUsageEvent[]) {
     overagePages,
     unbilledPages,
     // Use the ledger's actual unit price so these match totalDollars.
-    prepaidDollars: sumDollars(events.filter((e) => e.allocation === "prepaid")),
-    overageDollars: sumDollars(events.filter((e) => e.allocation === "overage")),
+    prepaidDollars: sumDollars(events.filter((e) => e.allocation === "prepaid")) + events.filter(e => e.allocation === "mixed").reduce((s, e) => s + (e.prepaid_credits ?? 0) * 0.8, 0),
+    overageDollars: sumDollars(events.filter((e) => e.allocation === "overage")) + events.filter(e => e.allocation === "mixed").reduce((s, e) => s + (e.overage_credits ?? 0), 0),
   };
 }

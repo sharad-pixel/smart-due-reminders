@@ -134,6 +134,20 @@
       "when": 1796868563432,
       "tag": "0018_invoice_term_snapshot_and_legacy_history",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796870039439,
+      "tag": "0019_credit_first_invoice_usage",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796870134561,
+      "tag": "0020_validate_wallet_account_write_access",
+      "breakpoints": true
     }
   ]
 }

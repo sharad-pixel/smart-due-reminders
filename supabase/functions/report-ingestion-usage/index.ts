@@ -1,6 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import Stripe from "https://esm.sh/stripe@18.5.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -20,18 +19,7 @@ serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
-
-    if (!stripeKey) {
-      logStep("STRIPE_SECRET_KEY not configured");
-      return new Response(JSON.stringify({ error: "Stripe not configured" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
-    const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
 
     // Authenticate user
     const authHeader = req.headers.get("Authorization");
@@ -70,95 +58,14 @@ serve(async (req) => {
       }
     } catch (_e) { /* keep defaults */ }
 
-    // Try platform credit wallet first (1 credit per page)
-    try {
-      const { data: consumed, error: rpcErr } = await supabase.rpc("consume_platform_credits", {
-        _account_id: accountId,
-        _amount: quantity,
-        _service: "smart_ingestion",
-        _reference_id: referenceId,
-        _user_id: user.id,
-        _note: `Smart Ingestion · ${quantity} page${quantity === 1 ? "" : "s"}`,
-      });
-      if (!rpcErr) {
-        logStep("Charged platform credits", { quantity, consumed });
-        return new Response(
-          JSON.stringify({ success: true, reported: true, billed_via: "credits", quantity, ...(consumed as object ?? {}) }),
-          { headers: { ...corsHeaders, "Content-Type": "application/json" } },
-        );
-      }
-      logStep("Credit consume blocked, falling back to Stripe metered", { error: rpcErr.message });
-    } catch (e) {
-      logStep("Credit RPC threw, falling back to Stripe metered", { err: String(e) });
-    }
-
-    // Get user's Stripe subscription (legacy metered fallback)
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("stripe_subscription_id, email")
-      .eq("id", accountId)
-      .single();
-
-    if (!profile?.stripe_subscription_id) {
-      logStep("No active subscription, skipping Stripe reporting");
-      return new Response(JSON.stringify({ success: true, reported: false, reason: "no_subscription" }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    logStep("Found subscription", { subscriptionId: profile.stripe_subscription_id });
-
-    // Retrieve subscription and find smart ingestion metered item
-    const subscription = await stripe.subscriptions.retrieve(profile.stripe_subscription_id);
-    const SMART_INGESTION_PRICE_ID = "price_1THHe6Bfb0dWgtCDh4iTrzAe";
-    
-    let meteredItem = subscription.items.data.find(
-      (item: any) => item.price.id === SMART_INGESTION_PRICE_ID
-    );
-
-    // If smart ingestion isn't on the subscription yet, add it
-    if (!meteredItem) {
-      logStep("Smart ingestion price not on subscription, adding it");
-      try {
-        const updated = await stripe.subscriptions.update(profile.stripe_subscription_id, {
-          items: [{ price: SMART_INGESTION_PRICE_ID }],
-          proration_behavior: "none",
-        });
-        meteredItem = updated.items.data.find(
-          (item: any) => item.price.id === SMART_INGESTION_PRICE_ID
-        );
-      } catch (addErr: any) {
-        logStep("Failed to add smart ingestion to subscription", { error: addErr?.message });
-        return new Response(JSON.stringify({ success: false, error: "Failed to add ingestion price to subscription" }), {
-          status: 500,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-    }
-
-    if (!meteredItem) {
-      logStep("Could not find or create metered item");
-      return new Response(JSON.stringify({ success: false, error: "Metered item not available" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // quantity already parsed above before credit attempt
-
-    // Report N units of usage (1 unit per page) for this approved file
-    await stripe.subscriptionItems.createUsageRecord(
-      meteredItem.id,
-      {
-        quantity,
-        action: "increment",
-        timestamp: Math.floor(Date.now() / 1000),
-      }
-    );
-
-    logStep("Reported ingestion page usage to Stripe", { itemId: meteredItem.id, quantity });
-
-    return new Response(JSON.stringify({ success: true, reported: true, quantity }), {
+    // A failed wallet debit must never bypass credits or disabled overages via Stripe.
+    const { data: consumed, error: rpcErr } = await supabase.rpc("consume_platform_credits", {
+      _account_id: accountId, _amount: quantity, _service: "smart_ingestion",
+      _reference_id: referenceId, _user_id: user.id,
+      _note: `Smart Ingestion · ${quantity} page${quantity === 1 ? "" : "s"}`,
+    });
+    if (rpcErr) throw rpcErr;
+    return new Response(JSON.stringify({ success: true, reported: true, billed_via: "platform_wallet", quantity, ...(consumed as object ?? {}) }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error: unknown) {
