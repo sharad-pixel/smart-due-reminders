@@ -1,0 +1,1 @@
+- Import `_shared/redactConsole.ts` in functions that log contact data, and guard database permission helpers that take a user id with `is_self_or_trusted_caller`; this keeps addresses out of logs and stops callers asking about other users.
