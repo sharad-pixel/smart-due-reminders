@@ -34,6 +34,7 @@ import { AccountIntelligencePanel } from "@/components/accounts/AccountIntellige
 import { CustomerAIContext } from "@/components/accounts/CustomerAIContext";
 import { ExpansionRiskAdvisor } from "@/components/accounts/ExpansionRiskAdvisor";
 import { AccountCreditLimitCard } from "@/components/accounts/AccountCreditLimitCard";
+import { AccountLogo } from "@/components/accounts/AccountLogo";
 import { parseCreditAssessmentData } from "@/lib/creditLimit";
 import { AccountOutreachSettings } from "@/components/outreach/AccountOutreachSettings";
 import { SalesRepCard } from "@/components/accounts/SalesRepCard";
@@ -805,6 +806,7 @@ const DebtorDetail = () => {
             <Button variant="ghost" size="icon" onClick={() => navigate("/debtors")} className="shrink-0 mt-1">
               <ArrowLeft className="h-4 w-4" />
             </Button>
+            <AccountLogo domain={debtor.domain} name={debtor.company_name || debtor.name} />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-3 flex-wrap">
                 <h1 className="text-2xl md:text-3xl xl:text-4xl font-bold text-primary leading-tight break-words">{debtor.company_name}</h1>
@@ -933,6 +935,24 @@ const DebtorDetail = () => {
             </div>
           </div>
         )}
+
+        {/* Credit Limit & AI Domain Credit Assessment */}
+        <AccountCreditLimitCard
+          debtorId={debtor.id}
+          debtorName={debtor.company_name || debtor.name}
+          debtorEmail={debtor.email}
+          openBalance={currentBalance}
+          creditLimit={debtor.credit_limit}
+          creditLimitRecommendation={debtor.credit_limit_recommendation}
+          creditLimitNotes={debtor.credit_limit_notes}
+          creditLimitUpdatedAt={debtor.credit_limit_updated_at}
+          domain={debtor.domain}
+          creditAssessmentData={parseCreditAssessmentData(debtor.credit_assessment_data)}
+          onUpdated={() => {
+            fetchDebtor();
+            setAiContextRefreshKey((k) => k + 1);
+          }}
+        />
 
         <div className="grid md:grid-cols-2 gap-6">
           <Card>
@@ -1232,24 +1252,6 @@ const DebtorDetail = () => {
 
         {/* Customer Case Feed */}
         <CustomerCaseFeed debtorId={id} />
-
-        {/* Credit Limit & AI Domain Credit Assessment */}
-        <AccountCreditLimitCard
-          debtorId={debtor.id}
-          debtorName={debtor.company_name || debtor.name}
-          debtorEmail={debtor.email}
-          openBalance={currentBalance}
-          creditLimit={debtor.credit_limit}
-          creditLimitRecommendation={debtor.credit_limit_recommendation}
-          creditLimitNotes={debtor.credit_limit_notes}
-          creditLimitUpdatedAt={debtor.credit_limit_updated_at}
-          domain={debtor.domain}
-          creditAssessmentData={parseCreditAssessmentData(debtor.credit_assessment_data)}
-          onUpdated={() => {
-            fetchDebtor();
-            setAiContextRefreshKey((k) => k + 1);
-          }}
-        />
 
         {/* Expansion Risk Advisor */}
         <ExpansionRiskAdvisor
