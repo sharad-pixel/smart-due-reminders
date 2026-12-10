@@ -6,20 +6,16 @@ import { toast } from "sonner";
 /**
  * Enterprise-grade session timeout management
  * Compliant with PCI-DSS 8.1.8 and FFIEC guidelines:
- * - 15-minute idle timeout
- * - 8-hour absolute session timeout
- * - 2-minute warning before idle logout
+ * - 30-minute idle timeout
+ * - 12-hour absolute session timeout
+ * - Stable expired-session dialog until sign-in navigation
  * - Activity tracking on user interactions
  */
 
 // Idle timeout: 30 minutes
 const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
-// Warning shown 2 minutes before idle logout
-const IDLE_WARNING_MS = IDLE_TIMEOUT_MS - 2 * 60 * 1000;
 // Absolute session timeout: 12 hours
 const ABSOLUTE_TIMEOUT_MS = 12 * 60 * 60 * 1000;
-// How often to check timeouts
-const CHECK_INTERVAL_MS = 30 * 1000;
 // Debounce activity updates (avoid flooding)
 const ACTIVITY_DEBOUNCE_MS = 60 * 1000;
 
@@ -51,9 +47,13 @@ export function useSessionTimeout(enabled = true): SessionTimeoutState {
   const debounceRef = useRef<number>(0);
   const warningToastRef = useRef<string | number | null>(null);
   const initRef = useRef(false);
+  const expiredRef = useRef(false);
+  const signingOutRef = useRef(false);
 
   // Record user activity
   const recordActivity = useCallback(() => {
+    // An expired session cannot be revived by touching the dialog or another tab.
+    if (expiredRef.current || signingOutRef.current) return;
     const now = Date.now();
     // Debounce to avoid performance issues
     if (now - debounceRef.current < 1000) return;
@@ -73,19 +73,27 @@ export function useSessionTimeout(enabled = true): SessionTimeoutState {
 
   // "Login" handler on the Timed Out dialog — sign out cleanly and route to /login.
   const extendSession = useCallback(async () => {
-    setIsWarningVisible(false);
+    if (signingOutRef.current) return;
+    signingOutRef.current = true;
     if (warningToastRef.current) {
       toast.dismiss(warningToastRef.current);
       warningToastRef.current = null;
     }
     try {
+      const { error } = await supabase.auth.signOut({ scope: "local" });
+      if (error) throw error;
       localStorage.removeItem(STORAGE_KEY_LAST_ACTIVITY);
       localStorage.removeItem(STORAGE_KEY_SESSION_START);
-      await supabase.auth.signOut();
+      navigate("/login", { replace: true });
+      sessionStartRef.current = null;
+      expiredRef.current = false;
+      signingOutRef.current = false;
+      setIsWarningVisible(false);
     } catch (e) {
       console.error("Sign out on timeout failed:", e);
+      signingOutRef.current = false;
+      toast.error("Unable to sign out. Please try again.");
     }
-    navigate("/login", { replace: true });
   }, [navigate]);
 
   // Force logout
@@ -131,24 +139,23 @@ export function useSessionTimeout(enabled = true): SessionTimeoutState {
     const storedActivity = localStorage.getItem(STORAGE_KEY_LAST_ACTIVITY);
     if (storedActivity) {
       const parsed = parseInt(storedActivity, 10);
-      // Only use if it's recent (within idle timeout window)
-      if (now - parsed < IDLE_TIMEOUT_MS) {
+      if (Number.isFinite(parsed) && parsed <= now) {
         lastActivityRef.current = parsed;
       } else {
-        // Stale activity — reset to now so user isn't immediately logged out
+        // Ignore malformed or future timestamps, not genuinely expired sessions.
         lastActivityRef.current = now;
         localStorage.setItem(STORAGE_KEY_LAST_ACTIVITY, String(now));
       }
     }
 
-    // Restore session start — but validate it's within absolute timeout
+    // Preserve expired timestamps across reloads so hard limits cannot reset.
     const storedStart = localStorage.getItem(STORAGE_KEY_SESSION_START);
     if (storedStart) {
       const parsed = parseInt(storedStart, 10);
-      if (now - parsed < ABSOLUTE_TIMEOUT_MS) {
+      if (Number.isFinite(parsed) && parsed <= now) {
         sessionStartRef.current = parsed;
       } else {
-        // Session start is too old — will be reset on next auth event
+        // Discard invalid timestamps only.
         sessionStartRef.current = null;
         localStorage.removeItem(STORAGE_KEY_SESSION_START);
       }
@@ -159,15 +166,10 @@ export function useSessionTimeout(enabled = true): SessionTimeoutState {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_IN" || event === "INITIAL_SESSION") {
+        if (expiredRef.current || signingOutRef.current) return;
         const eventNow = Date.now();
-        // For INITIAL_SESSION (page reload), only set if not already valid
-        if (event === "INITIAL_SESSION" && sessionStartRef.current) {
-          // Session start already loaded from localStorage and is valid
-          // Just refresh activity to prevent immediate idle logout on reload
-          lastActivityRef.current = eventNow;
-          localStorage.setItem(STORAGE_KEY_LAST_ACTIVITY, String(eventNow));
-          return;
-        }
+        // SIGNED_IN can also fire on tab focus; it is not necessarily a new login.
+        if (sessionStartRef.current !== null) return;
         // For fresh SIGNED_IN or when no valid session start exists
         sessionStartRef.current = eventNow;
         lastActivityRef.current = eventNow;
@@ -177,11 +179,18 @@ export function useSessionTimeout(enabled = true): SessionTimeoutState {
         sessionStartRef.current = null;
         localStorage.removeItem(STORAGE_KEY_SESSION_START);
         localStorage.removeItem(STORAGE_KEY_LAST_ACTIVITY);
+        if (!signingOutRef.current) {
+          expiredRef.current = false;
+          setIsWarningVisible(false);
+        }
       }
     });
 
     initRef.current = true;
-    return () => subscription.unsubscribe();
+    return () => {
+      initRef.current = false;
+      subscription.unsubscribe();
+    };
   }, [enabled]);
 
   // Attach activity listeners
@@ -204,13 +213,18 @@ export function useSessionTimeout(enabled = true): SessionTimeoutState {
     if (!enabled) return;
 
     // Use a fast 1s tick so the countdown updates smoothly and logout fires promptly.
+    let checking = false;
+    let disposed = false;
     const interval = setInterval(async () => {
       // Don't check until init has loaded localStorage values
-      if (!initRef.current) return;
+      if (!initRef.current || expiredRef.current || signingOutRef.current || checking) return;
 
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
+      checking = true;
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (disposed || expiredRef.current || signingOutRef.current) return;
 
       // No active session — make sure any stale warning is hidden and skip checks.
       if (!session) {
@@ -225,6 +239,7 @@ export function useSessionTimeout(enabled = true): SessionTimeoutState {
       // Absolute timeout (12 hours) — show the Timed Out dialog and stop.
       // The user clicks "Login" to sign out and route to /login themselves.
       if (sessionStart && now - sessionStart >= ABSOLUTE_TIMEOUT_MS) {
+        expiredRef.current = true;
         if (!isWarningVisible) setIsWarningVisible(true);
         return;
       }
@@ -234,12 +249,18 @@ export function useSessionTimeout(enabled = true): SessionTimeoutState {
       // Idle timeout (30 minutes) — show the Timed Out dialog instead of
       // silently logging out. The user clicks "Login" to complete sign out.
       if (idleTime >= IDLE_TIMEOUT_MS) {
+        expiredRef.current = true;
         if (!isWarningVisible) setIsWarningVisible(true);
         return;
       }
+      } catch (error) {
+        console.error("Session timeout check failed:", error);
+      } finally {
+        checking = false;
+      }
     }, 1000);
 
-    return () => clearInterval(interval);
+    return () => { disposed = true; clearInterval(interval); };
   }, [enabled, forceLogout, isWarningVisible]);
 
   // Update session activity in DB periodically (every 60s of activity)
@@ -247,6 +268,7 @@ export function useSessionTimeout(enabled = true): SessionTimeoutState {
     if (!enabled) return;
 
     const interval = setInterval(async () => {
+      if (expiredRef.current || signingOutRef.current) return;
       const {
         data: { session },
       } = await supabase.auth.getSession();
@@ -271,8 +293,11 @@ export function useSessionTimeout(enabled = true): SessionTimeoutState {
     if (!enabled) return;
 
     const handleStorage = (e: StorageEvent) => {
+      if (expiredRef.current || signingOutRef.current) return;
       if (e.key === STORAGE_KEY_LAST_ACTIVITY && e.newValue) {
-        lastActivityRef.current = parseInt(e.newValue, 10);
+        const activity = Number(e.newValue);
+        if (!Number.isFinite(activity) || activity > Date.now()) return;
+        lastActivityRef.current = Math.max(lastActivityRef.current, activity);
         if (isWarningVisible) {
           setIsWarningVisible(false);
         }

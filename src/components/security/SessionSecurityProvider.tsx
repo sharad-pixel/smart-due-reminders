@@ -4,8 +4,8 @@ import { useAccess } from "@/contexts/AccessContext";
 
 /**
  * Wraps the app to provide enterprise-grade session security:
- * - PCI-DSS compliant idle timeout (15 min)
- * - FFIEC absolute session timeout (8 hr)
+ * - Idle timeout (30 min)
+ * - Absolute session timeout (12 hr)
  * - Cross-tab session sync
  * - Visual timeout warning
  */

@@ -50,3 +50,4 @@
 - Charge successful user-requested AI report refreshes through the shared service-only report-credit RPC and propagate a stable refresh reference across related calls; this deduplicates retry and bulk charges while leaving cached reads, scheduled reports and ASC 606 billing independent.
 - Authorize every edge function through `supabase/functions/_shared/accessGuard.ts`: confirm the caller can read/write the owning account of each requested row, keep internal/test/replay tools service-or-platform-admin only, and validate redirects with `safeRedirect`; caller-supplied IDs, recipients, prices and paths are never trusted.
 - Charge paid AI/OCR work before running it; a failed charge refuses the work instead of running it free.
+- Latch session expiry until sign-out completes; pointer activity, cross-tab activity and repeated SIGNED_IN notifications must not revive it, because auth events also fire on tab focus.
