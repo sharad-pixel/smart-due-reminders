@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { CreditCard, ExternalLink, AlertTriangle, CheckCircle, Clock, Calendar, TrendingUp, Users, Sparkles, Activity, Receipt, Wallet } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import RecouplyInvoices from "@/components/billing/RecouplyInvoices";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -427,7 +428,7 @@ const Billing = () => {
               <Activity className="h-4 w-4" /> Usage & Activity
             </TabsTrigger>
             <TabsTrigger value="invoices" className="gap-1.5">
-              <Receipt className="h-4 w-4" /> Invoices
+              <Receipt className="h-4 w-4" /> Recouply.ai invoices
             </TabsTrigger>
           </TabsList>
 
@@ -649,12 +650,13 @@ const Billing = () => {
           <TabsContent value="invoices" className="mt-0">
             <Card>
               <CardHeader>
-                <CardTitle>Invoices & Receipts</CardTitle>
+                <CardTitle>Recouply.ai invoices</CardTitle>
                 <CardDescription>
-                  Download invoices, update payment methods, and view full billing history through the secure Stripe customer portal.
+                  Bills from Recouply.ai for your plan, seats, overages and credit purchases. Download a PDF, pay open invoices, or manage payment methods in the billing portal.
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-4">
+                <RecouplyInvoices />
                 <Button
                   onClick={openCustomerPortal}
                   disabled={!profile?.stripe_subscription_id || portalLoading || !canManageBilling}

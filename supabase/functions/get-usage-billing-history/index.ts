@@ -171,6 +171,12 @@ Deno.serve(async (req) => {
             period_end_ts: periodEndTs,
             description: inv.description || null,
             lines_summary: linesSummary,
+            currency: (inv.currency || 'usd').toUpperCase(),
+            lines: (inv.lines?.data || []).map((l: any) => ({
+              description: l.description || null,
+              quantity: l.quantity ?? null,
+              amount: (l.amount || 0) / 100,
+            })),
           };
 
           stripeInvoices.push(stripeInv);
@@ -358,6 +364,7 @@ Deno.serve(async (req) => {
 
     return new Response(JSON.stringify({
       history: filteredHistory,
+      invoices: stripeInvoices.filter((inv: any) => inv.status !== 'draft'),
       overage_rate: OVERAGE_RATE,
       plan_type: planType,
       plan_limit: isUnlimited ? null : planLimit,

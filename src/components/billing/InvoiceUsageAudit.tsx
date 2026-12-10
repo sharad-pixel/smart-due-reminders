@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import CreditActivityStatement from "./CreditActivityStatement";
 import { invoiceActivityLabel, invoiceActorLabel, invoiceTermCategory, INVOICE_TERM_CREDITS } from "@/lib/invoiceUsageAudit";
 
 const money = (value: number | null, currency: string) => {
@@ -20,13 +21,13 @@ const money = (value: number | null, currency: string) => {
 export default function InvoiceUsageAudit({ refreshKey }: { refreshKey: boolean }) {
   const { accountId } = useAccountId();
   const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
-  const [view, setView] = useState("settlements");
+  const [view, setView] = useState("credits");
   const [page, setPage] = useState(0);
   const [statusFilter, setStatusFilter] = useState<"all" | "open" | "settled">("all");
   const pageSize = view === "counted" ? 15 : 10;
   const query = useQuery({
     queryKey: ["invoice-usage-audit", accountId, month, view, page, statusFilter, refreshKey],
-    enabled: !!accountId && /^\d{4}-\d{2}$/.test(month),
+    enabled: view !== "credits" && !!accountId && /^\d{4}-\d{2}$/.test(month),
     queryFn: async () => {
       if (!accountId) throw new Error("Account unavailable");
       if (month === new Date().toISOString().slice(0, 7)) {
@@ -68,7 +69,7 @@ export default function InvoiceUsageAudit({ refreshKey }: { refreshKey: boolean 
   return (
     <section className="space-y-4 border-t pt-6" aria-label="Invoice usage audit">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-semibold">Invoice Activity & Settlements</h3>
+        <h3 className="font-semibold">Credit & Invoice Activity</h3>
         <div className="flex items-center gap-2">
           <Input aria-label="Invoice activity month" type="month" value={month} max={new Date().toISOString().slice(0, 7)}
             className="w-44" onChange={(event) => { setMonth(event.target.value); setPage(0); }} />
@@ -79,12 +80,14 @@ export default function InvoiceUsageAudit({ refreshKey }: { refreshKey: boolean 
       </div>
       <Tabs value={view} onValueChange={(value) => { setView(value); setPage(0); }}>
         <TabsList className="flex h-auto flex-wrap justify-start">
+          <TabsTrigger value="credits">Credit activity</TabsTrigger>
           <TabsTrigger value="counted">Term credits</TabsTrigger>
           <TabsTrigger value="settlements">Settlements</TabsTrigger>
           <TabsTrigger value="activity">All activity</TabsTrigger>
           <TabsTrigger value="undated">Undated settlements</TabsTrigger>
         </TabsList>
       </Tabs>
+      {view === "credits" && <CreditActivityStatement key={month} month={month} />}
       {view === "counted" && (
         <div className="flex flex-wrap items-center gap-2 text-sm">
           {(["all", "open", "settled"] as const).map((key) => (
@@ -101,7 +104,7 @@ export default function InvoiceUsageAudit({ refreshKey }: { refreshKey: boolean 
           </span>}
         </div>
       )}
-      {query.isError ? <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
+      {view === "credits" ? null : query.isError ? <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
         Invoice activity could not be loaded.
         <Button variant="outline" size="sm" onClick={() => query.refetch()}>Retry</Button>
       </div> : query.isLoading ? <p role="status" className="text-sm text-muted-foreground">Loading invoice activity…</p>
