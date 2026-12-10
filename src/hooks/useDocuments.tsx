@@ -302,7 +302,7 @@ export function useDocumentUrl(filePath: string | null | undefined) {
 
       const { data, error } = await supabase.storage
         .from("documents")
-        .createSignedUrl(filePath, 300);
+        .createSignedUrl(filePath, 60);
       if (error) throw error;
 
       // Log the view action

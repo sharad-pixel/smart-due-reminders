@@ -1,3 +1,4 @@
+import { emailUnsubscribeUrl } from "../_shared/unsubscribeSig.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { wrapMarketingEmailHtml, wrapMarketingEmailText, hydrateMarketingTokens } from "../_shared/marketingEmailWrapper.ts";
@@ -136,7 +137,7 @@ serve(async (req) => {
           { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
       const targetEmail = test_email || actingUser?.email;
-      const unsubscribeUrl = `${supabaseUrl}/functions/v1/handle-unsubscribe?email=${encodeURIComponent(targetEmail!)}`;
+      const unsubscribeUrl = await emailUnsubscribeUrl(supabaseUrl, targetEmail!);
       const formattedBody = formatBodyAsHtml(emailHtml);
       const html = wrapMarketingEmailHtml({ subject: `[TEST] ${emailSubject}`, bodyHtml: formattedBody, unsubscribeUrl });
       const text = wrapMarketingEmailText({ bodyText: emailText || emailHtml, unsubscribeUrl });
@@ -282,7 +283,7 @@ serve(async (req) => {
       const rawText = hydrateMarketingTokens(emailText || emailHtml || "", vars);
       const unsubscribeUrl = r.unsubscribe_token
         ? `${supabaseUrl}/functions/v1/handle-unsubscribe?token=${r.unsubscribe_token}`
-        : `${supabaseUrl}/functions/v1/handle-unsubscribe?email=${encodeURIComponent(r.email)}`;
+        : await emailUnsubscribeUrl(supabaseUrl, r.email);
       const html = wrapMarketingEmailHtml({ subject: personalizedSubject, bodyHtml: formatBodyAsHtml(rawBody), unsubscribeUrl });
       const text = wrapMarketingEmailText({ bodyText: rawText, unsubscribeUrl });
 

@@ -1,3 +1,4 @@
+import { canWriteContract } from "../_shared/accessGuard.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 
@@ -40,6 +41,9 @@ serve(async (req) => {
 
     const { contract_id } = await req.json();
     if (!contract_id) throw new Error("contract_id required");
+    if (!(await canWriteContract(supa, { userId: user.id, email: null, isService: false }, contract_id))) {
+      return new Response(JSON.stringify({ error: "Contract not found" }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
 
     const [{ data: fields }, { data: revenueItems }, { data: schedules }, { data: contract }] = await Promise.all([
       supa.from("live_contract_extracted_fields").select("field_key, field_value, field_value_json").eq("import_id", contract_id),

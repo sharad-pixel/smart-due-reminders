@@ -1,3 +1,4 @@
+import { ownsRows } from "../_shared/accessGuard.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -52,6 +53,14 @@ serve(async (req) => {
     // Validation
     if (!debtor_id || !activity_type || !direction || !channel || !message_body) {
       throw new Error('Missing required fields: debtor_id, activity_type, direction, channel, message_body');
+    }
+
+    const activityCaller = { userId: user.id, email: null, isService: false };
+    if (!(await ownsRows(supabase, activityCaller, "debtors", [debtor_id]))
+      || !(await ownsRows(supabase, activityCaller, "invoices", [invoice_id]))
+      || !(await ownsRows(supabase, activityCaller, "ai_drafts", [linked_draft_id]))
+      || !(await ownsRows(supabase, activityCaller, "outreach_logs", [linked_outreach_log_id]))) {
+      return new Response(JSON.stringify({ error: "Record not found" }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     // Create the activity record

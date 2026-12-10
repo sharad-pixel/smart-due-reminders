@@ -1,3 +1,4 @@
+import "../_shared/redactConsole.ts";
 import { getCaller } from "../_shared/accessGuard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 

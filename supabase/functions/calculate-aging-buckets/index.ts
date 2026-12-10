@@ -1,3 +1,4 @@
+import { platformAdminGuard } from "../_shared/accessGuard.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 
 const corsHeaders = {
@@ -42,6 +43,8 @@ Deno.serve(async (req) => {
 
   const bucketChangeMap: Record<string, number> = {};
 
+  const denied = await platformAdminGuard(req);
+  if (denied) return denied;
   try {
     console.log('[AGING-BUCKETS] Starting daily aging bucket calculation...');
 

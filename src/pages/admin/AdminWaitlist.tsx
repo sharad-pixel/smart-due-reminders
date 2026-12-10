@@ -145,7 +145,7 @@ const AdminWaitlist = () => {
   const exportWaitlist = () => {
     const csv = [
       ["Email", "Signed Up"].join(","),
-      ...waitlist.map((entry) => [entry.email, entry.created_at].join(",")),
+      ...waitlist.map((entry) => [csvCell(entry.email), csvCell(entry.created_at)].join(",")),
     ].join("\n");
 
     const blob = new Blob([csv], { type: "text/csv" });
@@ -315,3 +315,10 @@ const AdminWaitlist = () => {
 };
 
 export default AdminWaitlist;
+
+// Neutralizes spreadsheet formulas and quotes each exported cell.
+function csvCell(value: unknown): string {
+  let v = String(value ?? "");
+  if (/^[=+\-@\t\r]/.test(v)) v = `'${v}`;
+  return `"${v.replace(/"/g, '""')}"`;
+}

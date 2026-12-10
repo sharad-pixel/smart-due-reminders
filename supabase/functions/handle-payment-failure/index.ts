@@ -1,3 +1,4 @@
+import { platformAdminGuard } from "../_shared/accessGuard.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 
@@ -68,6 +69,8 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  const denied = await platformAdminGuard(req);
+  if (denied) return denied;
   try {
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',

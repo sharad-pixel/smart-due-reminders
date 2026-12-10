@@ -1,3 +1,4 @@
+import { safeOrigin } from "../_shared/safeRedirect.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
@@ -34,7 +35,10 @@ serve(async (req) => {
     logStep('Function started');
     
     const body = await req.json();
-    const { quantity = 1 } = body;
+    const quantity = Math.floor(Number(body?.quantity ?? 1));
+    if (!Number.isFinite(quantity) || quantity < 1 || quantity > 100) {
+      return new Response(JSON.stringify({ error: 'Invalid seat quantity' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
     
     logStep('Request params', { quantity });
     
@@ -164,7 +168,7 @@ serve(async (req) => {
     }
 
     // No active subscription - create checkout for seats only
-    const origin = req.headers.get('origin') || 'https://app.recouply.ai';
+    const origin = safeOrigin(req.headers.get('origin'));
     
     const session = await stripe.checkout.sessions.create({
       customer: customerId,

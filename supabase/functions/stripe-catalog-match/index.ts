@@ -1,3 +1,4 @@
+import { canWriteContract } from "../_shared/accessGuard.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { resolveStripeContext } from "../_shared/stripeAuth.ts";
@@ -18,6 +19,9 @@ serve(async (req) => {
   try {
     const { supa, user, accountId, stripeKey } = await resolveStripeContext(req.headers.get("Authorization"));
     const { contract_id, create_for_item_id } = await req.json();
+    if (!(await canWriteContract(supa, { userId: user.id, email: null, isService: false }, contract_id))) {
+      return new Response(JSON.stringify({ error: "Contract not found" }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
 
     const { data: items } = await supa

@@ -1,4 +1,4 @@
-import {  } from "../_shared/accessGuard.ts";
+import { getCaller, loadOwnedRow } from "../_shared/accessGuard.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
@@ -402,7 +402,11 @@ serve(async (req) => {
     try {
       const supa2 = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
       const body = await req.clone().json().catch(() => ({}));
-      if (body?.invoice_id) {
+      const errCaller = await getCaller(req, supa2);
+      const ownedInvoice = errCaller && typeof body?.invoice_id === "string"
+        ? await loadOwnedRow(supa2, errCaller, "invoices", body.invoice_id, { select: "id,user_id", write: true })
+        : null;
+      if (ownedInvoice) {
         await supa2.from("invoices").update({ stripe_push_status: "error", stripe_push_error: msg } as any).eq("id", body.invoice_id);
       }
     } catch { /* noop */ }

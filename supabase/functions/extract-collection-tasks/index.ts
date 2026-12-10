@@ -1,3 +1,4 @@
+import { ownsRows } from "../_shared/accessGuard.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -45,6 +46,10 @@ serve(async (req) => {
 
     if (!message) {
       throw new Error('Message is required');
+    }
+    const tasksCaller = { userId: user.id, email: null, isService: false };
+    if (!(await ownsRows(supabase, tasksCaller, "debtors", [debtor_id])) || !(await ownsRows(supabase, tasksCaller, "invoices", [invoice_id]))) {
+      return new Response(JSON.stringify({ error: "Record not found" }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     console.log('Extracting tasks from message:', message.substring(0, 100));

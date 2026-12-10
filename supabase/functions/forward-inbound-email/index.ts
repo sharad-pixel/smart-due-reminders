@@ -1,3 +1,4 @@
+import "../_shared/redactConsole.ts";
 import { effectiveAccountId, getCaller, userCanRead } from "../_shared/accessGuard.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -93,22 +94,22 @@ serve(async (req) => {
       <strong>Forwarded from Recouply.ai</strong>
     </p>
     <p style="margin: 0 0 4px; color: #334155;">
-      <strong>From:</strong> ${email.from_name ? `${email.from_name} <${email.from_email}>` : email.from_email}
+      <strong>From:</strong> ${esc(email.from_name ? `${email.from_name} <${email.from_email}>` : email.from_email)}
     </p>
     <p style="margin: 0 0 4px; color: #334155;">
-      <strong>Subject:</strong> ${email.subject}
+      <strong>Subject:</strong> ${esc(email.subject)}
     </p>
     <p style="margin: 0 0 4px; color: #334155;">
       <strong>Received:</strong> ${new Date(email.created_at).toLocaleString()}
     </p>
-    ${email.ai_category ? `<p style="margin: 0 0 4px; color: #334155;"><strong>Category:</strong> ${email.ai_category}</p>` : ""}
-    ${email.ai_priority ? `<p style="margin: 0 0 4px; color: #334155;"><strong>Priority:</strong> ${email.ai_priority}</p>` : ""}
-    ${email.ai_summary ? `<p style="margin: 12px 0 0; color: #475569; font-style: italic;"><strong>AI Summary:</strong> ${email.ai_summary}</p>` : ""}
+    ${email.ai_category ? `<p style="margin: 0 0 4px; color: #334155;"><strong>Category:</strong> ${esc(email.ai_category)}</p>` : ""}
+    ${email.ai_priority ? `<p style="margin: 0 0 4px; color: #334155;"><strong>Priority:</strong> ${esc(email.ai_priority)}</p>` : ""}
+    ${email.ai_summary ? `<p style="margin: 12px 0 0; color: #475569; font-style: italic;"><strong>AI Summary:</strong> ${esc(email.ai_summary)}</p>` : ""}
   </div>
   
   <div style="border: 1px solid #e2e8f0; padding: 20px; border-radius: 8px;">
     <h3 style="margin: 0 0 16px; color: #1e293b;">Original Message</h3>
-    ${email.html_body || `<pre style="white-space: pre-wrap; font-family: inherit;">${email.text_body || "(No content)"}</pre>`}
+    <pre style="white-space: pre-wrap; font-family: inherit;">${esc(email.text_body || htmlToText(email.html_body) || "(No content)")}</pre>
   </div>
 </body>
 </html>`;
@@ -167,3 +168,16 @@ serve(async (req) => {
     );
   }
 });
+
+// Inbound content comes from outside senders, so it is always shown as plain text.
+function esc(v: unknown): string {
+  return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+}
+function htmlToText(html: unknown): string {
+  return String(html ?? "")
+    .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, "")
+    .replace(/<br\s*\/?>|<\/p>|<\/div>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .trim();
+}

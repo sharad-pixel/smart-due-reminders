@@ -1,3 +1,4 @@
+import { safeOrigin, safeRedirect } from "../_shared/safeRedirect.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -98,8 +99,8 @@ serve(async (req) => {
       customer_email: customerId ? undefined : user.email,
       line_items: [{ price: priceId, quantity: c }],
       mode: "payment",
-      success_url: (successUrl || `${req.headers.get("origin")}/billing?tab=credits&purchase=success`) + `&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: cancelUrl || `${req.headers.get("origin")}/billing?tab=credits&purchase=cancelled`,
+      success_url: safeRedirect(successUrl, `${safeOrigin(req.headers.get("origin"))}/billing`) + `?tab=credits&purchase=success&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: safeRedirect(cancelUrl, `${safeOrigin(req.headers.get("origin"))}/billing`) + `?tab=credits&purchase=cancelled`,
       metadata: {
         kind: metadataKind,
         service,

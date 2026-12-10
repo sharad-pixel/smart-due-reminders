@@ -1,3 +1,4 @@
+import { ownsRows } from "../_shared/accessGuard.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { encryptToken, readToken } from "../_shared/tokenCrypto.ts";
 
@@ -59,6 +60,10 @@ async function processTemplate(
   user: any,
   orgId: string | null
 ) {
+  // The template's customer must belong to an account this user may write.
+  if (!template.debtor_id || !(await ownsRows(supabase, { userId: user.id, email: null, isService: false }, 'debtors', [template.debtor_id]))) {
+    throw new Error('This sheet is linked to a customer you do not have access to');
+  }
   const accessToken = await getValidAccessToken(supabase, connection);
 
   // Incremental sync: only read rows after last_synced_row

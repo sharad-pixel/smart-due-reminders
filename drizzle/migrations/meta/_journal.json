@@ -218,6 +218,13 @@
       "when": 1796926550257,
       "tag": "0030_share_plan_credits_with_ai_usage",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796929594076,
+      "tag": "0031_bind_permission_helpers_to_caller",
+      "breakpoints": true
     }
   ]
 }

@@ -863,7 +863,7 @@ ${JSON.stringify(context)}`;
       },
       body: JSON.stringify({
         model: "google/gemini-2.5-flash",
-        messages: [{ role: "system", content: system }, ...messages.slice(-12)],
+        messages: [{ role: "system", content: system }, ...messages.slice(-12).map((m) => ({ role: m?.role === "assistant" ? "assistant" as const : "user" as const, content: String(m?.content ?? "").slice(0, 8000) }))],
       }),
     });
 

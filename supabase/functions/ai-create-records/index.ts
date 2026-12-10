@@ -1,3 +1,4 @@
+import { ownsRows } from "../_shared/accessGuard.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 
@@ -57,6 +58,9 @@ serve(async (req) => {
     if (debtor_choice === "use_existing") {
       if (!debtor_existing_id) {
         throw new Error("Existing debtor ID required when using existing debtor");
+      }
+      if (!(await ownsRows(supabaseClient, { userId: user.id, email: null, isService: false }, "debtors", [debtor_existing_id]))) {
+        return new Response(JSON.stringify({ error: "Record not found" }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
       debtorId = debtor_existing_id;
       logStep("Using existing debtor", { debtorId });

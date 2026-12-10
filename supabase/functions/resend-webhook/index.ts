@@ -1,3 +1,4 @@
+import "../_shared/redactConsole.ts";
 // ⚠️ EMAIL WEBHOOK - RESEND DELIVERY EVENTS
 // This function processes email delivery events from Resend.
 // Creates user_alerts for bounces/complaints and updates debtor email status.

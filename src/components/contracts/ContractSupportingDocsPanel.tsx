@@ -106,7 +106,7 @@ export const ContractSupportingDocsPanel = ({ importId, accountId }: Props) => {
   const downloadDoc = async (doc: any) => {
     const { data, error } = await supabase.storage
       .from("live-contracts")
-      .createSignedUrl(doc.storage_path, 300);
+      .createSignedUrl(doc.storage_path, 60);
     if (error || !data?.signedUrl) return toast.error("Could not generate link");
     window.open(data.signedUrl, "_blank");
   };

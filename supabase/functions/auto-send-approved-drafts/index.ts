@@ -1,3 +1,4 @@
+import "../_shared/redactConsole.ts";
 // ⚠️ EMAIL DOMAIN WARNING ⚠️
 // This function sends emails via Resend.
 // Uses deterministic sender selection from renderBrandedEmail.ts

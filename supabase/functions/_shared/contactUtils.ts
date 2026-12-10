@@ -1,3 +1,4 @@
+import "./redactConsole.ts";
 /**
  * Shared utility functions for fetching outreach contacts
  * 

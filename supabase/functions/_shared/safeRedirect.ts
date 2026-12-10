@@ -16,3 +16,9 @@ export function safeRedirect(redirect: unknown, fallback: string, extraOrigins: 
   }
 }
 
+
+/** Returns the request origin when it is an approved Recouply origin, otherwise the production origin. */
+export function safeOrigin(origin: unknown, fallback = "https://recouply.ai"): string {
+  if (typeof origin !== "string" || !origin) return fallback;
+  return new URL(safeRedirect(`${origin.replace(/\/+$/, "")}/`, `${fallback}/`)).origin;
+}

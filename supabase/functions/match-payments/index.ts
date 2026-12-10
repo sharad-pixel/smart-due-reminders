@@ -1,3 +1,4 @@
+import { userCanWrite } from "../_shared/accessGuard.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -85,6 +86,8 @@ serve(async (req) => {
     );
 
     for (const debtorId of affectedDebtorIds) {
+      const { data: debtorOwner } = await serviceClient.from("debtors").select("user_id").eq("id", debtorId).maybeSingle();
+      if (!(await userCanWrite(serviceClient, user.id, debtorOwner?.user_id))) continue;
       const { data: invoiceStats } = await serviceClient
         .from("invoices")
         .select("amount_outstanding, status")

@@ -12919,6 +12919,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      clm_can_final_approve: {
+        Args: { p_instance_id: string; p_user_id: string }
+        Returns: boolean
+      }
       clm_compute_readiness: { Args: { p_instance_id: string }; Returns: Json }
       clm_current_actor: {
         Args: Record<PropertyKey, never>
@@ -13110,6 +13114,10 @@ export type Database = {
       is_email_blocked: { Args: { check_email: string }; Returns: boolean }
       is_email_whitelisted: { Args: { check_email: string }; Returns: boolean }
       is_recouply_admin: { Args: { _user_id: string }; Returns: boolean }
+      is_self_or_trusted_caller: {
+        Args: { p_user_id: string }
+        Returns: boolean
+      }
       is_support_with_access: {
         Args: { p_account_id: string; p_user_id: string }
         Returns: boolean

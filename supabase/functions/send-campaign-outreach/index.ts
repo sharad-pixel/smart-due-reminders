@@ -1,3 +1,4 @@
+import { emailUnsubscribeUrl } from "../_shared/unsubscribeSig.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -169,7 +170,7 @@ serve(async (req) => {
       const testEmail = user.email!;
       console.log(`Test mode: Sending step ${targetStep} to ${testEmail}`);
 
-      const unsubscribeUrl = `${supabaseUrl}/functions/v1/handle-unsubscribe?email=${encodeURIComponent(testEmail)}`;
+      const unsubscribeUrl = await emailUnsubscribeUrl(supabaseUrl, testEmail);
       const testVars = { name: "Test User", company: "Test Co" };
       const personalizedSubject = `[TEST] ${hydrateMarketingTokens(emailTemplate.subject || "No Subject", testVars)}`;
       const formattedBody = formatBodyAsHtml(hydrateMarketingTokens(emailTemplate.body_html || "", testVars));
@@ -224,7 +225,7 @@ serve(async (req) => {
             const personalizedSubject = hydrateMarketingTokens(emailTemplate.subject || "", vars);
             const unsubscribeUrl = lead.unsubscribe_token
               ? `${supabaseUrl}/functions/v1/handle-unsubscribe?token=${lead.unsubscribe_token}`
-              : `${supabaseUrl}/functions/v1/handle-unsubscribe?email=${encodeURIComponent(lead.email)}`;
+              : await emailUnsubscribeUrl(supabaseUrl, lead.email);
 
             const formattedBody = formatBodyAsHtml(hydrateMarketingTokens(emailTemplate.body_html || "", vars));
             const personalizedHtml = wrapMarketingEmailHtml({ subject: personalizedSubject, bodyHtml: formattedBody, unsubscribeUrl });

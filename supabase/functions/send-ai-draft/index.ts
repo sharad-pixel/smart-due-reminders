@@ -1,3 +1,4 @@
+import "../_shared/redactConsole.ts";
 import { userCanWrite } from "../_shared/accessGuard.ts";
 // ⚠️ EMAIL DOMAIN WARNING ⚠️
 // This function sends emails via Resend.

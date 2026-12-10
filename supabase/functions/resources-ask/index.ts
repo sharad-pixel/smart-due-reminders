@@ -56,7 +56,7 @@ Deno.serve(async (req) => {
 
     // Cap history to keep requests bounded
     const trimmed = messages.slice(-12).map((m) => ({
-      role: m.role,
+      role: m.role === "assistant" ? "assistant" : "user",
       content: String(m.content ?? "").slice(0, 4000),
     }));
 

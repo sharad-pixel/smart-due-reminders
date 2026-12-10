@@ -1,3 +1,4 @@
+import { validateContractFile } from "../_shared/contractFile.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -38,9 +39,10 @@ Deno.serve(async (req) => {
       if (!d || d.account_id !== accountId) throw new Error("Invalid debtor");
     }
 
-    const path = `${accountId}/${crypto.randomUUID()}-${file.name}`;
+    const { safeName, contentType: safeType } = validateContractFile(file);
+    const path = `${accountId}/${crypto.randomUUID()}-${safeName}`;
     const { error: upErr } = await supabase.storage.from("live-contracts").upload(path, file, {
-      contentType: file.type, upsert: false,
+      contentType: safeType, upsert: false,
     });
     if (upErr) throw new Error(`Upload: ${upErr.message}`);
 
@@ -50,7 +52,7 @@ Deno.serve(async (req) => {
       source: "upload",
       storage_path: path,
       file_name: file.name,
-      mime_type: file.type,
+      mime_type: safeType,
       file_size: file.size,
       status: "queued",
       debtor_id: debtorId,

@@ -1,3 +1,5 @@
+import "../_shared/redactConsole.ts";
+import { verifyUnsubscribeSignature } from "../_shared/unsubscribeSig.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -36,7 +38,14 @@ serve(async (req) => {
       );
     }
 
-    // Find the lead by token or email
+    if (!token && email && !(await verifyUnsubscribeSignature(email, url.searchParams.get("sig")))) {
+      return new Response(
+        generateUnsubscribePage("Invalid Request", "This unsubscribe link is invalid. Please use the link from your latest email or contact support.", false),
+        { status: 400, headers: { "Content-Type": "text/html; charset=utf-8" } }
+      );
+    }
+
+    // Find the lead by token or verified email
     let leadEmail = email;
     
     if (token) {
@@ -105,7 +114,7 @@ serve(async (req) => {
     console.log(`Successfully unsubscribed: ${leadEmail}`);
 
     return new Response(
-      generateUnsubscribePage("Unsubscribed Successfully", `${leadEmail} has been removed from our marketing list.`, true),
+      generateUnsubscribePage("Unsubscribed Successfully", `${escapeHtml(leadEmail ?? "Your address")} has been removed from our marketing list.`, true),
       { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } }
     );
   } catch (error: unknown) {
@@ -197,4 +206,8 @@ function generateUnsubscribePage(title: string, message: string, success: boolea
   </div>
 </body>
 </html>`;
+}
+
+function escapeHtml(v: string): string {
+  return v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 }

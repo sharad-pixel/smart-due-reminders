@@ -60,3 +60,4 @@
 - Use currentInvoiceAmounts for invoice-summary and public-invoice totals, and save amount, total_amount and outstanding on every authorized amount edit; this keeps revisions authoritative without deleting historical amounts.
 - Derive Accounts list/detail open balances from current invoice headers via accountInvoiceBalances, with paginated account-scoped reads and fresh reads on navigation; stored debtor snapshots can omit null balances or retain pre-edit amounts.
 - Enforce account balance/count writes through invoice_open_balance and enforce_debtor_invoice_totals; background writers must not overwrite current same-account invoice totals with stale summaries.
+- Import `_shared/redactConsole.ts` in edge functions that log contact data, and guard permission helpers that take a user id with `is_self_or_trusted_caller`; this keeps addresses out of logs and stops callers asking about other users.

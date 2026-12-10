@@ -1,3 +1,6 @@
+import "../_shared/redactConsole.ts";
+import { isServiceRequest } from "../_shared/accessGuard.ts";
+import { isFreshSignup } from "../_shared/newSignupGuard.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
@@ -53,6 +56,10 @@ serve(async (req) => {
     const supabase = supabaseUrl && supabaseServiceKey
       ? createClient(supabaseUrl, supabaseServiceKey)
       : null;
+    // Only the backend, or the brand-new account itself, may trigger its welcome email.
+    if (!isServiceRequest(req) && (!supabase || !(await isFreshSignup(supabase, userId, email)))) {
+      return jsonResponse({ error: "Unauthorized" }, 401);
+    }
 
     if (supabase) {
       const baseQuery = supabase.from("profiles").select("id, welcome_email_sent_at");

@@ -1,3 +1,4 @@
+import { safeOrigin } from "../_shared/safeRedirect.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -61,8 +62,8 @@ serve(async (req) => {
         quantity: 1,
       }],
       mode: "payment",
-      success_url: `${req.headers.get("origin")}/contracts?asc606_paid=${contractId}`,
-      cancel_url: `${req.headers.get("origin")}/contracts?asc606_cancelled=${contractId}`,
+      success_url: `${safeOrigin(req.headers.get("origin"))}/contracts?asc606_paid=${contractId}`,
+      cancel_url: `${safeOrigin(req.headers.get("origin"))}/contracts?asc606_cancelled=${contractId}`,
       metadata: {
         kind: "asc606_assessment",
         account_id: contract.account_id,

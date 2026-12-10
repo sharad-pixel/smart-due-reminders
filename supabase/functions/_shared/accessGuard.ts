@@ -111,7 +111,7 @@ export async function loadOwnedRow<T = Record<string, unknown>>(
   return ok ? (data as T) : null;
 }
 
-export { safeRedirect } from "./safeRedirect.ts";
+export { safeRedirect, safeOrigin } from "./safeRedirect.ts";
 
 import { createClient as createGuardClient } from "npm:@supabase/supabase-js@2";
 
@@ -158,4 +158,26 @@ export async function isMemberOfAccount(admin: Admin, userId: string, accountId:
   if (userId === accountId) return true;
   const { data } = await admin.from("account_users").select("status").eq("account_id", accountId).eq("user_id", userId).maybeSingle();
   return data?.status === "active";
+}
+
+/** True when the caller may change the contract (live import or contract row) with this id. */
+export async function canWriteContract(admin: Admin, caller: Caller, contractId: unknown): Promise<boolean> {
+  if (typeof contractId !== "string" || !contractId) return false;
+  if (caller.isService) return true;
+  const [{ data: imp }, { data: c }] = await Promise.all([
+    admin.from("live_contract_imports").select("account_id").eq("id", contractId).maybeSingle(),
+    admin.from("contracts").select("account_id").eq("id", contractId).maybeSingle(),
+  ]);
+  const owner = (imp?.account_id ?? c?.account_id) as string | undefined;
+  return canWriteAccount(admin, caller, owner);
+}
+
+/** True when every non-empty id belongs (user_id) to an account the caller may write. */
+export async function ownsRows(admin: Admin, caller: Caller, table: string, ids: Array<unknown>): Promise<boolean> {
+  for (const id of ids) {
+    if (id === null || id === undefined || id === "") continue;
+    if (typeof id !== "string") return false;
+    if (!(await loadOwnedRow(admin, caller, table, id, { select: "id,user_id", write: true }))) return false;
+  }
+  return true;
 }

@@ -21,7 +21,7 @@ serve(async (req) => {
     logStep("Function started");
     const { industry } = await req.json();
     
-    if (!industry) {
+    if (!['saas', 'small-businesses', 'professional-services'].includes(industry)) {
       return new Response(
         JSON.stringify({ error: 'Industry parameter is required' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

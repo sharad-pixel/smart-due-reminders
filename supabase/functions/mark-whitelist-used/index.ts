@@ -1,3 +1,4 @@
+import { platformAdminGuard } from "../_shared/accessGuard.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -11,6 +12,8 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  const denied = await platformAdminGuard(req);
+  if (denied) return denied;
   try {
     const { email } = await req.json();
 

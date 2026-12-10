@@ -1,3 +1,4 @@
+import "../_shared/redactConsole.ts";
 // ⚠️ EMAIL DOMAIN WARNING ⚠️
 // This function sends emails via Resend.
 // The FROM email MUST use verified domain: send.inbound.services.recouply.ai

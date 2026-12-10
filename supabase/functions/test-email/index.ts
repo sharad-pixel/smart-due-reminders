@@ -1,3 +1,4 @@
+import "../_shared/redactConsole.ts";
 import { platformAdminGuard } from "../_shared/accessGuard.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -168,6 +169,10 @@ serve(async (req) => {
       );
     } else {
       // Legacy: Use SendGrid - business_name lives on profiles, API key in user_secrets (service-role only)
+      // The shared-sender SendGrid test only goes to the signed-in user's own address, with fixed content.
+      if (!user.email || recipient.trim().toLowerCase() !== user.email.toLowerCase()) {
+        return new Response(JSON.stringify({ error: "Test emails can only be sent to your own address" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
       const supabaseAdmin = createClient(
         Deno.env.get("SUPABASE_URL") ?? "",
         Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
@@ -209,7 +214,7 @@ serve(async (req) => {
           personalizations: [
             {
               to: [{ email: recipient }],
-              subject: subject || "Test Email from Recouply.ai",
+              subject: "Test Email from Recouply.ai",
             },
           ],
           from: {
@@ -219,7 +224,7 @@ serve(async (req) => {
           content: [
             {
               type: "text/html",
-              value: body_html || `
+              value: `
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
                   <h1 style="color: #333;">Email Test Successful!</h1>
                   <p>This is a test email from Recouply.ai to verify your email configuration.</p>

@@ -1,3 +1,6 @@
+import "../_shared/redactConsole.ts";
+import { isServiceRequest } from "../_shared/accessGuard.ts";
+import { isFreshSignup } from "../_shared/newSignupGuard.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { escapeEmailHtml, getWelcomeEmailRecipients } from "../_shared/welcomeEmail.ts";
@@ -41,6 +44,9 @@ serve(async (req) => {
     }
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    if (!isServiceRequest(req) && !(await isFreshSignup(supabase, userId, email, 15 * 60 * 1000))) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
 
     // Check if we've already notified for this user (idempotency)
     const { data: existingProfile } = await supabase
