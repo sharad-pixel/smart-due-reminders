@@ -64,7 +64,7 @@ export const UsageIndicator = () => {
         totalUsed: data.total_invoices_used,
         remaining: data.remaining_quota,
         isOverLimit: data.is_over_limit,
-        overageRate: data.overage_rate || 1.5,
+        overageRate: data.overage_rate ?? 1,
       });
       hasLoadedRef.current = true;
 
@@ -160,7 +160,7 @@ export const UsageIndicator = () => {
       {/* Main Usage Display */}
       <div>
         <div className="flex items-center justify-between mb-2">
-          <span className="text-sm font-medium">Invoice Usage</span>
+          <span className="text-sm font-medium">Credit Usage</span>
           <Badge
             variant={usage.isOverLimit ? "destructive" : "secondary"}
             className="text-xs capitalize"
@@ -173,7 +173,7 @@ export const UsageIndicator = () => {
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>
               <strong className="text-foreground">{usage.includedUsed}</strong> /{" "}
-              {isUnlimited ? "∞" : usage.invoiceAllowance} used
+              {isUnlimited ? "∞" : usage.invoiceAllowance} credits used
             </span>
             <span>{isUnlimited ? "Unlimited" : `${usage.remaining} left`}</span>
           </div>
@@ -230,7 +230,7 @@ export const UsageIndicator = () => {
           <AlertCircle className="h-3 w-3" />
           <AlertDescription className="flex items-center justify-between text-xs">
             <span className="flex-1 pr-2">
-              {usage.isOverLimit ? "You've exceeded your plan limit" : "Approaching limit"}
+              {usage.isOverLimit ? "Recorded usage overages" : "Approaching limit"}
             </span>
             <Button
               variant="outline"

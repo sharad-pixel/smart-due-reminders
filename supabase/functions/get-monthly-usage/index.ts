@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { allocateUsageCredits, OVERAGE_CREDIT_RATE } from "../_shared/creditAllocation.ts";
+import { OVERAGE_CREDIT_RATE } from "../_shared/creditAllocation.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -208,7 +208,7 @@ Deno.serve(async (req) => {
 
     const baseAllowance = Number((hasAdminOverride ? plan.invoice_limit : (plan.credit_allotment ?? plan.invoice_limit)) || 0);
     const { data: allocation, error: allocationError } = await supabaseClient
-      .from('invoice_usage').select('credit_allowance, prepaid_credits_used, wallet_overage_credits, live_contract_count, live_contract_credits')
+      .from('invoice_usage').select('credit_allowance, included_invoices_used, prepaid_credits_used, wallet_overage_credits, live_contract_count, live_contract_credits')
       .eq('user_id', accountId).eq('month', currentMonth).single();
     if (allocationError) throw allocationError;
     const { data: wallet, error: walletError } = await supabaseClient
@@ -218,12 +218,17 @@ Deno.serve(async (req) => {
     // Term ledger: contracts active at term start or added during it; archived/voided excluded.
     const termLiveContracts = Number(allocation.live_contract_count ?? 0);
     const liveContractCredits = termLiveContracts * CREDITS_PER_LIVE_CONTRACT;
-    const totalCreditsUsed = actualInvoicesUsed + liveContractCredits;
+    const { data: services, error: servicesError } = await supabaseClient.rpc('monthly_platform_service_usage', { p_account_id: accountId, p_month: currentMonth });
+    if (servicesError) throw servicesError;
+    const serviceCreditsUsed = Number(services?.credits_used ?? 0);
+    const serviceIncludedUsed = Number(services?.included_used ?? 0);
+    const totalCreditsUsed = actualInvoicesUsed + liveContractCredits + serviceCreditsUsed;
 
     // Overage = total credits beyond plan allowance (high water mark model)
-    const { includedUsed: includedInvoicesUsed } = allocateUsageCredits(totalCreditsUsed, includedAllowance, 0);
-    const prepaidCreditsUsed = Number(allocation.prepaid_credits_used ?? 0);
-    const overageInvoices = Number(allocation.wallet_overage_credits ?? 0);
+    const invoiceIncludedUsed = Number(allocation.included_invoices_used ?? 0);
+    const includedInvoicesUsed = invoiceIncludedUsed + serviceIncludedUsed;
+    const prepaidCreditsUsed = Number(allocation.prepaid_credits_used ?? 0) + Number(services?.prepaid_used ?? 0);
+    const overageInvoices = Number(allocation.wallet_overage_credits ?? 0) + Number(services?.overage_used ?? 0);
     const remaining = Math.max(0, includedAllowance - includedInvoicesUsed);
     const isOverLimit = overageInvoices > 0;
     // Overage is priced per credit at $1.00 on-demand (matches CREDIT_PRICING.overagePerCredit).
@@ -248,6 +253,9 @@ Deno.serve(async (req) => {
       active_live_contracts: termLiveContracts,
       live_contract_credits: liveContractCredits,
       invoice_credits: actualInvoicesUsed,
+      service_credits: serviceCreditsUsed,
+      service_included_credits: serviceIncludedUsed,
+      invoice_included_credits: invoiceIncludedUsed,
       total_credits_used: totalCreditsUsed,
       credits_per_live_contract: CREDITS_PER_LIVE_CONTRACT,
       included_invoices_used: includedInvoicesUsed,

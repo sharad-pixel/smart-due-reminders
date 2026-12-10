@@ -727,6 +727,7 @@ export type Database = {
           delta: number
           effective_unit_price_cents: number | null
           id: string
+          included_credits: number
           kind: string
           note: string | null
           overage_credits: number | null
@@ -748,6 +749,7 @@ export type Database = {
           delta: number
           effective_unit_price_cents?: number | null
           id?: string
+          included_credits?: number
           kind: string
           note?: string | null
           overage_credits?: number | null
@@ -768,6 +770,7 @@ export type Database = {
           delta?: number
           effective_unit_price_cents?: number | null
           id?: string
+          included_credits?: number
           kind?: string
           note?: string | null
           overage_credits?: number | null
@@ -13142,6 +13145,10 @@ export type Database = {
           p_primary_debtor_id: string
           p_user_id: string
         }
+        Returns: Json
+      }
+      monthly_platform_service_usage: {
+        Args: { p_account_id: string; p_month: string }
         Returns: Json
       }
       recompute_live_contract_usage: {

@@ -30,6 +30,7 @@ export default function CreditsPanel() {
   const [wallet, setWallet] = useState<Tables<"asc606_credit_wallets"> | null>(null);
   const [ledger, setLedger] = useState<Tables<"asc606_credit_ledger">[]>([]);
   const [loading, setLoading] = useState(true);
+  const [planCredits, setPlanCredits] = useState<{ allowance: number; used: number; remaining: number } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [custom, setCustom] = useState<string>("");
   const { payOverage, loading: payingOverage } = usePayOverage(accountId);
@@ -37,8 +38,13 @@ export default function CreditsPanel() {
   const load = useCallback(async () => {
     if (!accountId) return;
     setLoading(true);
-    const { error: usageError } = await supabase.functions.invoke("get-monthly-usage");
-    if (usageError) toast.error("Couldn't refresh invoice credit usage.");
+    const { data: usage, error: usageError } = await supabase.functions.invoke("get-monthly-usage");
+    if (usageError) {
+      setPlanCredits(null);
+      toast.error("Couldn't refresh monthly credit usage.");
+    } else if (usage) {
+      setPlanCredits({ allowance: Number(usage.included_allowance ?? 0), used: Number(usage.included_invoices_used ?? 0), remaining: Number(usage.remaining_quota ?? 0) });
+    }
     const [{ data: w, error: wErr }, { data: l, error: lErr }] = await Promise.all([
       supabase.from("asc606_credit_wallets").select("*").eq("account_id", accountId).maybeSingle(),
       supabase.from("asc606_credit_ledger").select("*").eq("account_id", accountId).order("created_at", { ascending: false }).limit(50),
@@ -129,9 +135,10 @@ export default function CreditsPanel() {
 
       {/* Wallet card */}
       <Card>
-        <CardContent className="p-6 grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Stat label="Available balance" value={`${balance.toFixed(0)} credits`} sub={`= $${balance.toFixed(2)} of usage`} />
-          <Stat label="Pending overage (this month)" value={`${overage.toFixed(0)} credits`} sub={`$${(overage * 1.0).toFixed(2)} will be billed`} />
+        <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+          <Stat label="Monthly plan credits remaining" value={planCredits ? `${planCredits.remaining} credits` : "Unavailable"} sub={planCredits ? `${planCredits.used} of ${planCredits.allowance} used this term` : "Refresh to load plan usage"} />
+          <Stat label="Prepaid wallet balance" value={`${balance.toFixed(0)} credits`} sub="Used after included plan credits" />
+          <Stat label="Outstanding overage (all terms)" value={`${overage.toFixed(0)} credits`} sub={`$${(overage * 1.0).toFixed(2)} pending`} />
           <Stat label="Lifetime purchased" value={`${Number(wallet?.lifetime_purchased ?? 0).toFixed(0)} credits`} />
         </CardContent>
       </Card>
@@ -253,12 +260,12 @@ export default function CreditsPanel() {
                   : service.replace(/_/g, " ");
                 return (
                   <div key={row.id} className="flex items-center justify-between text-sm border-b py-2 gap-3">
-                    <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
                       <Badge variant="outline" className="text-[10px] capitalize shrink-0">{row.kind.replace("_", " ")}</Badge>
                       <Badge variant="secondary" className="text-[10px] shrink-0">{serviceLabel}</Badge>
                       <span className="text-muted-foreground text-xs shrink-0">{new Date(row.created_at).toLocaleString()}</span>
                       {row.note && <span className="text-xs text-muted-foreground truncate">{row.note}</span>}
-                      {row.prepaid_credits != null && <span className="text-xs text-muted-foreground">Wallet: {Number(row.prepaid_credits)} · Overage: {Number(row.overage_credits ?? 0)}</span>}
+                      {Number(row.delta) < 0 && <span className="text-xs text-muted-foreground">Plan: {Number(row.included_credits ?? 0)} · Wallet: {Number(row.prepaid_credits ?? 0)} · Overage: {Number(row.overage_credits ?? (row.kind === "overage_accrue" ? -Number(row.delta) : 0))}</span>}
                     </div>
                     <span className={`font-mono shrink-0 ${Number(row.delta) > 0 ? "text-green-600" : Number(row.delta) < 0 ? "text-destructive" : "text-muted-foreground"}`}>
                       {Number(row.delta) > 0 ? "+" : ""}{Number(row.delta).toFixed(0)}

@@ -48,7 +48,7 @@
 - Render platform notices and digest chrome with the shared enterprise email template, independently of workspace color overrides; this keeps system notices consistent without changing white-label customer outreach.
 
 - Meter calendar-month invoices in a unique account/invoice/month database ledger and record invoice/transaction activity through immutable, account-scoped triggers; settlement must not erase monthly usage, retries must not increment charges, and actor attribution must come from authenticated sessions or recorded transaction actors.
-- Allocate invoice excess through the shared wallet in an atomic, persisted monthly meter; all usage views read the recorded allocation and partial prepaid balances are exhausted before overages, preventing duplicate charges and contradictory balances.
+- Allocate invoice/contract and AI/OCR usage under one monthly account lock with ledger plan reservations, then partial wallet credits, then overages; views read persisted allocations to prevent duplicate spending. Preserve independent ASC 606 payment behavior.
 
 - Charge successful user-requested AI report refreshes through the shared service-only report-credit RPC and propagate a stable refresh reference across related calls; this deduplicates retry and bulk charges while leaving cached reads, scheduled reports and ASC 606 billing independent.
 - Authorize every edge function through `supabase/functions/_shared/accessGuard.ts`: confirm the caller can read/write the owning account of each requested row, keep internal/test/replay tools service-or-platform-admin only, and validate redirects with `safeRedirect`; caller-supplied IDs, recipients, prices and paths are never trusted.

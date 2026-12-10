@@ -69,7 +69,7 @@ export function CreditsWalletBadge() {
           aria-label="Platform credits and balance due"
         >
           <Sparkles className={`h-3.5 w-3.5 ${hasDue ? "text-amber-600" : low ? "text-destructive" : "text-primary"}`} />
-          <span className="tabular-nums">{balance.toFixed(0)}</span>
+          <span className="tabular-nums">{balance.toFixed(0)} prepaid</span>
           {hasDue && (
             <span className="ml-0.5 pl-1.5 border-l border-amber-300 tabular-nums text-amber-700">
               −${overage.toFixed(2)}

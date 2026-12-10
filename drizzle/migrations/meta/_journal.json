@@ -211,6 +211,13 @@
       "when": 1796924763167,
       "tag": "0029_align_account_balances_with_current_open_invoices",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796926550257,
+      "tag": "0030_share_plan_credits_with_ai_usage",
+      "breakpoints": true
     }
   ]
 }

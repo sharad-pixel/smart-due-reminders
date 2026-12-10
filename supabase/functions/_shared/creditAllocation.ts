@@ -1,6 +1,10 @@
 export const PREPAID_CREDIT_RATE = 0.8;
 export const OVERAGE_CREDIT_RATE = 1;
 
+export function remainingPlanCredits(allowance: number, invoiceCredits: number, serviceIncludedCredits: number) {
+  return Math.max(0, allowance - Math.max(0, invoiceCredits) - Math.max(0, serviceIncludedCredits));
+}
+
 export function allocateUsageCredits(usage: number, included: number, balance: number) {
   const includedUsed = Math.min(Math.max(0, usage), Math.max(0, included));
   const excess = Math.max(0, usage - includedUsed);
