@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { invoiceEditTotals } from "@/lib/invoiceEditTotals";
+import { currentInvoiceAmounts } from "@/lib/currentInvoiceAmounts";
+import { CurrentInvoiceAmounts } from "@/components/invoices/CurrentInvoiceAmounts";
 import { formatCurrency } from "@/lib/formatters";
 import { getAgingBucketFromDays as getAgingBucket, getAgingBucketLabel } from "@/lib/agingBuckets";
 import { getInvoiceStatusColor as getStatusColor } from "@/lib/invoiceStatuses";
@@ -173,6 +175,7 @@ const InvoiceDetail = () => {
   const navigate = useNavigate();
   const { connected: stripeConnected } = useStripeConnected();
   const [invoice, setInvoice] = useState<Invoice | null>(null);
+  const currentOutstanding = invoice ? currentInvoiceAmounts(invoice).outstanding : 0;
   const [contractSchedule, setContractSchedule] = useState<{ billing_type: string | null; revenue_type: string | null; service_period_start: string | null; service_period_end: string | null; product_category: string | null } | null>(null);
   const [primaryContactEmail, setPrimaryContactEmail] = useState<string | null>(null);
   const [associatedWorkflow, setAssociatedWorkflow] = useState<CollectionWorkflow | null>(null);
@@ -1002,6 +1005,8 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
         const updatePayload: Record<string, any> = {
           invoice_number: editInvoiceNumber.trim(),
           amount: newTotal,
+          total_amount: newTotal,
+          amount_outstanding: editTotals.outstanding,
           issue_date: editIssueDate,
           due_date: dueDate,
           payment_terms: editPaymentTerms,
@@ -1011,10 +1016,8 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
           updatePayload.subtotal_amount = subtotal;
           updatePayload.subtotal = subtotal;
           updatePayload.tax_amount = taxAmount;
-          updatePayload.amount_outstanding = editTotals.outstanding;
           updatePayload.processing_fee_percent = feePercent;
           updatePayload.processing_fee_amount = feeAmount;
-          updatePayload.total_amount = newTotal;
         }
         if (allowFullEdit) {
           updatePayload.currency = editCurrency;
@@ -1174,7 +1177,7 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
         }
 
         // Calculate new outstanding amount
-        const currentOutstanding = invoice.amount_outstanding ?? invoice.amount;
+        const currentOutstanding = currentInvoiceAmounts(invoice).outstanding;
         const newOutstanding = Math.max(0, currentOutstanding - amount);
         
         // Determine new invoice status
@@ -1283,7 +1286,7 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
     if (invoice.integration_source === "csv_upload") {
       await checkAndProceed(
         "Apply Payment",
-        `Outstanding: $${formatAmount(invoice.amount_outstanding ?? invoice.amount)}`,
+        `Outstanding: $${formatAmount(currentOutstanding)}`,
         `Payment: $${formatAmount(amount)}`,
         performPayment
       );
@@ -1321,7 +1324,7 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
           ["stripe", "quickbooks", "xero"].includes(invoice.integration_source);
 
         // Calculate new outstanding amount
-        const currentOutstanding = invoice.amount_outstanding ?? invoice.amount;
+        const currentOutstanding = currentInvoiceAmounts(invoice).outstanding;
         const newOutstanding = Math.max(0, currentOutstanding - amount);
         
         // Determine new invoice status
@@ -1420,7 +1423,7 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
     if (invoice.integration_source === "csv_upload") {
       await checkAndProceed(
         `Apply ${actionLabel}`,
-        `Outstanding: $${(invoice.amount_outstanding ?? invoice.amount).toLocaleString()}`,
+        `Outstanding: $${(currentOutstanding).toLocaleString()}`,
         `${actionLabel}: $${amount.toLocaleString()}`,
         performCreditWriteOff
       );
@@ -1458,16 +1461,16 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
       // Use AI to generate contextual payment acknowledgment
       const { data, error } = await supabase.functions.invoke("process-persona-command", {
         body: {
-          command: invoice.status === "Paid" || (invoice.amount_outstanding ?? invoice.amount) <= 0
+          command: invoice.status === "Paid" || (currentOutstanding) <= 0
             ? `Generate a warm thank-you email acknowledging full payment received for invoice #${invoice.invoice_number}. The customer has paid the full amount of $${invoice.amount.toLocaleString()}. Express gratitude for their prompt payment and maintaining a good business relationship.`
-            : `Generate a professional email acknowledging a partial payment received for invoice #${invoice.invoice_number}. Current outstanding balance is $${(invoice.amount_outstanding ?? invoice.amount).toLocaleString()} out of original $${invoice.amount.toLocaleString()}. Thank them for the payment and gently remind about the remaining balance.`,
+            : `Generate a professional email acknowledging a partial payment received for invoice #${invoice.invoice_number}. Current outstanding balance is $${(currentOutstanding).toLocaleString()} out of original $${invoice.amount.toLocaleString()}. Thank them for the payment and gently remind about the remaining balance.`,
           contextInvoiceId: invoice.id, // Pass UUID, not invoice_number
           // IMPORTANT: tag this draft so sending is allowed even if the invoice is Paid
           contextType: "payment_acknowledgment",
           paymentContext: {
             invoiceAmount: invoice.amount,
-            outstandingAmount: invoice.amount_outstanding ?? invoice.amount,
-            isPaidInFull: invoice.status === "Paid" || (invoice.amount_outstanding ?? invoice.amount) <= 0,
+            outstandingAmount: currentOutstanding,
+            isPaidInFull: invoice.status === "Paid" || (currentOutstanding) <= 0,
             recentPayments: paymentContext,
             companyName: invoice.debtors?.company_name,
           },
@@ -1634,27 +1637,11 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
                 <CardTitle>Invoice Details</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                {/* Show original amount if available and different from current */}
-                {invoice.amount_original && invoice.amount_original !== invoice.amount && (
-                <div>
-                    <p className="text-xs text-muted-foreground uppercase tracking-wide">Original Amount</p>
-                    <p className="text-lg font-medium text-muted-foreground line-through">
-                      {formatCurrency(invoice.amount_original, invoice.currency || 'USD')}
-                    </p>
-                  </div>
-                )}
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide">
-                    {invoice.amount_original && invoice.amount_original !== invoice.amount ? 'Current Amount' : 'Amount'}
-                  </p>
-                  <p className="text-xl font-bold">
-                    {formatCurrency(invoice.amount, invoice.currency || 'USD')}
-                  </p>
-                </div>
+                <CurrentInvoiceAmounts invoice={invoice} />
                 {(invoice.processing_fee_percent ?? 0) > 0 && (
                   <div className="rounded-md border bg-muted/30 p-2 text-xs space-y-0.5">
                     <div className="flex justify-between text-muted-foreground">
-                      <span>Original amount</span>
+                      <span>Subtotal</span>
                       <span>{formatCurrency(invoice.subtotal_amount ?? invoice.amount, invoice.currency || 'USD')}</span>
                     </div>
                     <div className="flex justify-between text-muted-foreground">
@@ -1665,14 +1652,6 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
                       <span>Invoice total</span>
                       <span>{formatCurrency(invoice.amount, invoice.currency || 'USD')}</span>
                     </div>
-                  </div>
-                )}
-                {invoice.amount_outstanding !== null && invoice.amount_outstanding !== invoice.amount && (
-                  <div>
-                    <p className="text-xs text-muted-foreground uppercase tracking-wide">Outstanding</p>
-                    <p className={`text-lg font-semibold ${invoice.amount_outstanding > 0 ? 'text-amber-600' : 'text-green-600'}`}>
-                      {formatCurrency(invoice.amount_outstanding, invoice.currency || 'USD')}
-                    </p>
                   </div>
                 )}
                 <div className="grid grid-cols-2 gap-3 pt-2">
@@ -1787,7 +1766,7 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
                       invoiceNumber={invoice.invoice_number}
                       debtorId={invoice.debtor_id}
                       amount={invoice.amount}
-                      amountOutstanding={invoice.amount_outstanding}
+                      amountOutstanding={currentOutstanding}
                       currency={invoice.currency || "USD"}
                       status={invoice.status}
                       integrationSource={invoice.integration_source}
@@ -2003,7 +1982,7 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
                               {(() => {
                                 const dueMs = invoice.due_date ? new Date(invoice.due_date).getTime() : null;
                                 const isPastDue = dueMs !== null && dueMs <= Date.now();
-                                const amt = Number(invoice.total_amount ?? invoice.amount ?? 0);
+                                const amt = Number(invoice.amount ?? 0);
                                 const checks = [
                                   { label: "Customer linked", ok: !!invoice.debtors?.stripe_customer_id, detail: invoice.debtors?.stripe_customer_id || "Missing" },
                                   { label: "Amount", ok: amt > 0, detail: amt > 0 ? `${invoice.currency || "USD"} ${amt.toFixed(2)}` : "Missing / zero" },

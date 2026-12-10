@@ -53,3 +53,5 @@
 - Latch session expiry until sign-out completes; pointer activity, cross-tab activity and repeated SIGNED_IN notifications must not revive it, because auth events also fire on tab focus.
 
 - Calculate edited invoice previews and saved headers through invoiceEditTotals using rounded product totals, preserved tax/fees and applied settlements; this prevents the displayed amount and outstanding balance diverging from the saved products.
+
+- Use currentInvoiceAmounts for invoice-summary and public-invoice totals, and save amount, total_amount and outstanding on every authorized amount edit; this keeps revisions authoritative without deleting historical amounts.

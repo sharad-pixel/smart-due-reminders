@@ -81,3 +81,5 @@
 - [ ] F. Decide on customer notification (no misuse evidence found)
 
 - [x] Tie edited invoice previews and saved totals to products, tax, fees and existing settlements; 153 offline tests passed, including product-edit interactions. No production records changed. Combined transactional saves remain explicitly out of scope; live saved-invoice/customer-page verification waits on the isolated environment.
+
+- [x] Show revised invoice totals only, prevent stale balances above the current total, and align amount-only saves and the customer invoice; 157 offline tests pass, and a network-isolated tablet browser shows the synthetic 11,520 revision without 11,840. Existing production records were not repaired; authenticated save/readback awaits the isolated test environment.

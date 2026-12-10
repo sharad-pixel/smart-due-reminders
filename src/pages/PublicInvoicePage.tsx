@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { currentInvoiceAmounts } from "@/lib/currentInvoiceAmounts";
 import { useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2, Download, Eye } from "lucide-react";
@@ -226,8 +227,7 @@ const PublicInvoicePage = () => {
     .filter(Boolean)
     .join("\n");
 
-  const total = invoice.total_amount ?? invoice.amount;
-  const outstanding = invoice.amount_outstanding ?? total;
+  const { total, outstanding } = currentInvoiceAmounts(invoice);
   const processingFee = Number(invoice.processing_fee_amount ?? 0);
   const processingFeePercent = Number(invoice.processing_fee_percent ?? 0);
   const tax = Number(invoice.tax_amount ?? 0);
