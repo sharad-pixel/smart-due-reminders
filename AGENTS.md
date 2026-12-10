@@ -1,5 +1,6 @@
 # Project conventions
 
+- Integration tests must call scripts/testEnv/guard.ts first; it fails closed on the live backend ref or a missing test inbox, because preview and published share one backend.
 - Use Bun 1.4.5 and frozen bun.lock installs for Stage 0; validate both runners with baseline test identities and reviewed diagnostic ratchets, and keep integration execution isolated from the shared live backend because single-runner checks and preview test users are not safe release gates.
  
 - Use the workspace navigation drawer below 1280px without changing other mobile detection thresholds, keep trial notices in document flow, and constrain credit-assessment columns to their available width; tablet content and footer must not overflow the page.

@@ -57,7 +57,7 @@ Stage 0 tooling is implemented, but these blockers mean it is **not yet a comple
 | Blocker | Status |
 |---|---|
 | Quick security scan | Done — 0 findings |
-| Deep security scan | Running — results not yet recorded |
+| Deep security scan | Done — 60 critical, 88 warning; escalated |
 | Dependency triage | Done — 86 rows: P0 0, P1 8, P2 42, P3 36 (`stage0-dependency-triage.md`) |
 | P1 dependency fixes (xlsx; MCP SDK via mcp-js) | Open — need approval |
 | Type baseline (plan A) | Open |

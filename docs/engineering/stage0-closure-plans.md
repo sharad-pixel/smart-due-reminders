@@ -26,3 +26,9 @@ Accept: timestamp recorded; export and storage counts reconciled; rehearsal pass
 2. `mcp` function deploys only on publish and pins `npm:@lovable.dev/mcp-js@0.20.0`; include it.
 3. Report differences; any publish/redeploy requires separate approval.
 Accept: exact correspondence or documented, approved differences.
+
+## B (approved detail). Test copy setup
+- Owner remixes this project as "Recouply.ai — Test" (independent database and sign-in; structure only, no records or user accounts; secret values not copied).
+- In the copy: unschedule all automatic jobs, set `TEST_EMAIL_SINK`, add Stripe test and QuickBooks sandbox keys, compare structure with `schema-baseline.json`, load `scripts/testEnv/syntheticData.ts` records.
+- Every integration test calls `assertIsolatedEnvironment` (`scripts/testEnv/guard.ts`) first; it refuses the live backend or a missing test inbox.
+- Still to build in the copy: email transport redirect to the test inbox and workflow tests for invoices, payments, syncs, duplicates, reminders, AI retries, credits, contracts, account isolation, P1 spreadsheet and MCP cases, plus the 60 critical deep-scan cases.
