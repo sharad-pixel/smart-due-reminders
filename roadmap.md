@@ -61,3 +61,4 @@
 - [x] Preserve calendar-month invoice usage through settlement; verified 10 opening plus 5 added remains 15, retry deduplication, 30 credits, account-scoped reads and protected audit writes; next-month eligibility covered by tests.
 
 - [x] Show the opening invoice snapshot and subsequently added invoices under the current monthly term, with monthly activity history; verified counted invoices, settlement details and actor through the signed-in Wallet on desktop/mobile.
+- [x] Improve Nicolas basic answers and follow-up pricing, remove outdated prices, and add synchronized automatic-popup controls without disabling chat; 8 tests passed, exact reported pricing question verified publicly, and popup persistence/Profile synchronization plus invoice-import answers verified signed-in and on mobile.

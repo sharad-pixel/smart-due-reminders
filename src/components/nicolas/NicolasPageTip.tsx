@@ -25,6 +25,7 @@ export const NicolasPageTip = () => {
   if (
     !isLoaded ||
     !preferences.assistantEnabled ||
+    !preferences.popupsEnabled ||
     !content ||
     preferences.dismissedPageTips.includes(location.pathname)
   ) {

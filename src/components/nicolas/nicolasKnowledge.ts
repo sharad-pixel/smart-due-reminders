@@ -1,4 +1,5 @@
 import { generateNicolasKnowledgeBase, NicolasKnowledgeEntry } from "@/lib/knowledgeBaseData";
+import { nicolasPricingAnswer } from "@/lib/nicolasAnswers";
 
 // Generate knowledge base from centralized FAQ data
 const FAQ_KNOWLEDGE_BASE = generateNicolasKnowledgeBase();
@@ -262,7 +263,7 @@ const CONTEXTUAL_KNOWLEDGE_BASE: NicolasKnowledgeEntry[] = [
   },
   {
     keywords: ["billing", "subscription", "plan", "pricing", "upgrade"],
-    answer: "Manage your subscription from the Billing page. We offer Starter ($199/mo), Growth ($499/mo), and Professional ($799/mo) plans based on invoice volume.",
+    answer: nicolasPricingAnswer(),
     confidence: 0.8,
     links: [
       { label: "Manage Billing", path: "/billing" },

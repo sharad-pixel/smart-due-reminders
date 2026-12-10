@@ -46,7 +46,7 @@ export const OnboardingWelcome = () => {
   const [currentStep, setCurrentStep] = useState(0);
   const navigate = useNavigate();
 
-  if (!isLoaded || preferences.onboardingCompleted || !preferences.assistantEnabled) {
+  if (!isLoaded || preferences.onboardingCompleted || !preferences.assistantEnabled || !preferences.popupsEnabled) {
     return null;
   }
 

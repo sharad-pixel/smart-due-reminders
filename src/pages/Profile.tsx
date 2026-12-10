@@ -97,7 +97,7 @@ interface PlanInfo {
 
 // Onboarding & Assistant Card Component
 const OnboardingAssistantCard = () => {
-  const { preferences, toggleAssistant } = useNicolasPreferences();
+  const { preferences, toggleAssistant, togglePopups } = useNicolasPreferences();
   const { percentage, completedSteps, totalSteps, isComplete, items } = useOnboardingCompletion();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -166,6 +166,13 @@ const OnboardingAssistantCard = () => {
         <Separator />
 
         {/* Nicolas toggle */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <Label htmlFor="nicolas-popups" className="text-base font-medium">Automatic Nicolas popups</Label>
+            <p className="text-sm text-muted-foreground">Page tips and welcome tour; chat stays available</p>
+          </div>
+          <Switch id="nicolas-popups" checked={preferences.popupsEnabled} onCheckedChange={togglePopups} />
+        </div>
         <div className="flex items-center justify-between">
           <div className="space-y-0.5">
             <Label className="text-base font-medium flex items-center gap-2">

@@ -12,7 +12,9 @@ import nicolasAvatar from "@/assets/personas/nicolas.png";
 import { founderConfig } from "@/lib/founderConfig";
 import { useNicolasPreferences } from "@/hooks/useNicolasPreferences";
 import { getPageOnboardingContent } from "@/lib/onboardingContent";
-import { KNOWLEDGE_BASE, ESCALATION_TRIGGERS } from "./nicolasKnowledge";
+import { KNOWLEDGE_BASE } from "./nicolasKnowledge";
+import { findNicolasAnswer } from "@/lib/nicolasAnswers";
+import type { User as AuthUser } from "@supabase/supabase-js";
 
 interface Message {
   id: string;
@@ -53,7 +55,8 @@ export default function NicolasChat() {
   ]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   
@@ -90,46 +93,9 @@ export default function NicolasChat() {
     }
   }, [messages]);
 
-  const findAnswer = (question: string): { answer: string; confidence: number; links: { label: string; path: string }[] } => {
-    const lowerQuestion = question.toLowerCase();
-    
-    // Check for explicit escalation triggers
-    for (const trigger of ESCALATION_TRIGGERS) {
-      if (lowerQuestion.includes(trigger)) {
-        return { answer: "__ESCALATE__", confidence: 0, links: [] };
-      }
-    }
-
-    // Search knowledge base
-    let bestMatch = { answer: "", confidence: 0, links: [] as { label: string; path: string }[] };
-    
-    for (const entry of KNOWLEDGE_BASE) {
-      const matchCount = entry.keywords.filter(kw => 
-        lowerQuestion.includes(kw.toLowerCase())
-      ).length;
-      
-      if (matchCount > 0) {
-        const score = (matchCount / entry.keywords.length) * entry.confidence;
-        if (score > bestMatch.confidence) {
-          bestMatch = { answer: entry.answer, confidence: score, links: entry.links || [] };
-        }
-      }
-    }
-
-    // If confidence is too low, show friendly escalation with contact options
-    if (bestMatch.confidence < 0.3) {
-      return { 
-        answer: `I'm still very new here and learning. Let me get you to the founder who can help. Sharad will get back to you as soon as possible once you fill out the form. Thanks — Nicolas`, 
-        confidence: 0.2,
-        links: [
-          { label: "Schedule Meeting", path: "__CALENDLY__" },
-          { label: "Contact Form", path: "/contact" }
-        ]
-      };
-    }
-
-    return bestMatch;
-  };
+  useEffect(() => {
+    if (isOpen && !isLoading && escalationStep === 'idle') inputRef.current?.focus();
+  }, [isOpen, isLoading, messages.length, escalationStep]);
 
   const escalateToSupport = async () => {
     setIsLoading(true);
@@ -340,7 +306,7 @@ export default function NicolasChat() {
     setIsLoading(true);
 
     try {
-      const { answer, confidence, links } = findAnswer(userMessage.content);
+      const { answer, confidence, links } = findNicolasAnswer(userMessage.content, KNOWLEDGE_BASE, messages);
       let responseContent: string;
       let isEscalated = false;
       let responseLinks = links;
@@ -388,7 +354,7 @@ export default function NicolasChat() {
     setIsOpen(false);
   };
 
-  const { preferences, isLoaded, toggleAssistant, resetOnboarding } = useNicolasPreferences();
+  const { preferences, isLoaded, toggleAssistant, togglePopups, resetOnboarding } = useNicolasPreferences();
   const [showSettings, setShowSettings] = useState(false);
   const pageContent = getPageOnboardingContent(location.pathname);
 
@@ -400,7 +366,8 @@ export default function NicolasChat() {
   if (!isOpen) {
     return (
       <div className="fixed bottom-5 right-5 z-[60]">
-        <div className="relative group cursor-pointer" onClick={() => setIsOpen(true)}>
+        <div className="relative group">
+          <Button variant="ghost" size="icon" aria-label="Open Nicolas chat" className="h-12 w-12 rounded-full" onClick={() => setIsOpen(true)}>
           {/* Avatar container */}
           <div className="relative h-12 w-12 rounded-full overflow-hidden border-2 border-card ring-1 ring-border shadow-md hover:ring-primary/50 hover:shadow-lg transition-all duration-200 hover:scale-105 bg-card">
             <img 
@@ -409,26 +376,27 @@ export default function NicolasChat() {
               className="h-full w-full object-cover"
             />
           </div>
+          </Button>
           {/* Online indicator */}
           <div className="absolute -bottom-0.5 -right-0.5 h-4 w-4 bg-accent rounded-full border-2 border-background animate-pulse"></div>
           {/* Close/dismiss button */}
-          <button
+          <Button variant="ghost" size="icon"
             onClick={(e) => {
               e.stopPropagation();
               toggleAssistant(false);
             }}
-            className="absolute -top-1 -left-1 h-5 w-5 rounded-full bg-muted border border-border flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-destructive hover:text-destructive-foreground"
+            className="absolute -top-1 -left-1 h-5 w-5 sm:h-5 sm:w-5 rounded-full bg-muted border border-border flex items-center justify-center opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus:opacity-100 focus:pointer-events-auto transition-opacity hover:bg-destructive hover:text-destructive-foreground"
             title="Hide assistant"
           >
             <X className="h-3 w-3" />
-          </button>
+          </Button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="fixed bottom-6 right-6 w-96 max-w-[calc(100vw-3rem)] bg-background border rounded-xl shadow-2xl z-[60] flex flex-col max-h-[600px]">
+    <div role="dialog" aria-label="Nicolas support chat" className="fixed bottom-6 right-6 w-96 max-w-[calc(100vw-3rem)] bg-background border rounded-xl shadow-2xl z-[60] flex flex-col max-h-[min(600px,calc(100dvh-3rem))]">
       {/* Header */}
       <div className="flex items-center justify-between p-4 border-b bg-primary/5 rounded-t-xl">
         <div className="flex items-center gap-3">
@@ -460,10 +428,11 @@ export default function NicolasChat() {
             size="icon" 
             onClick={() => setShowSettings(!showSettings)}
             className="h-8 w-8"
+            aria-label="Nicolas settings"
           >
             <Settings2 className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon" onClick={() => setIsOpen(false)} className="h-8 w-8">
+          <Button variant="ghost" size="icon" aria-label="Close Nicolas chat" onClick={() => setIsOpen(false)} className="h-8 w-8">
             <X className="h-4 w-4" />
           </Button>
         </div>
@@ -472,12 +441,17 @@ export default function NicolasChat() {
       {/* Settings panel */}
       {showSettings && (
         <div className="p-4 border-b bg-muted/30 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div><p className="text-sm font-medium">Automatic popups</p><p className="text-xs text-muted-foreground">Page tips and welcome tour</p></div>
+            <Switch aria-label="Automatic Nicolas popups" checked={preferences.popupsEnabled} onCheckedChange={togglePopups} />
+          </div>
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium">Assistant Enabled</p>
               <p className="text-xs text-muted-foreground">Show Nicolas on all pages</p>
             </div>
             <Switch
+              aria-label="Nicolas assistant enabled"
               checked={preferences.assistantEnabled}
               onCheckedChange={(checked) => {
                 toggleAssistant(checked);
@@ -502,7 +476,7 @@ export default function NicolasChat() {
       )}
 
       {/* Messages */}
-      <ScrollArea className="flex-1 p-4" ref={scrollRef}>
+      <ScrollArea className="flex-1 min-h-0 p-4" ref={scrollRef}>
         <div className="space-y-4">
           {messages.map((message) => (
             <div
@@ -709,10 +683,12 @@ export default function NicolasChat() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Ask me anything..."
+                aria-label="Question for Nicolas"
+                ref={inputRef}
                 disabled={isLoading}
                 className="flex-1"
               />
-              <Button type="submit" size="icon" disabled={isLoading || !input.trim()}>
+              <Button type="submit" size="icon" aria-label="Send question to Nicolas" disabled={isLoading || !input.trim()}>
                 <Send className="h-4 w-4" />
               </Button>
             </form>
