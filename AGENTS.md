@@ -43,7 +43,7 @@
 - Run Data Center pre-import quality checkpoints through the pure rules in src/lib/dataCenter/dataQuality.ts and the optional data-center-quality-assess AI review; blocking rows are skipped by default so bad data never reaches outreach or payment matching.
 - Compute Accounts portfolio risk tiers/exposure in src/lib/accounts/portfolioRisk.ts using the same score thresholds as the accounts table; the AI risk briefing reads accounts server-side under the caller's RLS rather than trusting client totals.
 - Convert Stripe/QuickBooks invoices to Recouply ownership by switching integration_source and setting converted_from_source while keeping source IDs and payment links; syncs and a DB trigger skip converted invoices so source data never overwrites them.
-- Keep consulting service copy (packages, process, FAQs) in src/lib/consultingServices.ts and render service pages from it; this keeps the service pages and the Services overview consistent.
+- Keep consulting service copy in src/lib/consultingServices.ts; service pages render from it.
 - Render small-business setup from shared service data and a reusable marketing section on Pricing and Services, with the existing contact intent flow; this keeps scope, starting price and inquiries consistent.
 - Render platform notices and digest chrome with the shared enterprise email template, independently of workspace color overrides; this keeps system notices consistent without changing white-label customer outreach.
 
@@ -60,4 +60,3 @@
 - Use currentInvoiceAmounts for invoice-summary and public-invoice totals, and save amount, total_amount and outstanding on every authorized amount edit; this keeps revisions authoritative without deleting historical amounts.
 - Derive Accounts list/detail open balances from current invoice headers via accountInvoiceBalances, with paginated account-scoped reads and fresh reads on navigation; stored debtor snapshots can omit null balances or retain pre-edit amounts.
 - Enforce account balance/count writes through invoice_open_balance and enforce_debtor_invoice_totals; background writers must not overwrite current same-account invoice totals with stale summaries.
-- Show Recouply.ai's own bills in Billing from the account's Stripe invoices returned by get-usage-billing-history, and derive the wallet's Credit activity from ledger allocations in src/lib/billing/creditActivity.ts; this keeps customer invoices and Recouply.ai bills separate and makes the statement tie to charges.
