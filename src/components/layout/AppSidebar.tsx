@@ -262,7 +262,7 @@ export function AppSidebar(props: AppSidebarProps) {
               )}
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent side="right" align="end" className="w-64 z-[100]">
+          <DropdownMenuContent side="right" align="end" className="w-64 z-[200]">
             <DropdownMenuLabel>My Account</DropdownMenuLabel>
             <DropdownMenuSeparator />
             {props.isTeamMember && props.ownerCompanyName && (
