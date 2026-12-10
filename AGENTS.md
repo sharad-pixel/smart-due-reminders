@@ -55,3 +55,5 @@
 - Calculate edited invoice previews and saved headers through invoiceEditTotals using rounded product totals, preserved tax/fees and applied settlements; this prevents the displayed amount and outstanding balance diverging from the saved products.
 
 - Use currentInvoiceAmounts for invoice-summary and public-invoice totals, and save amount, total_amount and outstanding on every authorized amount edit; this keeps revisions authoritative without deleting historical amounts.
+- Derive Accounts list/detail open balances from current invoice headers via accountInvoiceBalances, with paginated account-scoped reads and fresh reads on navigation; stored debtor snapshots can omit null balances or retain pre-edit amounts.
+- Enforce account balance/count writes through invoice_open_balance and enforce_debtor_invoice_totals; background writers must not overwrite current same-account invoice totals with stale summaries.

@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo } from "react";
 import { getInvoiceStatusColor as getStatusColor } from "@/lib/invoiceStatuses";
 import { getOpenBalance } from "@/lib/agingBuckets";
+import { currentInvoiceAmounts } from "@/lib/currentInvoiceAmounts";
+import { accountInvoiceBalance } from "@/lib/accounts/accountInvoiceBalances";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import Layout from "@/components/layout/Layout";
@@ -222,11 +224,11 @@ const DebtorDetail = () => {
     duns_number: "",
   });
 
-  const OPEN_STATUSES = ["Open", "Overdue", "InPaymentPlan", "PartiallyPaid"];
+  const currentBalance = useMemo(() => Math.round(invoices.reduce((sum, invoice) => sum + accountInvoiceBalance(invoice), 0) * 100) / 100, [invoices]);
 
   const filteredInvoices = useMemo(() => {
     if (invoiceStatusFilter === "open") {
-      return invoices.filter(inv => OPEN_STATUSES.includes(inv.status));
+      return invoices.filter(inv => accountInvoiceBalance(inv) > 0);
     }
     return invoices;
   }, [invoices, invoiceStatusFilter]);
@@ -527,14 +529,20 @@ const DebtorDetail = () => {
 
   const fetchInvoices = async () => {
     try {
-      const { data, error } = await supabase
-        .from("invoices")
-        .select("*, is_on_payment_plan, payment_plan_id, currency, amount_outstanding")
-        .eq("debtor_id", id)
-        .eq("is_archived", false)
-        .order("due_date", { ascending: false });
-
-      if (error) throw error;
+      const data: Invoice[] = [];
+      for (let offset = 0; ; offset += 500) {
+        const { data: page, error } = await supabase
+          .from("invoices")
+          .select("*, is_on_payment_plan, payment_plan_id, currency, amount_outstanding")
+          .eq("debtor_id", id)
+          .or("is_archived.is.null,is_archived.eq.false")
+          .order("due_date", { ascending: false }).order("id")
+          .range(offset, offset + 499);
+        if (error) throw error;
+        data.push(...(page || []).map(invoice => ({ ...invoice,
+          amount_outstanding: currentInvoiceAmounts(invoice).outstanding })));
+        if (!page || page.length < 500) break;
+      }
       
       // Fetch task counts for each invoice
       if (data) {
@@ -1083,9 +1091,7 @@ const DebtorDetail = () => {
                 <p className="text-sm text-muted-foreground">Current Balance</p>
                 {(() => {
                   // Group active invoices by currency
-                  const activeInvoices = invoices.filter(inv => 
-                    ["Open", "Overdue", "InPaymentPlan", "PartiallyPaid"].includes(inv.status)
-                  );
+                  const activeInvoices = invoices.filter(inv => accountInvoiceBalance(inv) > 0);
                   const byCurrency: Record<string, number> = {};
                   activeInvoices.forEach(inv => {
                     const curr = inv.currency || "USD";
@@ -1217,7 +1223,7 @@ const DebtorDetail = () => {
           riskLastCalculatedAt={debtor.risk_last_calculated_at || debtor.payment_score_last_calculated}
           avgDaysToPay={debtor.avg_days_to_pay}
           maxDaysPastDue={debtor.max_days_past_due}
-          openInvoicesCount={debtor.open_invoices_count}
+          openInvoicesCount={invoices.filter(inv => accountInvoiceBalance(inv) > 0).length}
           disputedInvoicesCount={debtor.disputed_invoices_count}
         />
 
@@ -1232,7 +1238,7 @@ const DebtorDetail = () => {
           debtorId={debtor.id}
           debtorName={debtor.company_name || debtor.name}
           debtorEmail={debtor.email}
-          openBalance={debtor.current_balance || 0}
+          openBalance={currentBalance}
           creditLimit={debtor.credit_limit}
           creditLimitRecommendation={debtor.credit_limit_recommendation}
           creditLimitNotes={debtor.credit_limit_notes}
@@ -1249,7 +1255,7 @@ const DebtorDetail = () => {
         <ExpansionRiskAdvisor
           debtorId={debtor.id}
           debtorName={debtor.company_name || debtor.name}
-          currentBalance={debtor.current_balance || 0}
+          currentBalance={currentBalance}
           paymentScore={debtor.payment_score}
           riskTier={debtor.payment_risk_tier}
           creditLimit={debtor.credit_limit}
@@ -1257,7 +1263,7 @@ const DebtorDetail = () => {
 
         <Tabs defaultValue="invoices" className="space-y-4">
           <TabsList className="flex w-full overflow-x-auto overflow-y-hidden no-scrollbar h-auto flex-nowrap justify-start">
-            <TabsTrigger value="invoices">Invoices ({invoices.filter(inv => ["Open", "Overdue", "InPaymentPlan", "PartiallyPaid"].includes(inv.status)).length} Open)</TabsTrigger>
+            <TabsTrigger value="invoices">Invoices ({invoices.filter(inv => accountInvoiceBalance(inv) > 0).length} Open)</TabsTrigger>
             <TabsTrigger value="payment-plans">
               Payment Plans ({paymentPlans?.length || 0})
             </TabsTrigger>
@@ -1318,9 +1324,7 @@ const DebtorDetail = () => {
                         if (!byCurrency[curr]) byCurrency[curr] = { total: 0, outstanding: 0, count: 0 };
                         byCurrency[curr].total += inv.amount;
                         byCurrency[curr].count++;
-                        if (["Open", "Overdue", "InPaymentPlan", "PartiallyPaid"].includes(inv.status)) {
-                          byCurrency[curr].outstanding += (inv.amount_outstanding ?? inv.amount);
-                        }
+                        byCurrency[curr].outstanding += accountInvoiceBalance(inv);
                       });
                       const currencies = Object.keys(byCurrency);
                       const getCurrencySymbol = (c: string) => c === "USD" ? "$" : c === "EUR" ? "€" : c === "GBP" ? "£" : c === "CAD" ? "CA$" : `${c} `;

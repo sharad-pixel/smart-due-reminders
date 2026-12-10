@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AccountsRiskOverview } from "@/components/accounts/AccountsRiskOverview";
 import { riskTier, type RiskTier } from "@/lib/accounts/portfolioRisk";
+import { summarizeAccountInvoices, type AccountBalanceInvoice } from "@/lib/accounts/accountInvoiceBalances";
 import { useAccountId } from "@/hooks/useAccountId";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { supabase } from "@/integrations/supabase/client";
@@ -162,7 +163,7 @@ const Debtors = () => {
       if (!accountId || !userId) { setDebtors([]); return; }
       const queryKey = ["accounts-list", userId, accountId];
       if (force) await queryClient.invalidateQueries({ queryKey });
-      const data = await queryClient.fetchQuery({ queryKey, staleTime: 60_000, queryFn: async () => {
+      const data = await queryClient.fetchQuery({ queryKey, staleTime: 0, queryFn: async () => {
         const rows: Debtor[] = [];
         for (let offset = 0; ; offset += 500) {
           const { data, error } = await supabase
@@ -182,7 +183,25 @@ const Debtors = () => {
           rows.push(...(data || []));
           if (!data || data.length < 500) break;
         }
-        return rows;
+        // Read current headers rather than stored account snapshots, which can be stale
+        // after legacy amount-only edits or invoices with a null outstanding amount.
+        const invoices: AccountBalanceInvoice[] = [];
+        for (let offset = 0; ; offset += 500) {
+          const { data: page, error } = await supabase.from("invoices")
+            .select("debtor_id, amount, amount_outstanding, status, is_archived")
+            .eq("user_id", accountId)
+            .in("status", ["Open", "open", "InPaymentPlan", "inpaymentplan", "PartiallyPaid", "partiallypaid", "partially_paid"])
+            .order("id").range(offset, offset + 499);
+          if (error) throw error;
+          invoices.push(...(page || []));
+          if (!page || page.length < 500) break;
+        }
+        const balances = summarizeAccountInvoices(invoices);
+        return rows.map(row => {
+          const summary = balances.get(row.id);
+          return { ...row, current_balance: summary?.balance ?? 0,
+            total_open_balance: summary?.balance ?? 0, open_invoices_count: summary?.count ?? 0 };
+        });
       }});
       setDebtors(data);
     } catch (_error: any) {

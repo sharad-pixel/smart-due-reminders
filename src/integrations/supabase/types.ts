@@ -13082,6 +13082,15 @@ export type Database = {
         Args: { p_account_id: string }
         Returns: number
       }
+      invoice_open_balance: {
+        Args: {
+          p_amount: number
+          p_archived: boolean
+          p_outstanding: number
+          p_status: string
+        }
+        Returns: number
+      }
       is_account_manager: {
         Args: { _account_id: string; _user_id: string }
         Returns: boolean
