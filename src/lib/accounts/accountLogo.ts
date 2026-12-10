@@ -1,3 +1,5 @@
+import { suggestDomainFromEmail } from "@/lib/creditLimit";
+
 export function accountLogoDomain(value: string | null | undefined): string | null {
   if (!value?.trim()) return null;
   try {
@@ -10,4 +12,14 @@ export function accountLogoDomain(value: string | null | undefined): string | nu
   } catch {
     return null;
   }
+}
+
+export function resolveAccountLogoDomain(
+  domain: string | null | undefined,
+  assessmentDomain: string | null | undefined,
+  email: string | null | undefined,
+): string | null {
+  return accountLogoDomain(domain)
+    ?? accountLogoDomain(assessmentDomain)
+    ?? accountLogoDomain(suggestDomainFromEmail(email));
 }

@@ -806,7 +806,12 @@ const DebtorDetail = () => {
             <Button variant="ghost" size="icon" onClick={() => navigate("/debtors")} className="shrink-0 mt-1">
               <ArrowLeft className="h-4 w-4" />
             </Button>
-            <AccountLogo domain={debtor.domain} name={debtor.company_name || debtor.name} />
+            <AccountLogo
+              domain={debtor.domain}
+              assessmentDomain={parseCreditAssessmentData(debtor.credit_assessment_data)?.domain}
+              email={debtor.email}
+              name={debtor.company_name || debtor.name}
+            />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-3 flex-wrap">
                 <h1 className="text-2xl md:text-3xl xl:text-4xl font-bold text-primary leading-tight break-words">{debtor.company_name}</h1>

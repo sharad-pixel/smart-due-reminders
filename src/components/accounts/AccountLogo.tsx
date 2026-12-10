@@ -1,9 +1,14 @@
 import { Building2 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { accountLogoDomain } from "@/lib/accounts/accountLogo";
+import { resolveAccountLogoDomain } from "@/lib/accounts/accountLogo";
 
-export function AccountLogo({ domain, name }: { domain: string | null; name: string }) {
-  const hostname = accountLogoDomain(domain);
+export function AccountLogo({ domain, assessmentDomain, email, name }: {
+  domain: string | null;
+  assessmentDomain?: string | null;
+  email?: string | null;
+  name: string;
+}) {
+  const hostname = resolveAccountLogoDomain(domain, assessmentDomain, email);
   const key = import.meta.env.VITE_LOVABLE_CONNECTOR_LOGO_DEV_API_KEY;
   const src = hostname && key
     ? `https://img.logo.dev/${encodeURIComponent(hostname)}?token=${encodeURIComponent(key)}&size=128&format=png`
