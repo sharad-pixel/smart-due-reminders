@@ -154,6 +154,8 @@ export const SMART_INGESTION_PRICING = {
  *  (counted nightly, pro-rated). Includes alerts + standard risk assessments. */
 export const LIVE_CONTRACTS_PRICING = {
   pricePerContractPerMonth: 5.00,
+  /** Credits each active contract uses per monthly term. */
+  creditsPerContract: 5,
   currency: 'USD',
   includes: ['alerts', 'standard risk assessments'] as const,
 } as const;
@@ -219,7 +221,7 @@ export const PLAN_CONFIGS: Record<Exclude<PlanType, 'free'>, PlanConfig> = {
       'All 6 AI collection agents',
       'Stripe & QuickBooks integrations',
       'Email campaigns & full automation',
-      'Add Live Contracts at $5/contract/mo',
+      'Live Contracts: 5 credits each per month',
       'Overage credits: $0.80 pre-paid / $1.00 on-demand',
     ],
   }),
@@ -228,12 +230,12 @@ export const PLAN_CONFIGS: Record<Exclude<PlanType, 'free'>, PlanConfig> = {
     displayName: 'Starter',
     monthlyPrice: 99,
     creditAllotment: 150,
-    includedContracts: 5,
+    includedContracts: 0,
     includedSeats: 2,
     maxAgents: 6,
     features: [
       '150 credits/month included',
-      '5 Live Contracts included ($25 value)',
+      'Live Contracts: 5 credits each per month',
       '2 team seats included',
       'All 6 AI collection agents',
       'Collection intelligence dashboard',
@@ -245,13 +247,13 @@ export const PLAN_CONFIGS: Record<Exclude<PlanType, 'free'>, PlanConfig> = {
     displayName: 'Growth',
     monthlyPrice: 299,
     creditAllotment: 500,
-    includedContracts: 20,
+    includedContracts: 0,
     includedSeats: 5,
     maxAgents: 6,
     highlighted: true,
     features: [
       '500 credits/month included',
-      '20 Live Contracts included ($100 value)',
+      'Live Contracts: 5 credits each per month',
       '5 team seats included',
       'All 6 AI collection agents',
       'Advanced revenue risk + ECL intelligence',
@@ -263,12 +265,12 @@ export const PLAN_CONFIGS: Record<Exclude<PlanType, 'free'>, PlanConfig> = {
     displayName: 'Professional',
     monthlyPrice: 699,
     creditAllotment: 1500,
-    includedContracts: 75,
+    includedContracts: 0,
     includedSeats: 10,
     maxAgents: 6,
     features: [
       '1,500 credits/month included',
-      '75 Live Contracts included ($375 value)',
+      'Live Contracts: 5 credits each per month',
       '10 team seats included',
       'All 6 AI collection agents',
       'Priority AI throughput + dedicated CSM',

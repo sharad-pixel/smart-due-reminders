@@ -169,6 +169,13 @@
       "when": 1796886744246,
       "tag": "0023_plan_credit_allotments",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796887298210,
+      "tag": "0024_live_contract_term_credits",
+      "breakpoints": true
     }
   ]
 }

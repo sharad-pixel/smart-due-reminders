@@ -38,9 +38,7 @@ const planMeta = (key: 'launch' | 'starter' | 'growth' | 'professional') => {
     invoiceLimit: `${c.creditAllotment.toLocaleString()} credits/month (about ${c.invoiceLimit.toLocaleString()} invoices)`,
     costPerCredit: costPerCredit(c),
     savingsPct: savingsVsBase(c),
-    contractLimit: c.includedContracts > 0
-      ? `${c.includedContracts} Live Contracts included`
-      : `Live Contracts add-on: $${LIVE_CONTRACTS_PRICING.pricePerContractPerMonth.toFixed(2)}/ea/mo`,
+    contractLimit: `Live Contracts: ${LIVE_CONTRACTS_PRICING.creditsPerContract} credits each per month`,
     seatLimit: `${c.includedSeats} team seat${c.includedSeats === 1 ? '' : 's'} included`,
     cta: "Start 7-Day Trial",
     planType: key,
@@ -602,11 +600,11 @@ const Pricing = () => {
                   <Badge className="ml-auto bg-primary/10 text-primary border-primary/20 hover:bg-primary/15">Add-on</Badge>
                 </div>
                 <div className="flex items-baseline gap-2 mb-1">
-                  <span className="text-4xl font-bold text-primary">$1.00</span>
-                  <span className="text-muted-foreground">per page · standard</span>
+                  <span className="text-4xl font-bold text-primary">1 credit</span>
+                  <span className="text-muted-foreground">per page</span>
                 </div>
                 <div className="text-sm text-muted-foreground mb-3">
-                  or <strong className="text-foreground">$0.80 per page</strong> with pre-paid credits (save 20%)
+                  Uses your plan credits first, then <strong className="text-foreground">$0.80/credit</strong> prepaid or $1.00/credit on demand
                 </div>
                 <ul className="space-y-2 text-sm text-muted-foreground mb-4">
                   <li className="flex items-center gap-2">
@@ -615,7 +613,7 @@ const Pricing = () => {
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="h-4 w-4 text-primary shrink-0" />
-                    Billed per page on approval (e.g. a 3-page invoice = $3.00 standard, or $2.40 with pre-paid credits)
+                    Charged per page on approval (e.g. a 3-page invoice = 3 credits)
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="h-4 w-4 text-primary shrink-0" />
@@ -642,11 +640,11 @@ const Pricing = () => {
                   <Badge className="ml-auto bg-primary/10 text-primary border-primary/20 hover:bg-primary/15">Add-on</Badge>
                 </div>
                 <div className="flex items-baseline gap-2 mb-1">
-                  <span className="text-4xl font-bold text-primary">${LIVE_CONTRACTS_PRICING.pricePerContractPerMonth.toFixed(2)}</span>
-                  <span className="text-muted-foreground">per contract · per month</span>
+                  <span className="text-4xl font-bold text-primary">{LIVE_CONTRACTS_PRICING.creditsPerContract} credits</span>
+                  <span className="text-muted-foreground">per contract · per monthly term</span>
                 </div>
                 <div className="text-sm text-muted-foreground mb-3">
-                  Metered nightly · pro-rated · included allotments on Starter, Growth & Professional
+                  Each active contract in the month uses 5 credits from your plan, then prepaid credits ($0.80) or on-demand overage ($1.00)
                 </div>
                 <ul className="space-y-2 text-sm text-muted-foreground mb-4">
                   <li className="flex items-center gap-2">

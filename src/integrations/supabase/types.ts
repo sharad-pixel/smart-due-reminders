@@ -7200,6 +7200,8 @@ export type Database = {
           id: string
           included_invoices_used: number
           last_updated_at: string | null
+          live_contract_count: number
+          live_contract_credits: number
           metering_version: number
           month: string
           monthly_invoice_count: number
@@ -7217,6 +7219,8 @@ export type Database = {
           id?: string
           included_invoices_used?: number
           last_updated_at?: string | null
+          live_contract_count?: number
+          live_contract_credits?: number
           metering_version?: number
           month: string
           monthly_invoice_count?: number
@@ -7233,6 +7237,8 @@ export type Database = {
           id?: string
           included_invoices_used?: number
           last_updated_at?: string | null
+          live_contract_count?: number
+          live_contract_credits?: number
           metering_version?: number
           month?: string
           monthly_invoice_count?: number

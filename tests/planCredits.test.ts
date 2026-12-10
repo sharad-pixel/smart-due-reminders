@@ -18,3 +18,9 @@ describe("plan credit pricing", () => {
     expect(savingsVsBase(PLAN_CONFIGS.professional)).toBe(52);
   });
 });
+
+import { LIVE_CONTRACTS_PRICING } from "../src/lib/subscriptionConfig";
+test("each live contract uses 5 credits per monthly term", () => {
+  expect(LIVE_CONTRACTS_PRICING.creditsPerContract).toBe(5);
+  expect(PLAN_CONFIGS.growth.includedContracts).toBe(0);
+});

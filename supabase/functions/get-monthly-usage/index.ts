@@ -204,20 +204,23 @@ Deno.serve(async (req) => {
     } catch (e) {
       logStep('Live contract count failed (non-fatal)', { error: (e as Error).message });
     }
-    const liveContractCreditBoost = activeLiveContracts * CREDITS_PER_LIVE_CONTRACT;
+    const liveContractCreditBoost = 0; // DEPRECATED: contracts now use credits instead of adding them
 
     const baseAllowance = Number((hasAdminOverride ? plan.invoice_limit : (plan.credit_allotment ?? plan.invoice_limit)) || 0);
     const { data: allocation, error: allocationError } = await supabaseClient
-      .from('invoice_usage').select('credit_allowance, prepaid_credits_used, wallet_overage_credits')
+      .from('invoice_usage').select('credit_allowance, prepaid_credits_used, wallet_overage_credits, live_contract_count, live_contract_credits')
       .eq('user_id', accountId).eq('month', currentMonth).single();
     if (allocationError) throw allocationError;
     const { data: wallet, error: walletError } = await supabaseClient
       .from('asc606_credit_wallets').select('balance_credits').eq('account_id', accountId).maybeSingle();
     if (walletError) throw walletError;
-    const includedAllowance = Number(allocation.credit_allowance ?? (baseAllowance + liveContractCreditBoost));
+    const includedAllowance = Number(allocation.credit_allowance ?? baseAllowance);
+    const termLiveContracts = Math.max(Number(allocation.live_contract_count ?? 0), activeLiveContracts);
+    const liveContractCredits = termLiveContracts * CREDITS_PER_LIVE_CONTRACT;
+    const totalCreditsUsed = actualInvoicesUsed + liveContractCredits;
 
     // Overage = total credits beyond plan allowance (high water mark model)
-    const { includedUsed: includedInvoicesUsed } = allocateUsageCredits(actualInvoicesUsed, includedAllowance, 0);
+    const { includedUsed: includedInvoicesUsed } = allocateUsageCredits(totalCreditsUsed, includedAllowance, 0);
     const prepaidCreditsUsed = Number(allocation.prepaid_credits_used ?? 0);
     const overageInvoices = Number(allocation.wallet_overage_credits ?? 0);
     const remaining = Math.max(0, includedAllowance - includedInvoicesUsed);
@@ -241,14 +244,17 @@ Deno.serve(async (req) => {
       included_allowance: includedAllowance,
       base_credit_allowance: baseAllowance,
       live_contract_credit_boost: liveContractCreditBoost,
-      active_live_contracts: activeLiveContracts,
+      active_live_contracts: termLiveContracts,
+      live_contract_credits: liveContractCredits,
+      invoice_credits: actualInvoicesUsed,
+      total_credits_used: totalCreditsUsed,
       credits_per_live_contract: CREDITS_PER_LIVE_CONTRACT,
       included_invoices_used: includedInvoicesUsed,
       overage_invoices: overageInvoices,
       overage_charges_total: overageChargesTotal,
       prepaid_credits_used: prepaidCreditsUsed,
       wallet_balance: Number(wallet?.balance_credits ?? 0),
-      total_invoices_used: actualInvoicesUsed,
+      total_invoices_used: totalCreditsUsed,
       monthly_invoice_count: actualInvoiceCount,
       opening_invoice_count: openingCount ?? 0,
       added_invoice_count: actualInvoiceCount - (openingCount ?? 0),
