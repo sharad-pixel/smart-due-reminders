@@ -8387,6 +8387,34 @@ export type Database = {
           },
         ]
       }
+      live_contract_usage_entries: {
+        Row: {
+          account_id: string
+          contract_id: string
+          entry_reason: string
+          first_counted_at: string
+          id: string
+          month: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          contract_id: string
+          entry_reason?: string
+          first_counted_at?: string
+          id?: string
+          month: string
+        }
+        Update: {
+          account_id?: string
+          contract_id?: string
+          entry_reason?: string
+          first_counted_at?: string
+          id?: string
+          month?: string
+        }
+        Relationships: []
+      }
       live_contract_usage_monthly: {
         Row: {
           account_id: string | null

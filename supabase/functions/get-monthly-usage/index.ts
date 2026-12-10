@@ -215,7 +215,8 @@ Deno.serve(async (req) => {
       .from('asc606_credit_wallets').select('balance_credits').eq('account_id', accountId).maybeSingle();
     if (walletError) throw walletError;
     const includedAllowance = Number(allocation.credit_allowance ?? baseAllowance);
-    const termLiveContracts = Math.max(Number(allocation.live_contract_count ?? 0), activeLiveContracts);
+    // Term ledger: contracts active at term start or added during it; archived/voided excluded.
+    const termLiveContracts = Number(allocation.live_contract_count ?? 0);
     const liveContractCredits = termLiveContracts * CREDITS_PER_LIVE_CONTRACT;
     const totalCreditsUsed = actualInvoicesUsed + liveContractCredits;
 
