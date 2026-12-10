@@ -56,3 +56,4 @@
 - [x] Add reviewed Revenue Library ingestion from documents, pasted content and existing contract results; deploy, test quality rules and authenticated input guards, and verify real uploads/save/readback with controlled AI results on desktop/mobile.
 - [x] Set user-selected Gemini 3.8 Flash as the library ingestion default; verify real content and private PDF extraction, evidenced SSP versus discounted contract totals, missing SSP preservation, reviewed saving/readback, original download and mobile layout.
 - [x] Zero balances for invoices settled by any terminal outcome, recalculate all account totals, preserve genuine partial balances, and verify the linked account plus an isolated cancellation/rewrite test.
+- [x] Add small-business setup starting at $999 on Pricing and Services, with compatible-tool scope and setup inquiries; verified starting-price test, contact selection and mobile layout.

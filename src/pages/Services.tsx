@@ -4,6 +4,7 @@ import MarketingLayout from "@/components/layout/MarketingLayout";
 import SEOHead from "@/components/seo/SEOHead";
 import { Button } from "@/components/ui/button";
 import { O2C_SERVICE, APPS_SERVICE } from "@/lib/consultingServices";
+import SmallBusinessSetup from "@/components/marketing/services/SmallBusinessSetup";
 
 const offers = [
   { icon: Layers, tag: "Platform", name: "Recouply.ai Revenue Intelligence", text: "Self-serve AI Revenue Intelligence for invoices, customer risk and payments. Start with a 7-day trial.", href: "/pricing", cta: "See plans", list: ["Automated invoice follow-up", "Customer credit and risk signals", "Stripe and QuickBooks reconciliation"] },
@@ -16,7 +17,7 @@ export default function Services() {
     <MarketingLayout>
       <SEOHead
         title="Revenue Intelligence & O2C Services | Recouply.ai"
-        description="The Order to Cash Operating Model: AI Revenue Intelligence, O2C Transformation consulting and Custom Business Applications."
+        description="AI Revenue Intelligence, small-business Stripe and QuickBooks setup starting at $999, O2C Transformation and Custom Business Applications."
         canonical="https://recouply.ai/services"
       />
       <section className="container mx-auto px-4 sm:px-6 py-20 sm:py-24">
@@ -37,6 +38,7 @@ export default function Services() {
           ))}
         </div>
       </section>
+      <SmallBusinessSetup />
     </MarketingLayout>
   );
 }

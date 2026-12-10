@@ -21,6 +21,7 @@ const INTENT_OPTIONS = [
   { value: "enterprise", label: "Enterprise / Bespoke Plan" },
   { value: "support", label: "Product Support" },
   { value: "demo", label: "Request a Demo" },
+  { value: "setup", label: "Small Business Setup" },
 ] as const;
 
 const contactSchema = z.object({
@@ -56,7 +57,7 @@ const ContactUs = () => {
     message: ""
   });
 
-  const showBusinessFields = formData.intent === "enterprise" || formData.intent === "demo";
+  const showBusinessFields = formData.intent === "enterprise" || formData.intent === "demo" || formData.intent === "setup";
 
   useEffect(() => {
     document.title = "Contact Us – Recouply.ai";

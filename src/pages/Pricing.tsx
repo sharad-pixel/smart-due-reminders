@@ -17,6 +17,7 @@ import { PLAN_CONFIGS, SEAT_PRICING, ANNUAL_DISCOUNT_RATE, CREDIT_PRICING, LIVE_
 import { CostComparisonSection } from "@/components/marketing/CostComparisonSection";
 import SEOHead from "@/components/seo/SEOHead";
 import { PAGE_SEO, generateFAQSchema } from "@/lib/seoConfig";
+import SmallBusinessSetup from "@/components/marketing/services/SmallBusinessSetup";
 
 /**
  * Pricing page — Credit Economy v2
@@ -831,6 +832,7 @@ const Pricing = () => {
       </section>
 
       {/* Professional Services Callout */}
+      <SmallBusinessSetup />
       <section className="py-12 px-4">
         <div className="container mx-auto max-w-3xl">
           <div

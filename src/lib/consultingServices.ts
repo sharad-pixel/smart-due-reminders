@@ -1,4 +1,19 @@
-/** Shared consulting-service definitions. Pages and the Services overview render from this file. Packages carry no prices by design: pricing is given on a scoping call. */
+/** Shared service definitions. Consulting packages are scoped privately; small-business setup has a public starting price. */
+export const SMALL_BUSINESS_SETUP = {
+  name: "Small Business Setup",
+  startingPrice: 999,
+  currency: "USD",
+  inquiryPath: "/contact?intent=setup",
+  description: "Get Stripe, QuickBooks, and other compatible business tools working with Recouply.ai, with hands-on setup and a clear handover.",
+  includes: [
+    "Stripe and QuickBooks connection setup",
+    "Compatibility review for your other business tools",
+    "Customer, invoice, and payment sync checks",
+    "Recouply.ai workflow configuration and team walkthrough",
+  ],
+  scopeNote: "Final scope and price are confirmed before work begins. Recouply.ai and third-party subscriptions are separate; custom development is quoted separately.",
+} as const;
+
 export type ConsultingServiceId = "o2c" | "apps";
 
 export interface ServicePackage {
