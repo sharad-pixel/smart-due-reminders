@@ -34,6 +34,9 @@ import { DebtorMergeDialog } from "@/components/accounts/DebtorMergeDialog";
 import { calculateCreditUtilization } from "@/lib/creditLimit";
 import { DebtorDuplicateDetector } from "@/components/accounts/DebtorDuplicateDetector";
 import { DebtorManualMerge } from "@/components/accounts/DebtorManualMerge";
+import { accountLogoDomain } from "@/lib/accounts/accountLogo";
+import { accountSetupDomain, manualAccountProfile } from "@/lib/accounts/accountSetup";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 
 interface Contact {
   name: string;
@@ -112,6 +115,9 @@ const Debtors = () => {
   const [availableCurrencies, setAvailableCurrencies] = useState<string[]>([]);
   const [debtorCurrencyMap, setDebtorCurrencyMap] = useState<Record<string, Set<string>>>({});
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [pullCustomerProfile, setPullCustomerProfile] = useState(true);
+  const [customerProfile, setCustomerProfile] = useState({ employee_count: "", annual_revenue: "", additional_context: "" });
   const [viewMode, setViewMode] = useState<"card" | "table">("table");
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -123,6 +129,7 @@ const Debtors = () => {
     { name: "", title: "", email: "", phone: "", outreach_enabled: true }
   ]);
   const [formData, setFormData] = useState({
+    domain: "",
     company_name: "",
     type: "B2C" as "B2B" | "B2C",
     address: "",
@@ -353,6 +360,12 @@ const Debtors = () => {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (creating) return;
+    const websiteDomain = accountLogoDomain(formData.domain);
+    if (formData.domain.trim() && !websiteDomain) {
+      toast.error("Enter a valid customer website domain or leave it blank for manual entry");
+      return;
+    }
     
     const primaryContact = contacts[0];
     if (!primaryContact.name || !primaryContact.email) {
@@ -360,6 +373,7 @@ const Debtors = () => {
       return;
     }
     
+    setCreating(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
@@ -368,6 +382,7 @@ const Debtors = () => {
       const referenceId = `RCPLY-${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
       
       const { data: debtor, error } = await supabase.from("debtors").insert([{
+        domain: websiteDomain,
         company_name: formData.company_name,
         name: formData.company_name,
         reference_id: referenceId,
@@ -401,11 +416,41 @@ const Debtors = () => {
         is_primary: index === 0,
       }));
 
-      await supabase.from("debtor_contacts").insert(contactsToInsert);
+      const { error: contactError } = await supabase.from("debtor_contacts").insert(contactsToInsert);
+      if (contactError) toast.warning("Account created, but additional contacts could not be saved. Review Contacts on the account.");
+
+      const profile = manualAccountProfile({ industry: formData.industry, ...customerProfile });
+      if (Object.keys(profile).length) {
+        const { error: profileError } = await supabase.from("debtor_ai_context").upsert({
+          debtor_id: debtor.id, user_id: user.id, ...profile,
+        }, { onConflict: "debtor_id" });
+        if (profileError) toast.warning("Account created, but the customer profile could not be saved. Review Customer Intelligence Data on the account.");
+      }
+
+      const enrichmentDomain = accountSetupDomain(formData.domain, pullCustomerProfile);
+      if (enrichmentDomain) {
+        try {
+          const { data: enrichment, error: enrichmentError } = await supabase.functions.invoke("assess-customer-credit", {
+            body: { debtor_id: debtor.id, domain: enrichmentDomain, refresh_request_id: crypto.randomUUID() },
+          });
+          if (enrichmentError) {
+            const details = enrichmentError instanceof FunctionsHttpError
+              ? await enrichmentError.context.text() : enrichmentError.message;
+            let message = details;
+            try { message = JSON.parse(details).error || details; } catch { /* Keep original failure detail. */ }
+            throw new Error(message);
+          }
+          if (!enrichment?.success) throw new Error(enrichment?.error || "Website profile could not be retrieved");
+          toast.success("Customer website profile and credit assessment saved");
+        } catch (enrichmentError) {
+          toast.warning(`Account created. Website profile was not completed: ${enrichmentError instanceof Error ? enrichmentError.message : "Try again from the account page"}`);
+        }
+      }
 
       toast.success("Account created successfully");
       setIsCreateOpen(false);
       setFormData({
+        domain: "",
         company_name: "",
         type: "B2C",
         address: "",
@@ -420,10 +465,14 @@ const Debtors = () => {
         crm_account_id_external: "",
         industry: "",
       });
+      setCustomerProfile({ employee_count: "", annual_revenue: "", additional_context: "" });
+      setPullCustomerProfile(true);
       setContacts([{ name: "", title: "", email: "", phone: "", outreach_enabled: true }]);
       fetchDebtors();
     } catch (error: any) {
       toast.error(error.message || "Failed to create account");
+    } finally {
+      setCreating(false);
     }
   };
 
@@ -479,7 +528,7 @@ const Debtors = () => {
               <Upload className="h-4 w-4 mr-2" />
               Data Center
             </Button>
-            <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+            <Dialog open={isCreateOpen} onOpenChange={(open) => { if (!creating) setIsCreateOpen(open); }}>
               <DialogTrigger asChild>
                 <Button>
                   <Plus className="h-4 w-4 mr-2" />
@@ -491,6 +540,19 @@ const Debtors = () => {
                   <DialogTitle>Create New Account</DialogTitle>
                 </DialogHeader>
                 <form onSubmit={handleCreate} className="space-y-4">
+                  <fieldset disabled={creating} className="space-y-4 min-w-0">
+                  <div className="space-y-2">
+                    <Label htmlFor="customer-domain">Customer Website (optional)</Label>
+                    <Input id="customer-domain" placeholder="e.g. prolim.com" value={formData.domain}
+                      onChange={(e) => setFormData({ ...formData, domain: e.target.value })} />
+                    {formData.domain.trim() && (
+                      <div className="flex items-center gap-2">
+                        <Checkbox id="pull-customer-profile" checked={pullCustomerProfile}
+                          onCheckedChange={(checked) => setPullCustomerProfile(checked === true)} />
+                        <Label htmlFor="pull-customer-profile" className="text-sm font-normal">AI customer profile & credit assessment · 1 credit</Label>
+                      </div>
+                    )}
+                  </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="company_name">Company Name *</Label>
@@ -697,12 +759,37 @@ const Debtors = () => {
                       rows={3}
                     />
                   </div>
+                  <div className="space-y-3 border-t border-border pt-4">
+                    <Label className="text-base font-semibold">Customer Profile</Label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="customer-employees">Employees</Label>
+                        <Select value={customerProfile.employee_count || "unset"} onValueChange={(value) => setCustomerProfile({ ...customerProfile, employee_count: value === "unset" ? "" : value })}>
+                          <SelectTrigger id="customer-employees"><SelectValue /></SelectTrigger>
+                          <SelectContent>{["unset", "1-10", "11-50", "51-200", "201-1000", "1001+"].map(value => <SelectItem key={value} value={value}>{value === "unset" ? "Not specified" : value}</SelectItem>)}</SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="customer-revenue">Annual Revenue</Label>
+                        <Select value={customerProfile.annual_revenue || "unset"} onValueChange={(value) => setCustomerProfile({ ...customerProfile, annual_revenue: value === "unset" ? "" : value })}>
+                          <SelectTrigger id="customer-revenue"><SelectValue /></SelectTrigger>
+                          <SelectContent>{["unset", "<100K", "100K-500K", "500K-1M", "1M-10M", "10M-50M", "50M+"].map(value => <SelectItem key={value} value={value}>{value === "unset" ? "Not specified" : value}</SelectItem>)}</SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="customer-profile-summary">Business Profile</Label>
+                      <Textarea id="customer-profile-summary" rows={3} value={customerProfile.additional_context}
+                        onChange={(e) => setCustomerProfile({ ...customerProfile, additional_context: e.target.value })} />
+                    </div>
+                  </div>
                   <div className="flex justify-end space-x-2">
                     <Button type="button" variant="outline" onClick={() => setIsCreateOpen(false)}>
                       Cancel
                     </Button>
-                    <Button type="submit">Create Account</Button>
+                    <Button type="submit" disabled={creating}>{creating ? "Setting up account…" : "Create Account"}</Button>
                   </div>
+                  </fieldset>
                 </form>
               </DialogContent>
             </Dialog>
