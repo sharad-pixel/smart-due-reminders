@@ -43,7 +43,6 @@ const Layout = ({ children }: LayoutProps) => {
   const [authChecked, setAuthChecked] = useState(false);
   const [userName, setUserName] = useState<string>("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const [trialBannerVisible, setTrialBannerVisible] = useState(false);
   const [smartIngestionOpen, setSmartIngestionOpen] = useState(false);
   const [isFounder, setIsFounder] = useState(false);
   const [showTeam, setShowTeam] = useState(false);
@@ -203,9 +202,9 @@ const Layout = ({ children }: LayoutProps) => {
 
   return (
     <RequireSubscription>
-      <TrialBanner onVisibilityChange={setTrialBannerVisible} />
+      <TrialBanner placement="flow" />
       <SidebarProvider>
-        <div className={`flex min-h-screen w-full bg-background ${trialBannerVisible ? "pt-[40px]" : ""}`}>
+        <div className="flex min-h-0 w-full min-w-0 bg-background overflow-x-clip">
           <AppSidebar
             userName={userName}
             avatarUrl={avatarUrl}
@@ -226,9 +225,10 @@ const Layout = ({ children }: LayoutProps) => {
             onSignOut={handleSignOut}
           />
 
-          <SidebarInset className="flex flex-col min-w-0">
+          <SidebarInset className="flex flex-col min-w-0 w-full">
             <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-border/80 bg-card/90 backdrop-blur-md px-4 lg:px-6">
-              <SidebarTrigger />
+              <SidebarTrigger className="h-11 w-11 sm:h-11 sm:w-11" />
+              <div className="xl:hidden"><RecouplyLogo size="sm" /></div>
               <div className="flex-1" />
               <AlertNotifications />
             </header>
@@ -272,17 +272,17 @@ const Layout = ({ children }: LayoutProps) => {
               </div>
             )}
 
-            <main className="flex-1 w-full min-w-0 px-4 sm:px-6 lg:px-10 py-4 sm:py-6">
+            <main className="flex-1 w-full min-w-0 px-3 sm:px-5 xl:px-10 py-4 sm:py-6">
               {children}
             </main>
 
-            <footer className="border-t bg-card/50 py-4 px-4 sm:px-6">
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
+            <footer className="shrink-0 border-t bg-card/50 py-4 px-4 sm:px-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <RecouplyLogo size="sm" />
                   <span className="text-muted-foreground text-xs">Revenue Intelligence Platform</span>
                 </div>
-                <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-3 pr-14 text-xs text-muted-foreground">
                   <Link to="/knowledge-base" className="hover:text-foreground">Knowledge Base</Link>
                   <Link to="/legal/privacy" className="hover:text-foreground">Privacy</Link>
                   <Link to="/legal/terms" className="hover:text-foreground">Terms</Link>

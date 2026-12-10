@@ -183,7 +183,7 @@ export function AccountCreditLimitCard({
   const recommendedLimit = assessment?.credit_assessment.recommended_credit_limit ?? creditLimitRecommendation;
 
   return (
-    <Card className="border-border/60">
+    <Card className="min-w-0 border-border/60">
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -214,7 +214,7 @@ export function AccountCreditLimitCard({
         </CardDescription>
       </CardHeader>
 
-      <CardContent className="space-y-5">
+      <CardContent className="min-w-0 space-y-5 p-4 sm:p-6 pt-0 sm:pt-0">
         {/* Credit Utilization Summary */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="rounded-lg bg-muted/40 p-3">
@@ -267,7 +267,7 @@ export function AccountCreditLimitCard({
         )}
 
         {/* Set / Edit Credit Limit Controls */}
-        <div className="grid grid-cols-1 md:grid-cols-[200px,1fr,auto] gap-3 items-end">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[200px,minmax(0,1fr),auto] gap-3 items-end">
           <div className="space-y-1.5">
             <Label htmlFor="account-credit-limit" className="text-xs">Credit Limit (USD)</Label>
             <Input
@@ -289,7 +289,7 @@ export function AccountCreditLimitCard({
               maxLength={300}
             />
           </div>
-          <Button onClick={handleSaveCreditLimit} disabled={savingLimit} className="gap-1.5 shrink-0">
+          <Button onClick={handleSaveCreditLimit} disabled={savingLimit} className="gap-1.5 shrink-0 sm:col-span-2 xl:col-span-1 sm:justify-self-end">
             {savingLimit ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             Save Limit
           </Button>
@@ -322,9 +322,10 @@ export function AccountCreditLimitCard({
             )}
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-2">
+          <div className="flex flex-col sm:flex-row min-w-0 gap-2">
             <Input
               id="customer-credit-domain"
+              className="min-w-0 flex-1"
               placeholder="e.g. acmecorp.com"
               value={domainInput}
               onChange={(e) => setDomainInput(e.target.value)}
@@ -345,23 +346,23 @@ export function AccountCreditLimitCard({
 
         {/* Persisted AI Credit Assessment Results */}
         {assessment && (
-          <div className="rounded-lg border bg-muted/20 p-4 space-y-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="space-y-1">
+          <div className="min-w-0 rounded-lg border bg-muted/20 p-3 sm:p-4 space-y-4 break-words">
+            <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr),minmax(0,18rem)] items-start gap-4">
+              <div className="min-w-0 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold text-sm">
                     {assessment.company_profile.company_name || debtorName}
                   </span>
                   <Badge
                     variant="outline"
-                    className={`text-xs ${riskBadgeStyles[assessment.credit_assessment.credit_risk_rating] || ""}`}
+                    className={`max-w-full whitespace-normal text-xs ${riskBadgeStyles[assessment.credit_assessment.credit_risk_rating] || ""}`}
                   >
                     {assessment.credit_assessment.credit_risk_rating} Credit Risk
                   </Badge>
                   <Badge variant="secondary" className="text-[11px]">
                     {assessment.credit_assessment.confidence} Confidence
                   </Badge>
-                  <Badge variant="outline" className="text-[11px] gap-1">
+                  <Badge variant="outline" className="max-w-full whitespace-normal break-all text-[11px] gap-1">
                     {assessment.website_verified ? (
                       <>
                         <CheckCircle2 className="h-3 w-3 text-primary" />
@@ -381,8 +382,8 @@ export function AccountCreditLimitCard({
               </div>
 
               {assessment.credit_assessment.recommended_credit_limit > 0 && (
-                <div className="flex flex-col items-start sm:items-end gap-1.5 shrink-0">
-                  <div className="text-left sm:text-right">
+                <div className="min-w-0 flex flex-col items-start gap-2 border-t pt-3 xl:border-t-0 xl:border-l xl:pl-4 xl:pt-0">
+                  <div className="min-w-0 text-left">
                     <p className="text-[11px] text-muted-foreground">Recommended Credit Limit</p>
                     <p className="text-xl font-bold text-primary">
                       {formatCurrency(assessment.credit_assessment.recommended_credit_limit)}
@@ -397,7 +398,7 @@ export function AccountCreditLimitCard({
                     variant="outline"
                     onClick={handleApplyRecommendedLimit}
                     disabled={savingLimit}
-                    className="h-7 text-xs"
+                    className="min-h-11 h-auto max-w-full whitespace-normal text-xs"
                   >
                     Apply Recommended Limit
                   </Button>
@@ -406,7 +407,7 @@ export function AccountCreditLimitCard({
             </div>
 
             {/* Public Company Profile Grid */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-2.5 [&>div]:min-w-0">
               <div className="rounded-md bg-background/80 border p-2.5">
                 <p className="text-[11px] text-muted-foreground flex items-center gap-1">
                   <Building2 className="h-3 w-3" /> Industry
@@ -433,7 +434,7 @@ export function AccountCreditLimitCard({
                 <p className="text-[11px] text-muted-foreground flex items-center gap-1">
                   <MapPin className="h-3 w-3" /> Profile & HQ
                 </p>
-                <p className="text-xs font-medium mt-0.5 truncate" title={`${assessment.company_profile.headquarters} · ${assessment.company_profile.ownership_type}`}>
+                <p className="text-xs font-medium mt-0.5 break-words" title={`${assessment.company_profile.headquarters} · ${assessment.company_profile.ownership_type}`}>
                   {[assessment.company_profile.headquarters, assessment.company_profile.ownership_type]
                     .filter((v) => v && v.toLowerCase() !== "unknown")
                     .join(" · ") || assessment.company_profile.business_model || "N/A"}

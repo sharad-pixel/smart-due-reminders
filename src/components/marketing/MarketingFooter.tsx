@@ -70,7 +70,7 @@ const MarketingFooter = () => {
 
   return (
     <footer className="border-t border-border/60 bg-card mt-auto">
-      <div className="container mx-auto px-6 py-16">
+      <div className="container mx-auto px-4 sm:px-6 py-10 lg:py-16">
         <div className="grid gap-10 lg:grid-cols-[1.2fr_3fr]">
           {/* Brand block */}
           <div>
@@ -109,7 +109,7 @@ const MarketingFooter = () => {
           </div>
 
           {/* Link columns */}
-          <div className="grid grid-cols-2 gap-8 md:grid-cols-5">
+          <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 xl:grid-cols-5">
             {columns.map((col) => (
               <div key={col.title}>
                 <h4 className="text-[11px] font-semibold text-foreground uppercase tracking-[0.14em] mb-4">

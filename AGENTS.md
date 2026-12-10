@@ -1,5 +1,7 @@
 # Project conventions
  
+- Use the workspace navigation drawer below 1280px without changing other mobile detection thresholds, keep trial notices in document flow, and constrain credit-assessment columns to their available width; tablet content and footer must not overflow the page.
+ 
 - Resolve Nicolas support answers through the shared whole-phrase matcher and current subscription/service configuration; keep popup preferences synchronized across mounted consumers so disabling automatic guidance never disables manual chat.
 
 - Classify Revenue Library sources through server-side AI and shared evidence-quality rules, then require user review before a single bulk insert; preserve source provenance in item metadata without changing contract assessments.

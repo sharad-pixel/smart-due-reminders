@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   Sidebar,
@@ -88,8 +88,9 @@ interface AppSidebarProps {
 export function AppSidebar(props: AppSidebarProps) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { state } = useSidebar();
-  const collapsed = state === "collapsed";
+  const { state, isMobile, setOpenMobile } = useSidebar();
+  const collapsed = !isMobile && state === "collapsed";
+  useEffect(() => { setOpenMobile(false); }, [location.pathname, setOpenMobile]);
 
   const revenueHub: NavItem[] = useMemo(() => [
     { path: "/hub", label: "Revenue Hub", icon: Sparkles },

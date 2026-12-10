@@ -19,7 +19,7 @@ interface TrialUsage {
  * Forces users to upgrade when trial expires or invoice limit is reached.
  * Respects admin overrides - hides banner when admin_override is enabled.
  */
-export function TrialBanner({ onVisibilityChange }: { onVisibilityChange?: (visible: boolean) => void } = {}) {
+export function TrialBanner({ onVisibilityChange, placement = "fixed" }: { onVisibilityChange?: (visible: boolean) => void; placement?: "fixed" | "flow" } = {}) {
   const navigate = useNavigate();
   const location = useLocation();
   const { accountId, isLoading: accountLoading } = useAccountId();
@@ -187,7 +187,7 @@ export function TrialBanner({ onVisibilityChange }: { onVisibilityChange?: (visi
   };
 
   return (
-    <div className={`fixed top-0 left-0 right-0 z-[110] flex items-center justify-center gap-3 px-4 py-2 text-sm font-medium ${getBannerStyle()}`}>
+    <div className={`${placement === "flow" ? "relative" : "fixed top-0 left-0 right-0"} z-[110] flex items-center justify-center gap-3 px-4 py-2 text-sm font-medium ${getBannerStyle()}`}>
       <div className="flex items-center gap-2">
         {getIcon()}
         <span>{getMessage()}</span>

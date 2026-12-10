@@ -8,9 +8,9 @@ interface MarketingLayoutProps {
 
 const MarketingLayout = ({ children }: MarketingLayoutProps) => {
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-dvh min-w-0 bg-background flex flex-col overflow-x-clip">
       <EnterpriseNav />
-      <main className="flex-1">{children}</main>
+      <main className="flex-1 min-w-0">{children}</main>
       <MarketingFooter />
       <NicolasChat />
     </div>
