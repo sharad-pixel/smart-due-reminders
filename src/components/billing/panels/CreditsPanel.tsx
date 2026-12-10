@@ -120,7 +120,8 @@ export default function CreditsPanel() {
         </p>
         <ul className="text-xs text-muted-foreground mt-2 list-disc pl-5 space-y-0.5">
           <li><strong>ASC 606 GAAP Revenue Risk Assessment</strong> — 10 credits per contract</li>
-          <li><strong>AI Smart Ingestion</strong> — 1 credit per page processed</li>
+          <li><strong>AI Smart Ingestion / OCR</strong> — 1 credit per page processed</li>
+          <li><strong>AI report refreshes</strong> — 1 credit per report refresh; cached reports have no refresh charge</li>
           <li><strong>Monthly invoice usage</strong> — 2 credits per counted invoice; included plan credits are used first</li>
           <li>Additional paid services as they launch</li>
         </ul>

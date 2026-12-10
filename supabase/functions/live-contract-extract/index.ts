@@ -1,3 +1,4 @@
+import { OCR_CREDITS_PER_PAGE } from "../_shared/reportCredits.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { classifyLineItem, revenueTypeFor } from "../_shared/contractMetrics.ts";
 import { encryptToken, readToken } from "../_shared/tokenCrypto.ts";
@@ -10,7 +11,7 @@ const corsHeaders = {
 const log = (s: string, d?: unknown) => console.log(`[LC-EXTRACT] ${s}${d ? " " + JSON.stringify(d) : ""}`);
 
 const UNIT_PRICE_CENTS = 100; // $1.00/page for display; actual billing is 1 credit/page
-const CREDITS_PER_PAGE = 1;
+const CREDITS_PER_PAGE = OCR_CREDITS_PER_PAGE;
 
 function detectPdfPageCount(pdfBytes: Uint8Array): number {
   try {

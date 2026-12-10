@@ -165,10 +165,11 @@ export function CollectionIntelligenceCard() {
       : 0;
 
     try {
-      // Trigger both refreshes in parallel
+      const refreshRequestId = crypto.randomUUID();
+      // Both related report calls share one user-requested refresh charge.
       const [aiResult, intelligenceResult] = await Promise.all([
-        refetchAI(),
-        supabase.functions.invoke("daily-intelligence-reports"),
+        refetchAI({ refreshRequestId }),
+        supabase.functions.invoke("daily-intelligence-reports", { body: { refresh_request_id: refreshRequestId } }),
       ]);
 
       if (aiResult.error) throw aiResult.error;
@@ -346,9 +347,10 @@ export function CollectionIntelligenceCard() {
               size="sm"
               onClick={handleRefresh}
               disabled={isRefreshing || !canRefresh}
-              title={!canRefresh ? "Daily manual refresh already used" : "Refresh intelligence"}
+              title={!canRefresh ? "Daily manual refresh already used" : "Refresh intelligence · 1 credit"}
             >
               <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} />
+              <span className="text-xs">1 credit</span>
             </Button>
           </div>
         </div>

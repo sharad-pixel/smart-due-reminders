@@ -1,3 +1,4 @@
+import { OcrPricingNotice } from "@/components/ocr/OcrPricingNotice";
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -86,6 +87,7 @@ export function ContractReassessPanel({ importId, currentFileName }: Props) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
+        <OcrPricingNotice variant="inline" />
         <p className="text-sm text-muted-foreground">
           If the AI missed or misread anything, re-scan the original file or upload a
           corrected copy. Existing extracted terms, schedule, dates and risk flags will

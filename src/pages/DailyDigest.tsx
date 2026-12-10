@@ -42,7 +42,7 @@ const DailyDigest = () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       const { error } = await supabase.functions.invoke('daily-digest-runner', {
-        body: { force: true, userId: user?.id, skipEmail: true }
+        body: { force: true, userId: user?.id, skipEmail: true, refresh_request_id: crypto.randomUUID() }
       });
       if (error) throw error;
       toast({ title: 'Digest Generated', description: 'Your daily digest has been created.' });
@@ -116,7 +116,7 @@ const DailyDigest = () => {
               className="gap-2"
             >
               <RefreshCw className={`h-4 w-4 ${isGenerating ? 'animate-spin' : ''}`} />
-              {isGenerating ? 'Syncing...' : 'Sync Now'}
+              {isGenerating ? 'Syncing...' : 'Refresh · 1 credit'}
             </Button>
           )}
         </div>
@@ -142,7 +142,7 @@ const DailyDigest = () => {
                 ) : (
                   <>
                     <RefreshCw className="h-4 w-4 mr-2" />
-                    Generate Digest Now
+                    Generate Digest · 1 credit
                   </>
                 )}
               </Button>

@@ -33,10 +33,11 @@ export const usePaymentScore = (debtorId?: string) => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
+      const refreshRequestId = crypto.randomUUID();
       // Single debtor - direct call
       if (debtor_id && !recalculate_all) {
         const { data, error } = await supabase.functions.invoke("risk-engine", {
-          body: { debtor_id, user_id: user.id },
+          body: { debtor_id, user_id: user.id, refresh_request_id: refreshRequestId },
         });
         if (error) throw error;
         return data;
@@ -61,7 +62,7 @@ export const usePaymentScore = (debtorId?: string) => {
         const results = await Promise.allSettled(
           batch.map(id =>
             supabase.functions.invoke("risk-engine", {
-              body: { debtor_id: id, user_id: user.id },
+              body: { debtor_id: id, user_id: user.id, refresh_request_id: refreshRequestId },
             })
           )
         );

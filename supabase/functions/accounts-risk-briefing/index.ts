@@ -1,3 +1,4 @@
+import { chargeReportRefresh, reportRefreshRequestId } from "../_shared/reportCredits.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { GatewayError, PaymentRequiredError, RateLimitError, streamResponse } from "npm:@lovable.dev/ai-gateway";
@@ -15,6 +16,9 @@ Deno.serve(async (req) => {
     const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
     const { data: { user } } = await admin.auth.getUser(auth.replace("Bearer ", "").trim());
     if (!user) return json({ error: "Unauthorized" }, 401);
+
+    const { refresh_request_id } = await req.json().catch(() => ({}));
+    const refreshId = reportRefreshRequestId(refresh_request_id);
 
     // User-scoped client so RLS limits data to what the caller can see
     const db = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {
@@ -111,7 +115,9 @@ Each action must be specific (name the account when relevant) and doable in Reco
       else if (ev.type === "response.output_text.done" && !out) out = ev.text;
     }
     if (!out.trim()) return json({ error: "The AI briefing came back empty. Please try again." }, 502);
-    return json({ briefing: JSON.parse(out), generated_at: new Date().toISOString() });
+    const briefing = JSON.parse(out);
+    const creditsCharged = await chargeReportRefresh(admin, accountId, user.id, refreshId, "Portfolio Risk Briefing");
+    return json({ briefing, credits_charged: creditsCharged, generated_at: new Date().toISOString() });
   } catch (e) {
     if (e instanceof PaymentRequiredError) return json({ error: "AI credits are used up. Add credits to run the briefing." }, 402);
     if (e instanceof RateLimitError) return json({ error: "Too many AI requests right now. Try again in a minute." }, 429);

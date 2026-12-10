@@ -1,10 +1,9 @@
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { chargeReportRefresh, reportRefreshRequestId } from "../_shared/reportCredits.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+
 
 interface InvoiceReport {
   invoice_id: string;
@@ -54,7 +53,7 @@ serve(async (req) => {
       });
     }
 
-    const { status_filter, generate_ai_summary = false } = await req.json().catch(() => ({}));
+    const { status_filter, generate_ai_summary = false, refresh_request_id } = await req.json().catch(() => ({}));
 
     // Get effective account ID for team member support
     const { data: effectiveAccountId } = await supabase
@@ -190,12 +189,16 @@ serve(async (req) => {
       }
     }
 
+    const creditsCharged = generate_ai_summary && reports.some(r => r.ai_summary.trim())
+      ? await chargeReportRefresh(supabase, accountId, user.id, reportRefreshRequestId(refresh_request_id), "Invoice Collectability") : 0;
+
     // Calculate aggregate stats
     const aggregateStats = calculateAggregateStats(reports);
 
     return new Response(
       JSON.stringify({
         success: true,
+        credits_charged: creditsCharged,
         reports,
         aggregate: aggregateStats,
         generated_at: new Date().toISOString(),

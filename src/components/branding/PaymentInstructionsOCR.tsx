@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { FileSearch, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { OcrPricingNotice } from "@/components/ocr/OcrPricingNotice";
 import { MAX_UPLOAD_SIZE } from "@/lib/uploadUtils";
 
 interface Props {
@@ -78,6 +79,7 @@ export const PaymentInstructionsOCR = ({ wireValue, checkValue, onExtracted }: P
           Upload a voided check, bank letter, or wire instructions PDF/image. We'll extract the
           bank name, routing/account, SWIFT, and mailing address into the fields below.
         </p>
+        <OcrPricingNotice variant="inline" />
       </div>
       <input
         ref={inputRef}

@@ -1,12 +1,11 @@
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { PDFDocument } from "npm:pdf-lib@1.17.1";
+import { OCR_CREDITS_PER_PAGE } from "../_shared/reportCredits.ts";
 // Extract bank/wire/ACH/check payment instructions from an uploaded
 // document (PDF or image) using the Lovable AI Gateway (Gemini-2.5-Flash).
 // Returns formatted text blocks suitable for the invoice template fields.
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers':
-    'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
-};
+
 
 const log = (s: string, d?: unknown) =>
   console.log(`[EXTRACT-PAY-INSTR] ${s}${d ? ` - ${JSON.stringify(d)}` : ''}`);
@@ -62,6 +61,10 @@ Deno.serve(async (req) => {
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
       );
     }
+
+    const bytes = Uint8Array.from(atob(fileBase64), c => c.charCodeAt(0));
+    if (bytes.length > 5 * 1024 * 1024) return new Response(JSON.stringify({ error: "File must be 5MB or smaller" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const pageCount = isPdf ? (await PDFDocument.load(bytes)).getPageCount() : 1;
 
     const dataUrl = `data:${mimeType};base64,${fileBase64}`;
     const userContent: any[] = [
@@ -186,9 +189,20 @@ Deno.serve(async (req) => {
     if (extracted.check_payable_to) checkLines.push(`Payable to: ${extracted.check_payable_to}`);
     if (extracted.check_mailing_address) checkLines.push(extracted.check_mailing_address);
 
+    const admin = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
+    const { data: effectiveAccountId, error: accountError } = await admin.rpc('get_effective_account_id', { p_user_id: userData.user.id });
+    if (accountError) throw accountError;
+    const credits = pageCount * OCR_CREDITS_PER_PAGE;
+    const { error: creditError } = await admin.rpc('consume_platform_credits', {
+      _account_id: effectiveAccountId || userData.user.id, _amount: credits, _service: 'smart_ingestion',
+      _user_id: userData.user.id, _note: `Payment instructions OCR · ${pageCount} page(s)`,
+    });
+    if (creditError) throw creditError;
     return new Response(
       JSON.stringify({
         success: true,
+        page_count: pageCount,
+        credits_charged: credits,
         raw: extracted,
         wire_text: wireLines.join('\n'),
         check_text: checkLines.join('\n'),

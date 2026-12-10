@@ -1,10 +1,9 @@
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { chargeReportRefresh, reportRefreshRequestId } from "../_shared/reportCredits.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+
 
 interface AnalyticsContext {
   invoices: any[];
@@ -83,7 +82,8 @@ serve(async (req) => {
       });
     }
 
-    const { context, scope } = await req.json();
+    const { context, scope, refresh = false, refresh_request_id } = await req.json();
+    const refreshId = reportRefreshRequestId(refresh_request_id);
     
     // Get effective account ID for team members
     const { data: effectiveAccountId } = await supabase
@@ -331,7 +331,8 @@ serve(async (req) => {
     
     if (toolCall?.function?.arguments) {
       const analysis = JSON.parse(toolCall.function.arguments);
-      return new Response(JSON.stringify(analysis), {
+      const creditsCharged = refresh ? await chargeReportRefresh(supabase, accountId, user.id, refreshId, "AI Insights") : 0;
+      return new Response(JSON.stringify({ ...analysis, credits_charged: creditsCharged }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }

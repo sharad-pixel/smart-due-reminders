@@ -43,3 +43,5 @@
 
 - Meter calendar-month invoices in a unique account/invoice/month database ledger and record invoice/transaction activity through immutable, account-scoped triggers; settlement must not erase monthly usage, retries must not increment charges, and actor attribution must come from authenticated sessions or recorded transaction actors.
 - Allocate invoice excess through the shared wallet in an atomic, persisted monthly meter; all usage views read the recorded allocation and partial prepaid balances are exhausted before overages, preventing duplicate charges and contradictory balances.
+
+- Charge successful user-requested AI report refreshes through the shared service-only report-credit RPC and propagate a stable refresh reference across related calls; this deduplicates retry and bulk charges while leaving cached reads, scheduled reports and ASC 606 billing independent.

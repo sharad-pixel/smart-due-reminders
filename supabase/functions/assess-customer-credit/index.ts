@@ -1,3 +1,4 @@
+import { chargeReportRefresh, reportRefreshRequestId } from "../_shared/reportCredits.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import {
@@ -12,6 +13,7 @@ import { fetchDomainContext } from "../_shared/webDomainFetch.ts";
 
 const RequestSchema = z.object({
   debtor_id: z.string().uuid("Valid account ID is required"),
+  refresh_request_id: z.string().uuid().optional(),
   domain: z.string().trim().min(3, "Enter a customer website domain").max(255),
 });
 
@@ -56,7 +58,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    const { debtor_id, domain } = parsedBody.data;
+    const { debtor_id, domain, refresh_request_id } = parsedBody.data;
 
     // User-scoped client enforces workspace RLS
     const supabase = createClient(supabaseUrl, supabaseAnonKey, {
@@ -261,6 +263,7 @@ ${JSON.stringify(internalContext, null, 2)}`;
     }
 
     const aiResult = JSON.parse(outputText);
+    const creditsCharged = await chargeReportRefresh(authClient, debtor.user_id, user.id, reportRefreshRequestId(refresh_request_id), "AI Domain Credit Assessment");
     const rawRecommended = Number(aiResult.credit_assessment?.recommended_credit_limit ?? 0);
     const recommendedCreditLimit = Number.isFinite(rawRecommended) && rawRecommended > 0
       ? Math.round(rawRecommended)
@@ -365,6 +368,7 @@ ${JSON.stringify(internalContext, null, 2)}`;
     return new Response(
       JSON.stringify({
         success: true,
+        credits_charged: creditsCharged,
         assessment: assessmentRecord,
         synced_context_fields: syncedFields,
       }),

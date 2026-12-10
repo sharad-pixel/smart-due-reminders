@@ -1,8 +1,9 @@
+import { OCR_CREDITS_PER_PAGE } from "@/../supabase/functions/_shared/reportCredits";
 import { Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const OCR_PRICE_PER_PAGE_USD = 1.00;
-export const OCR_PRICE_LABEL = "1 credit / page";
+export const OCR_PRICE_LABEL = `${OCR_CREDITS_PER_PAGE} credit / page`;
 
 interface OcrPricingNoticeProps {
   pageCount?: number;
@@ -20,7 +21,7 @@ export const OcrPricingNotice = ({
   className,
 }: OcrPricingNoticeProps) => {
   const estimated = pageCount && pageCount > 0
-    ? `${pageCount} credit${pageCount === 1 ? "" : "s"} for ${pageCount} page${pageCount === 1 ? "" : "s"} — $${Math.round(pageCount * 0.8)} pre-paid / $${Math.round(pageCount * 1.0)} standard`
+    ? `${pageCount} credit${pageCount === 1 ? "" : "s"} for ${pageCount} page${pageCount === 1 ? "" : "s"} — $${(pageCount * 0.8).toFixed(2)} pre-paid / $${pageCount.toFixed(2)} standard`
     : null;
 
   if (variant === "inline") {

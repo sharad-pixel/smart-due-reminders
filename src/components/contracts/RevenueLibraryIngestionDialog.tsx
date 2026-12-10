@@ -1,3 +1,4 @@
+import { OcrPricingNotice } from "@/components/ocr/OcrPricingNotice";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -135,6 +136,7 @@ export function RevenueLibraryIngestionDialog({ open, onOpenChange, existing }: 
   return <Dialog open={open} onOpenChange={value=>{if(!value) void close();}}>
     <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto" onInteractOutside={e=>{if(busy)e.preventDefault();}}>
       <DialogHeader><DialogTitle>Ingest into Revenue Library</DialogTitle><DialogDescription>Source documents and reviewed data points</DialogDescription></DialogHeader>
+      {mode === "document" && !result && (!file || /\.(pdf|png|jpe?g)$/i.test(file.name)) && <OcrPricingNotice />}
       {saved ? <div className="space-y-4 py-6"><CheckCircle2 className="h-8 w-8 text-primary"/><p>Reviewed items are now in your library.</p><Button onClick={()=>void close()}>Done</Button></div> : result ? <div className="space-y-5">
         <div className="flex justify-between gap-3 flex-wrap"><p className="text-sm text-muted-foreground break-all">{result.source.name} · {result.items.length} extracted items</p><Badge variant="outline">Review required</Badge></div>
         {result.warnings.map(w=><p key={w} className="text-sm text-muted-foreground">{w}</p>)}

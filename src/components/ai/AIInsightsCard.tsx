@@ -38,8 +38,11 @@ export function AIInsightsCard({
               <Brain className="h-5 w-5 text-primary" />
               <CardTitle className="text-lg">AI Insights</CardTitle>
             </div>
-            <Button variant="ghost" size="sm" onClick={() => refetch()} disabled={isRefetching}>
+            <Button variant="ghost" size="sm" onClick={() => refetch()} disabled={isRefetching}
+              title="Refresh AI insights · 1 credit"
+              aria-label="Refresh AI insights · 1 credit">
               <RefreshCw className={cn("h-4 w-4", isRefetching && "animate-spin")} />
+              <span className="text-xs">1 credit</span>
             </Button>
           </div>
           <CardDescription>{message}</CardDescription>
@@ -136,8 +139,11 @@ export function AIInsightsCard({
                   size="sm" 
                   onClick={(e) => { e.stopPropagation(); refetch(); }}
                   disabled={isRefetching}
+              title="Refresh AI insights · 1 credit"
+              aria-label="Refresh AI insights · 1 credit"
                 >
                   <RefreshCw className={cn("h-4 w-4", isRefetching && "animate-spin")} />
+              <span className="text-xs">1 credit</span>
                 </Button>
                 {expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
               </div>
@@ -358,8 +364,11 @@ export function AIInsightsCard({
             size="sm" 
             onClick={() => refetch()}
             disabled={isRefetching}
+              title="Refresh AI insights · 1 credit"
+              aria-label="Refresh AI insights · 1 credit"
           >
             <RefreshCw className={cn("h-4 w-4", isRefetching && "animate-spin")} />
+              <span className="text-xs">1 credit</span>
           </Button>
         </div>
         <CardDescription>

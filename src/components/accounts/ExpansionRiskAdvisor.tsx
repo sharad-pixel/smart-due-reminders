@@ -115,6 +115,7 @@ export function ExpansionRiskAdvisor({
     try {
       const { data, error } = await supabase.functions.invoke("expansion-risk-advisor", {
         body: {
+          refresh_request_id: crypto.randomUUID(),
           debtor_id: debtorId,
           expansion_amount: numAmount,
           expansion_type: type,
@@ -142,7 +143,7 @@ export function ExpansionRiskAdvisor({
           <CardTitle className="text-base">Expansion Risk Advisor</CardTitle>
         </div>
         <CardDescription className="text-xs">
-          Evaluate risk and get AI-recommended payment terms before extending additional credit to this customer.
+          Evaluate risk and get AI-recommended payment terms before extending additional credit to this customer. Each AI assessment costs 1 credit.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -238,7 +239,7 @@ export function ExpansionRiskAdvisor({
           ) : (
             <>
               <ShieldCheck className="h-4 w-4 mr-2" />
-              Assess Expansion Risk
+              Assess Expansion Risk · 1 credit
             </>
           )}
         </Button>

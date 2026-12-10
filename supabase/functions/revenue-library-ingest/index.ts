@@ -1,3 +1,4 @@
+import { OCR_CREDITS_PER_PAGE } from "../_shared/reportCredits.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.23.8";
@@ -64,7 +65,16 @@ Deno.serve(async req=>{
       const cleaned=output.trim().replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"");
       const result=outputSchema.parse(JSON.parse(cleaned));
       for(const item of result.items) candidateQuality(item,prepared.text);
-      send({result:{...result,source_text:prepared.text,source:prepared.source}});
+      const creditsCharged = prepared.pageCount * OCR_CREDITS_PER_PAGE;
+      if (creditsCharged > 0) {
+        const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "", { auth: { persistSession: false } });
+        const { error } = await admin.rpc("consume_platform_credits", {
+          _account_id: accountId, _amount: creditsCharged, _service: "smart_ingestion", _user_id: user.id,
+          _reference_id: prepared.source.id, _note: `Revenue Library OCR · ${prepared.pageCount} page(s)`,
+        });
+        if (error) throw error;
+      }
+      send({result:{...result,credits_charged:creditsCharged,page_count:prepared.pageCount,source_text:prepared.text,source:prepared.source}});
     } catch(error) {
       if(error instanceof GatewayError){console.error("Library AI failure",{code:error.code,ids:error.ids});send({error:error.code==="payment_required"?"AI credits are unavailable. Restore workspace credits before trying again.":"AI ingestion could not complete. Your input is preserved; no library items were added."});}
       else {console.error("Library ingestion validation failed",{kind:error instanceof z.ZodError?"schema":"application"});send({error:"The ingestion result could not be validated. No library items were added."});}

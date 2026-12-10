@@ -1,3 +1,4 @@
+import { chargeReportRefresh, reportRefreshRequestId } from "../_shared/reportCredits.ts";
 // ⚠️ EMAIL DOMAIN WARNING ⚠️
 // This function sends emails via Resend.
 // The FROM email MUST use verified domain: send.inbound.services.recouply.ai
@@ -43,12 +44,14 @@ serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     // Parse request body to check for force flag, userId, and skipEmail
+    let refreshId: string | null = null;
     let forceRegenerate = false;
     let targetUserId: string | null = null;
     let skipEmail = false;
     try {
       const body = await req.json();
       forceRegenerate = body?.force === true;
+      refreshId = reportRefreshRequestId(body?.refresh_request_id);
       targetUserId = body?.userId || null;
       skipEmail = body?.skipEmail === true; // Skip email sending for manual syncs
     } catch {
@@ -1113,8 +1116,15 @@ serve(async (req) => {
       welcomeEmailsSent: welcomeEmailsSent.length
     });
 
+    let creditsCharged = 0;
+    if (!isCron && callerUserId && forceRegenerate && digestsCreated.length > 0) {
+      const { data: accountId, error: accountError } = await supabase.rpc('get_effective_account_id', { p_user_id: callerUserId });
+      if (accountError) throw accountError;
+      creditsCharged = await chargeReportRefresh(supabase, accountId || callerUserId, callerUserId, refreshId || crypto.randomUUID(), 'Daily Digest');
+    }
     return new Response(JSON.stringify({
       success: true,
+      credits_charged: creditsCharged,
       digestsCreated: digestsCreated.length,
       emailsSent: emailsSent.length,
       welcomeEmailsSent: welcomeEmailsSent.length,

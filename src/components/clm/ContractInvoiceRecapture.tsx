@@ -1,3 +1,4 @@
+import { OcrPricingNotice } from "@/components/ocr/OcrPricingNotice";
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -75,6 +76,7 @@ export const ContractInvoiceRecapture = ({ importId, debtorId }: Props) => {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
+        <OcrPricingNotice variant="inline" />
         <p className="text-sm text-muted-foreground">
           Upload an invoice issued from your billing system (PDF). Recouply.ai will OCR it,
           create the matching invoice record on this contract's customer, and start the AI

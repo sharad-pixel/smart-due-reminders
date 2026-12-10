@@ -1,10 +1,9 @@
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { chargeReportRefresh, reportRefreshRequestId } from "../_shared/reportCredits.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+
 
 const CACHE_DURATION_HOURS = 24;
 const REPORT_SCHEMA_VERSION = "ar-backlog-v1";
@@ -15,7 +14,8 @@ serve(async (req) => {
   }
 
   try {
-    const { debtor_id, force_regenerate } = await req.json();
+    const { debtor_id, force_regenerate, refresh_request_id } = await req.json();
+    const refreshId = reportRefreshRequestId(refresh_request_id);
     
     if (!debtor_id) {
       return new Response(JSON.stringify({ error: "debtor_id is required" }), {
@@ -213,22 +213,15 @@ Provide your analysis as a JSON object.`;
       intelligence = JSON.parse(jsonMatch[1] || aiContent);
     } catch (parseError) {
       console.error("Failed to parse AI response:", parseError);
-      intelligence = {
-        riskLevel: "unknown",
-        riskScore: 50,
-        executiveSummary: aiContent.slice(0, 300),
-        keyInsights: ["Unable to parse structured insights"],
-        recommendations: ["Manual review recommended"],
-        paymentBehavior: "Analysis pending",
-        communicationSentiment: "Unknown",
-        collectionStrategy: "Standard approach"
-      };
+      return new Response(JSON.stringify({ error: "AI report could not be read. Please retry; no credits were charged." }), { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     const generatedAt = new Date().toISOString();
     intelligence.schemaVersion = REPORT_SCHEMA_VERSION;
 
     // Cache the report in the debtors table
+    const creditsCharged = force_regenerate ? await chargeReportRefresh(supabase, debtor.user_id, callerUserId, refreshId, "Account Intelligence") : 0;
+
     const { error: updateError } = await supabase
       .from("debtors")
       .update({
@@ -241,61 +234,6 @@ Provide your analysis as a JSON object.`;
       console.error("Failed to cache intelligence report:", updateError);
     }
 
-    // ===== METER USAGE: 1 free run / debtor / month, then 1 credit/run; debit wallet =====
-    let freeRun = false;
-    let billableRun = false;
-    try {
-      const now = new Date();
-      const billingMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-      const { data: existing } = await supabase
-        .from("intelligence_run_usage")
-        .select("run_count, billable_runs")
-        .eq("user_id", callerUserId)
-        .eq("debtor_id", debtor_id)
-        .eq("billing_month", billingMonth)
-        .maybeSingle();
-
-      const prevRuns = existing?.run_count || 0;
-      const prevBillable = existing?.billable_runs || 0;
-      const wasFree = prevRuns === 0;
-      freeRun = wasFree;
-      billableRun = !wasFree;
-
-      const { error: upErr } = await supabase
-        .from("intelligence_run_usage")
-        .upsert({
-          user_id: callerUserId,
-          debtor_id,
-          billing_month: billingMonth,
-          run_count: prevRuns + 1,
-          billable_runs: prevBillable + (wasFree ? 0 : 1),
-          last_run_at: now.toISOString(),
-          updated_at: now.toISOString(),
-        }, { onConflict: "user_id,debtor_id,billing_month" });
-      if (upErr) console.error("[ACCOUNT-INTELLIGENCE] usage upsert error:", upErr);
-
-      if (billableRun) {
-        const { data: accountId } = await supabase.rpc("get_effective_account_id", { p_user_id: callerUserId });
-        if (accountId) {
-          const { data: walletRes, error: walletErr } = await supabase.rpc("consume_platform_credits", {
-            _account_id: accountId,
-            _amount: 1,
-            _service: "collection_intelligence",
-            _user_id: callerUserId,
-            _reference_id: debtor_id,
-            _note: `Account Intelligence run — ${debtor.business_name || debtor_id} (${billingMonth})`,
-          });
-          if (walletErr) console.error("[ACCOUNT-INTELLIGENCE] wallet debit error:", walletErr);
-          else console.log("[ACCOUNT-INTELLIGENCE] wallet debit:", walletRes);
-        } else {
-          console.warn("[ACCOUNT-INTELLIGENCE] no effective account_id; skipping wallet debit");
-        }
-      } else {
-        console.log("[ACCOUNT-INTELLIGENCE] free monthly run for debtor", debtor_id);
-      }
-    } catch (meterErr) {
-      console.error("[ACCOUNT-INTELLIGENCE] metering threw:", meterErr);
-    }
 
     return new Response(JSON.stringify({
       success: true,
@@ -303,9 +241,9 @@ Provide your analysis as a JSON object.`;
       metrics: contextData,
       generatedAt,
       fromCache: false,
-      free_run: freeRun,
-      billable_run: billableRun,
-      credits_charged: billableRun ? 1 : 0,
+      free_run: creditsCharged === 0,
+      billable_run: creditsCharged > 0,
+      credits_charged: creditsCharged,
       cacheExpiresAt: new Date(Date.now() + CACHE_DURATION_HOURS * 60 * 60 * 1000).toISOString()
     }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

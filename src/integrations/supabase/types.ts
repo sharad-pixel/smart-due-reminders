@@ -12818,6 +12818,15 @@ export type Database = {
         Args: { p_account_id: string; p_user_id: string }
         Returns: boolean
       }
+      charge_ai_report_refresh: {
+        Args: {
+          p_account_id: string
+          p_report_name: string
+          p_request_id: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       check_action_rate_limit: {
         Args: {
           p_action_type: string

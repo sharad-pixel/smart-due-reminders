@@ -97,11 +97,13 @@ export const RiskEngineCard = ({
                   size="sm"
                   onClick={handleRecalculate}
                   disabled={calculateScore.isPending}
+                  aria-label="Refresh risk assessment · 1 credit"
                 >
                   <RefreshCw className={`h-4 w-4 ${calculateScore.isPending ? "animate-spin" : ""}`} />
+                  <span className="text-xs">1 credit</span>
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>Recalculate Risk Score</TooltipContent>
+              <TooltipContent>Refresh risk assessment · 1 credit</TooltipContent>
             </Tooltip>
           </TooltipProvider>
         </div>

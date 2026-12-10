@@ -1,3 +1,4 @@
+import { chargeReportRefresh, reportRefreshRequestId } from "../_shared/reportCredits.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -253,7 +254,7 @@ serve(async (req) => {
     }
 
     const body = await req.json().catch(() => ({}));
-    const { debtor_id, recalculate_all, use_ai = true } = body;
+    const { debtor_id, recalculate_all, use_ai = true, refresh_request_id } = body;
     let { user_id } = body;
 
     // Scope user_id to the authenticated caller unless they are an internal/admin caller.
@@ -363,8 +364,10 @@ serve(async (req) => {
       }
     }
 
+    const creditsCharged = !isInternalCall && authenticatedUserId && targetUserId && refresh_request_id && results.some(r => r.ai_risk_analysis)
+      ? await chargeReportRefresh(supabase, targetUserId, authenticatedUserId, reportRefreshRequestId(refresh_request_id), "Credit Risk Assessment") : 0;
     return new Response(
-      JSON.stringify({ success: true, processed: results.length, results }),
+      JSON.stringify({ success: true, credits_charged: creditsCharged, processed: results.length, results }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
 

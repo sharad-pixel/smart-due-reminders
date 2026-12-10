@@ -143,7 +143,7 @@ export function InvoiceCollectabilityReport() {
       if (!session) throw new Error("Not authenticated");
 
       const { data: result, error } = await supabase.functions.invoke("invoice-collectability-report", {
-        body: { generate_ai_summary: true },
+        body: { generate_ai_summary: true, refresh_request_id: crypto.randomUUID() },
       });
 
       if (error) throw error;
@@ -244,7 +244,7 @@ export function InvoiceCollectabilityReport() {
                 ) : (
                   <Brain className="h-4 w-4 mr-2" />
                 )}
-                {canRefresh ? "Refresh & Generate AI" : "Refreshed Today"}
+                {canRefresh ? "Refresh AI · 1 credit" : "Refreshed Today"}
               </Button>
             </div>
              <p className="text-[10px] text-muted-foreground leading-tight">

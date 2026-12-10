@@ -143,7 +143,7 @@ export function AccountIntelligencePanel({
           const { data: { session } } = await supabase.auth.getSession();
           if (session) {
             const { data, error } = await supabase.functions.invoke("account-intelligence", {
-              body: { debtor_id: debtorId, force_regenerate: true },
+              body: { debtor_id: debtorId, force_regenerate: false },
             });
             if (!error && data?.intelligence) {
               setIntelligence(data.intelligence);
@@ -177,9 +177,11 @@ export function AccountIntelligencePanel({
           const { data: { session } } = await supabase.auth.getSession();
           if (session) {
             const { data, error } = await supabase.functions.invoke("account-intelligence", {
-              body: { debtor_id: debtorId, force_regenerate: true },
+              body: { debtor_id: debtorId, force_regenerate: true, refresh_request_id: crypto.randomUUID() },
             });
-            if (!error && data?.intelligence) {
+            if (error) throw error;
+            if (data?.error) throw new Error(data.error);
+            if (data?.intelligence) {
               setIntelligence(data.intelligence);
               setGeneratedAt(data.generatedAt);
               setFromCache(false);
@@ -355,7 +357,7 @@ export function AccountIntelligencePanel({
                 className="gap-2"
               >
                 <RefreshCw className={cn("h-4 w-4", isRecalculating && "animate-spin")} />
-                Run Intelligence
+                Run Intelligence · 1 credit
               </Button>
               <div className={cn(
                 "text-4xl font-bold",

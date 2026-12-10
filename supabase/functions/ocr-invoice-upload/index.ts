@@ -1,3 +1,4 @@
+import { OCR_CREDITS_PER_PAGE } from "../_shared/reportCredits.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -20,7 +21,7 @@ const log = (step: string, details?: any) =>
 // Smart Ingestion is billed as 1 platform credit per page.
 // Credits are drawn from the unified asc606_credit_wallets balance
 // (pre-paid at $0.80/credit, accrued as overage at $1.00/credit).
-const CREDITS_PER_PAGE = 1;
+const CREDITS_PER_PAGE = OCR_CREDITS_PER_PAGE;
 const UNIT_PRICE_CENTS = 100; // for activity display only
 const PRICE_PER_PAGE_CENTS = UNIT_PRICE_CENTS;
 

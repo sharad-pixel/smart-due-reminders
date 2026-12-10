@@ -1,10 +1,10 @@
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { chargeReportRefresh, reportRefreshRequestId } from "../_shared/reportCredits.ts";
+import { isAuthorizedCronRequest } from "../_shared/cronAuth.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
+
 
 // ============================================
 // REVENUE RISK & COLLECTABILITY INTELLIGENCE ENGINE
@@ -59,7 +59,11 @@ serve(async (req) => {
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    const { user_id, debtor_id, generate_ai_summary = false } = await req.json();
+    const { user_id: requestedUserId, debtor_id, generate_ai_summary = false, refresh_request_id } = await req.json();
+    const scheduled = await isAuthorizedCronRequest(req);
+    const { data: { user } } = scheduled ? { data: { user: null } } : await supabase.auth.getUser(req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "");
+    if (!scheduled && !user) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const user_id = scheduled ? requestedUserId : user?.id;
 
     if (!user_id) {
       return new Response(JSON.stringify({ error: "user_id is required" }), {
@@ -393,7 +397,11 @@ serve(async (req) => {
       );
     }
 
+    const creditsCharged = !scheduled && user && aiInsights
+      ? await chargeReportRefresh(supabase, accountId, user.id, reportRefreshRequestId(refresh_request_id), "Revenue Risk") : 0;
+
     const response = {
+      credits_charged: creditsCharged,
       success: true,
       generated_at: now.toISOString(),
       aggregate: {

@@ -376,9 +376,6 @@ export function RevenueCommandCenter({ variant = "revenue" }: RevenueCommandCent
           <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md border bg-card text-[11px]">
             <span className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" /> Live
           </span>
-          <Link to="/analytics" className="inline-flex items-center gap-1 px-2 py-1 rounded-md border bg-card hover:bg-accent text-[11px]">
-            Deep-dive analytics <ArrowUpRight className="h-3 w-3" />
-          </Link>
         </div>
       </div>
 

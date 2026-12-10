@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -49,7 +50,8 @@ interface UseAIAnalyticsOptions {
 export function useAIAnalytics(options: UseAIAnalyticsOptions = {}) {
   const { scope, context, enabled = true } = options;
 
-  return useQuery({
+  const manualRefresh = useRef<string | null>(null);
+  const query = useQuery({
     queryKey: ["ai-analytics", scope, context],
     queryFn: async (): Promise<AIAnalyticsResult> => {
       const timeoutMs = 30000; // Increased to match backend timeout
@@ -62,7 +64,7 @@ export function useAIAnalytics(options: UseAIAnalyticsOptions = {}) {
 
       try {
         const invokePromise = supabase.functions.invoke("ai-analytics", {
-          body: { scope, context },
+          body: { scope, context, refresh: manualRefresh.current !== null, refresh_request_id: manualRefresh.current ?? undefined },
         });
 
         const { data, error } = await Promise.race([invokePromise, timeoutPromise]);
@@ -71,6 +73,7 @@ export function useAIAnalytics(options: UseAIAnalyticsOptions = {}) {
         return data;
       } finally {
         if (timeoutId) clearTimeout(timeoutId);
+        manualRefresh.current = null;
       }
     },
     enabled,
@@ -78,4 +81,8 @@ export function useAIAnalytics(options: UseAIAnalyticsOptions = {}) {
     refetchOnWindowFocus: false,
     retry: 0,
   });
+  return { ...query, refetch: (options?: { refreshRequestId?: string }) => {
+    manualRefresh.current = options?.refreshRequestId ?? crypto.randomUUID();
+    return query.refetch();
+  } };
 }

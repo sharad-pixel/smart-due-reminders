@@ -1,8 +1,10 @@
+import { PDFDocument } from "npm:pdf-lib@1.17.1";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { validateLibraryFile } from "../_shared/revenueLibraryQuality.ts";
 export async function prepareSource(client: ReturnType<typeof createClient>, userId: string, accountId: string,
   input: {kind: string; text?: string; storage_path?: string; contract_id?: string}) {
   const source = {id:crypto.randomUUID(), kind:input.kind, name:"Pasted content", storage_path:input.storage_path || null, contract_id:input.contract_id || null};
+  let pageCount = 0;
   let text: string | null = null;
   let attachment: {mime:string; data:string; name:string} | null = null;
   if (input.kind === "content") text = input.text?.trim() || "";
@@ -30,11 +32,12 @@ export async function prepareSource(client: ReturnType<typeof createClient>, use
       if (mime === "application/pdf" && new TextDecoder().decode(bytes.slice(0,5)) !== "%PDF-") throw new Error("Invalid PDF file.");
       if (mime === "image/png" && !(bytes[0]===137 && bytes[1]===80 && bytes[2]===78 && bytes[3]===71)) throw new Error("Invalid PNG file.");
       if (mime === "image/jpeg" && !(bytes[0]===255 && bytes[1]===216)) throw new Error("Invalid JPEG file.");
+      pageCount = mime === "application/pdf" ? (await PDFDocument.load(bytes)).getPageCount() : 1;
       let binary="";
       for(let i=0;i<bytes.length;i+=8192) binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
       attachment={mime,data:`data:${mime};base64,${btoa(binary)}`,name};
     }
   }
   if (text !== null && (!text.trim() || text.length > 60000)) throw new Error("Source text must contain 1–60,000 characters. Split larger sources before ingestion.");
-  return {source,text,attachment};
+  return {source,text,attachment,pageCount};
 }

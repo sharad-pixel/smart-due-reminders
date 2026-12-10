@@ -128,7 +128,7 @@ export default function RevenueRisk() {
               ) : (
                 <Brain className="h-4 w-4 mr-2" />
               )}
-              {canRefresh ? "Refresh & Generate AI Insights" : "Refreshed Today"}
+              {canRefresh ? "Refresh AI Insights · 1 credit" : "Refreshed Today"}
             </Button>
           </div>
         </div>

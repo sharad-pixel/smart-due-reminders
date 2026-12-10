@@ -140,7 +140,7 @@ export function useRevenueRisk() {
       if (!session) throw new Error("Not authenticated");
 
       const { data: result, error } = await supabase.functions.invoke("revenue-risk-engine", {
-        body: { user_id: session.user.id, generate_ai_summary: true },
+        body: { user_id: session.user.id, generate_ai_summary: true, refresh_request_id: crypto.randomUUID() },
       });
 
       if (error) throw error;

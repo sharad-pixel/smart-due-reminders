@@ -1,11 +1,10 @@
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { chargeReportRefresh, reportRefreshRequestId } from "../_shared/reportCredits.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { isAuthorizedCronRequest } from "../_shared/cronAuth.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -85,6 +84,8 @@ serve(async (req) => {
       console.log(`[DAILY-INTELLIGENCE] User call for account: ${targetUserIds[0]}`);
     }
 
+    const body = await req.json().catch(() => ({}));
+    let creditsCharged = 0;
     let totalProcessed = 0;
     let totalFailed = 0;
     const allErrors: string[] = [];
@@ -212,10 +213,16 @@ Structure your response as JSON with these fields:
       }
     }
 
+    if (!isServiceCall && totalProcessed > 0) {
+      const { data: { user } } = await supabase.auth.getUser(token);
+      if (user) creditsCharged = await chargeReportRefresh(supabase, targetUserIds[0], user.id, reportRefreshRequestId(body.refresh_request_id), "Collection Intelligence");
+    }
+
     console.log(`[DAILY-INTELLIGENCE] Completed. Users: ${targetUserIds.length}, Processed: ${totalProcessed}, Failed: ${totalFailed}`);
 
     return new Response(JSON.stringify({
       success: true,
+      credits_charged: creditsCharged,
       usersProcessed: targetUserIds.length,
       processed: totalProcessed,
       failed: totalFailed,

@@ -39,7 +39,7 @@ export const AccountsRiskOverview = ({ accounts, activeTier, onTierSelect }: Pro
 
   const briefing = useMutation({
     mutationFn: async (): Promise<Briefing> => {
-      const { data, error } = await supabase.functions.invoke("accounts-risk-briefing", { body: {} });
+      const { data, error } = await supabase.functions.invoke("accounts-risk-briefing", { body: { refresh_request_id: crypto.randomUUID() } });
       if (error) {
         const body = await (error as any).context?.json?.().catch(() => null);
         throw new Error(body?.error || "Could not build the risk briefing.");
@@ -128,7 +128,7 @@ export const AccountsRiskOverview = ({ accounts, activeTier, onTierSelect }: Pro
         <CardHeader className="pb-3 flex-row items-center justify-between space-y-0">
           <CardTitle className="text-base flex items-center gap-2"><Sparkles className="h-4 w-4 text-primary" /> AI risk briefing</CardTitle>
           <Button size="sm" variant="outline" onClick={() => briefing.mutate()} disabled={briefing.isPending}>
-            {briefing.isPending ? <><Loader2 className="h-3 w-3 mr-1.5 animate-spin" />Analyzing</> : briefing.data ? "Refresh" : "Generate"}
+            {briefing.isPending ? <><Loader2 className="h-3 w-3 mr-1.5 animate-spin" />Analyzing</> : briefing.data ? "Refresh · 1 credit" : "Generate · 1 credit"}
           </Button>
         </CardHeader>
         <CardContent className="flex-1 space-y-3 text-sm">

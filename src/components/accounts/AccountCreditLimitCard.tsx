@@ -132,7 +132,7 @@ export function AccountCreditLimitCard({
     setAssessing(true);
     try {
       const { data, error } = await supabase.functions.invoke("assess-customer-credit", {
-        body: { debtor_id: debtorId, domain: cleaned },
+        body: { debtor_id: debtorId, domain: cleaned, refresh_request_id: crypto.randomUUID() },
       });
 
       if (error) {
@@ -339,7 +339,7 @@ export function AccountCreditLimitCard({
               className="gap-1.5 shrink-0"
             >
               {assessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4 text-primary" />}
-              {assessing ? "Assessing Credit..." : "Assess Credit with AI"}
+              {assessing ? "Assessing Credit..." : "Assess Credit with AI · 1 credit"}
             </Button>
           </div>
         </div>

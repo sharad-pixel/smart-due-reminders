@@ -1,11 +1,9 @@
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { chargeReportRefresh, reportRefreshRequestId } from "../_shared/reportCredits.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
+
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -54,7 +52,7 @@ serve(async (req) => {
       global: { headers: { Authorization: authHeader } },
     });
 
-    const { debtor_id, expansion_amount, expansion_type, expansion_notes } = await req.json();
+    const { debtor_id, expansion_amount, expansion_type, expansion_notes, refresh_request_id } = await req.json();
     if (!debtor_id || !expansion_amount) throw new Error("debtor_id and expansion_amount are required");
 
     // Fetch debtor data
@@ -364,10 +362,12 @@ Return ONLY valid JSON. No markdown, no code fences.`;
     content = content.replace(/```json\s*/g, "").replace(/```\s*/g, "").trim();
 
     let result;
+    let generatedByAI = true;
     try {
       result = JSON.parse(content);
     } catch {
       console.error("Failed to parse AI JSON:", content);
+      generatedByAI = false;
       result = buildFallback(contextPayload, openBalance, expansion_amount);
     }
 
@@ -379,7 +379,8 @@ Return ONLY valid JSON. No markdown, no code fences.`;
       over_limit_amount: overLimitAmount,
     };
 
-    return new Response(JSON.stringify(result), {
+    const creditsCharged = generatedByAI ? await chargeReportRefresh(authClient, debtor.user_id, user.id, reportRefreshRequestId(refresh_request_id), "Expansion Risk Advisor") : 0;
+    return new Response(JSON.stringify({ ...result, credits_charged: creditsCharged }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {
