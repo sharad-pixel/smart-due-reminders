@@ -8,7 +8,11 @@
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:domain": "bun test tests --preload ./scripts/validation/offline.ts",
+    "test:ui": "node node_modules/vitest/vitest.mjs run --config vitest.stage0.config.ts --maxWorkers=2",
+    "test:all": "bun scripts/validation/runStage0.ts --tests-only",
+    "validate:stage0": "bun scripts/validation/runStage0.ts"
   },
   "dependencies": {
     "@heycatch/sdk": "^0.8.6",
@@ -110,5 +114,6 @@
     "typescript-eslint": "^8.38.0",
     "vite": "^7.3.1",
     "vitest": "^5.1.2"
-  }
+  },
+  "packageManager": "bun@1.4.5"
 }

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "state": "pending",
+  "sourceRevision": "eabd3fcf1834dd533c8e2db275608b0304b0628a",
+  "counts": {},
+  "errors": 0,
+  "warnings": 0,
+  "blocker": "Full-project manual typechecks are not run in the Lovable sandbox. Capture and review through the approved external validation environment; zero counts here are not a clean type result."
+}

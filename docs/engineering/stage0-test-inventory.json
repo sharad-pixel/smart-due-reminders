@@ -1,0 +1,263 @@
+{
+  "sourceRevision": "eabd3fcf1834dd533c8e2db275608b0304b0628a",
+  "baselineTests": 103,
+  "files": [
+    {
+      "path": "src/lib/accounts/portfolioRisk.test.ts",
+      "runner": "ui",
+      "tests": 3,
+      "names": [
+        "portfolio risk uses the same tier thresholds as the accounts table",
+        "portfolio risk counts elevated/high or 60+ days late balances as at-risk exposure",
+        "portfolio risk flags accounts over their credit limit and ranks top risk"
+      ]
+    },
+    {
+      "path": "src/lib/blogShareImages.test.ts",
+      "runner": "ui",
+      "tests": 3,
+      "names": [
+        "article hero share images uses the celebrate-cash article\u2019s own hero artwork rather than a sitewide image",
+        "article hero share images gives every article a hosted JPEG rendition of its artwork",
+        "article hero share images uses different previews when articles have different hero artwork"
+      ]
+    },
+    {
+      "path": "src/lib/consultingServices.test.ts",
+      "runner": "ui",
+      "tests": 3,
+      "names": [
+        "consulting services each service offers three packages with scope and deliverables",
+        "consulting services packages show no prices",
+        "consulting services finds a package only by a known id"
+      ]
+    },
+    {
+      "path": "src/lib/dataCenter/dataQuality.test.ts",
+      "runner": "ui",
+      "tests": 4,
+      "names": [
+        "data quality checkpoints parses currency strings and parentheses negatives",
+        "data quality checkpoints blocks duplicate invoice numbers and unknown accounts",
+        "data quality checkpoints warns when due date precedes invoice date without blocking",
+        "data quality checkpoints measures payment match readiness against known invoices"
+      ]
+    },
+    {
+      "path": "src/lib/seoAudit.test.ts",
+      "runner": "ui",
+      "tests": 8,
+      "names": [
+        "HeyCatch SEO audit rules gives every public site route a unique 30\u201360 character title",
+        "HeyCatch SEO audit rules gives every public site route a 110\u2013160 character description",
+        "HeyCatch SEO audit rules gives every article a unique 30\u201360 character title",
+        "HeyCatch SEO audit rules gives every article a 110\u2013160 character description",
+        "HeyCatch SEO audit rules opens every article with an explicit definition",
+        "HeyCatch SEO audit rules opens every enriched article with a definition and direct question headings",
+        "HeyCatch SEO audit rules writes one self-referencing canonical into each static page",
+        "HeyCatch SEO audit rules generates fresh sitemap entries without noindex routes"
+      ]
+    },
+    {
+      "path": "src/lib/supabase/ocrUsage.test.ts",
+      "runner": "ui",
+      "tests": 2,
+      "names": [
+        "summarizeOcrUsage a partial prepaid balance covers its portion before the remainder is overage",
+        "summarizeOcrUsage prepaid and overage dollars use the ledger price and add up to the total"
+      ]
+    },
+    {
+      "path": "tests/analyticsConsent.test.ts",
+      "runner": "domain",
+      "tests": 4,
+      "names": [
+        "does not capture before a visitor chooses",
+        "acceptance permits analytics without granting advertising",
+        "withdrawal immediately denies capture and notifies listeners",
+        "browser privacy signal overrides a stored acceptance"
+      ]
+    },
+    {
+      "path": "tests/batchedLookup.test.ts",
+      "runner": "domain",
+      "tests": 3,
+      "names": [
+        "repeated task assignees are loaded once",
+        "large teams use sequential bounded reads without dropping members",
+        "unassigned tasks make no profile request"
+      ]
+    },
+    {
+      "path": "tests/contractLifecycle.test.ts",
+      "runner": "domain",
+      "tests": 4,
+      "names": [
+        "archiving sets contract values and cached financial metrics to NULL",
+        "voiding removes both assessment types and their extracted analysis",
+        "voided contracts cannot be restored or receive new assessments",
+        "voiding requires confirmation and existing contract write access"
+      ]
+    },
+    {
+      "path": "tests/creditAllocation.test.ts",
+      "runner": "domain",
+      "tests": 4,
+      "names": [
+        "included credits are used before prepaid credits",
+        "available credits cover usage before any overages",
+        "partial balance is exhausted and only the remainder becomes overage",
+        "prepaid credits save 20 percent against the on-demand dollar rate"
+      ]
+    },
+    {
+      "path": "tests/creditLimit.test.ts",
+      "runner": "domain",
+      "tests": 9,
+      "names": [
+        "parses empty string as null limit",
+        "parses formatted currency strings cleanly",
+        "rejects negative, non-numeric, and out-of-range values",
+        "returns unconfigured when credit limit is null or zero",
+        "flags warning at 80%+ utilization and detects expansion breach",
+        "flags critical when open balance already exceeds credit limit",
+        "extracts corporate domain and ignores free email providers",
+        "strips protocol, www, and path from domain input",
+        "validates stored credit assessment JSON shape safely"
+      ]
+    },
+    {
+      "path": "tests/invoiceBalanceSettlement.test.ts",
+      "runner": "domain",
+      "tests": 6,
+      "names": [
+        "an explicit zero invoice balance is never replaced by its original amount",
+        "Stripe paid invoices are terminal and have zero outstanding minor units",
+        "Stripe void invoices are terminal and have zero outstanding minor units",
+        "Stripe uncollectible invoices are terminal and have zero outstanding minor units",
+        "a genuinely open Stripe invoice retains its remaining balance",
+        "a Stripe invoice settled externally with less cash than its face value is still terminal"
+      ]
+    },
+    {
+      "path": "tests/invoicePosting.test.ts",
+      "runner": "domain",
+      "tests": 3,
+      "names": [
+        "Recouply-created invoices remain editable when posted",
+        "posted contract invoices stay locked",
+        "source-system invoices are not classified as manual"
+      ]
+    },
+    {
+      "path": "tests/monthlyInvoiceUsage.test.ts",
+      "runner": "domain",
+      "tests": 13,
+      "names": [
+        "10 opening invoices plus 5 added invoices aggregate to 15 even after settlement",
+        "next month starts with only the 5 invoices still open, not the 10 settled invoices",
+        "an invoice carried into a new month counts",
+        "Paid remains counted during its settlement month",
+        "Settled remains counted during its settlement month",
+        "Canceled remains counted during its settlement month",
+        "Voided remains counted during its settlement month",
+        "Credited remains counted during its settlement month",
+        "WrittenOff remains counted during its settlement month",
+        "settlement does not roll into the next month",
+        "cleared invoices do not carry forward even if their status is still Open",
+        "retries and repeated activity never count the same invoice twice",
+        "automated settlement is not falsely attributed to the owner"
+      ]
+    },
+    {
+      "path": "tests/nicolasSupport.test.ts",
+      "runner": "domain",
+      "tests": 8,
+      "names": [
+        "the reported basic pricing question returns current plan prices",
+        "a follow-up price question uses the prior setup question",
+        "one valid synonym does not require all keywords",
+        "substring matches cannot answer unrelated questions",
+        "specific phrases outrank generic topics",
+        "error questions do not automatically contact support",
+        "turning off popups keeps manual chat enabled",
+        "existing saved assistant dismissal survives the new setting"
+      ]
+    },
+    {
+      "path": "tests/platformAudience.test.ts",
+      "runner": "domain",
+      "tests": 3,
+      "names": [
+        "platform supports all three business-size selections",
+        "hero navigation is manual, not automatic",
+        "previous and next controls wrap through all existing offerings"
+      ]
+    },
+    {
+      "path": "tests/reportCredits.test.ts",
+      "runner": "domain",
+      "tests": 4,
+      "names": [
+        "a report refresh costs exactly one credit",
+        "OCR charges one credit for each processed page",
+        "shared report refresh reference is preserved for retry deduplication",
+        "billing failures cannot report successful refresh charging"
+      ]
+    },
+    {
+      "path": "tests/revenueLibraryQuality.test.ts",
+      "runner": "domain",
+      "tests": 9,
+      "names": [
+        "library ingestion defaults to the user-selected Gemini 3.8 Flash",
+        "source-supported classifications and SSP pass quality review",
+        "missing SSP remains missing and raises an assessment quality issue",
+        "a price without dedicated SSP evidence requires independent confirmation",
+        "invented source quotations block library acceptance",
+        "duplicate names and SKUs block acceptance",
+        "negative financial values are rejected",
+        "unknown classification requires a user decision",
+        "documents are capped at 5MB and unsupported formats rejected"
+      ]
+    },
+    {
+      "path": "tests/selectedSecurityPolicies.test.ts",
+      "runner": "domain",
+      "tests": 2,
+      "names": [
+        "field definitions require an authenticated caller rather than accepting every row",
+        "blanket public document access is removed without changing account and uploader policies"
+      ]
+    },
+    {
+      "path": "tests/sharedSubscriptionRequest.test.ts",
+      "runner": "domain",
+      "tests": 2,
+      "names": [
+        "makes one request for concurrent consumers and reuses the result",
+        "does not share results across users or accounts"
+      ]
+    },
+    {
+      "path": "tests/smallBusinessSetup.test.ts",
+      "runner": "domain",
+      "tests": 1,
+      "names": [
+        "the starting price is 999 US dollars"
+      ]
+    },
+    {
+      "path": "tests/syncBatching.test.ts",
+      "runner": "domain",
+      "tests": 5,
+      "names": [
+        "chunkArray splits items into bounded batches",
+        "hasStripeInvoiceChanged returns false when synced fields match and true when changed or overridden",
+        "source detail changes are not skipped while sync timestamps are ignored",
+        "areLineItemsEqual detects identical vs modified line items regardless of order",
+        "hasGoogleSheetPushChanges detects nested incremental push changes"
+      ]
+    }
+  ]
+}

@@ -18,7 +18,7 @@ Changes made via Lovable will be committed automatically to this repo.
 
 If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+Use **Bun 1.4.5** with the authoritative `bun.lock` (Node 24.23.0 was used for validation). Do not use npm install or regenerate the lockfile as part of Stage 0.
 
 Follow these steps:
 
@@ -30,11 +30,19 @@ git clone <YOUR_GIT_URL>
 cd <YOUR_PROJECT_NAME>
 
 # Step 3: Install the necessary dependencies.
-npm i
+bun install --frozen-lockfile --ignore-scripts
 
 # Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+bun run dev
 ```
+
+## Engineering validation (Stage 0)
+
+`bun run test:all` runs both domain and frontend suites, verifies baseline test identities, and reports combined results. `bun run validate:stage0` additionally checks new lint/type errors; an unreviewed type baseline deliberately blocks it (exit 2). Existing lint debt stays visible, not automatically fixed or suppressed.
+
+Validation uses credential-scrubbed child processes, dummy localhost API settings and a fetch guard; use a service-egress-denied CI container for full network isolation. Review lifecycle scripts before enabling them. Never use the preview backend for integration tests: preview and production currently share a database.
+
+See `docs/engineering/stage0-baseline.md`, `stage0-characterization.md`, and `stage0-isolation-rollback.md` for evidence, blockers and separately approved integration/restore procedures. No financial, billing, messaging, database or integration logic is changed by Stage 0.
 
 **Edit a file directly in GitHub**
 

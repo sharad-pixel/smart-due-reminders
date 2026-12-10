@@ -65,3 +65,12 @@
 - [x] Improve mobile/tablet workspace navigation and reflow the account credit assessment shown on iPad; populated account verified at 390/834/1114/1440px with no horizontal overflow and footer gaps under 1px, drawer opening/closing checked, and Home/Pricing/Knowledge Base footer boundaries checked. Native iPad Safari overscroll cannot be reproduced in sandbox Chromium.
 - [x] Apply included and available wallet credits before invoice/service overages; SQL verified partial balances, no double-spend on updates/upserts and disabled-overage refusal; signed-in 10-invoice check used 5 included plus 15 wallet credits, left 85 balance and zero overage, preserved settlement usage, matched history/UI and generated a discounted checkout without payment; 25 tests passed.
 - [x] Remove unrelated dashboard Deep Dive link; standardize user-refreshed AI reports at one credit and OCR at one per page, display applicable costs, preserve ASC 606 pricing; verified real portfolio briefing (one credit, retry deduplicated), real private three-page PDF (three credits), account/report labels and tablet width; 29 regression tests passed. Detailed source/runtime coverage is recorded in .lovable/reviews/report-credit-audit.md; not every AI report was regenerated live.
+
+## Engineering remediation — Stage 0
+- [x] Pin Bun authority without upgrades; verify two credential-free frozen installs, preserve lock hash and retire competing lockfiles.
+- [x] Unify both existing suites, preserve 103 test identities, prove runner/diagnostic failures and record offline characterization.
+- [x] Capture lint ratchet, source/catalog baseline and read-only migration-history findings; document rollback, isolation and scan refresh.
+- [ ] Capture/review full type baseline in approved external CI; sandbox manual project typechecks are not permitted.
+- [ ] Execute remaining H1–H11 full-handler/DB failure tests; requires verified distinct backend and controlled provider/messaging environment, with unmatched migration-history records resolved separately.
+- [ ] Verify backup/storage evidence and run isolated restore rehearsal if approved; owner must supply backup inventory and separate destination.
+- [ ] Refresh security/dependency scans after explicit scan approval; no findings ignored or fixed in Stage 0.

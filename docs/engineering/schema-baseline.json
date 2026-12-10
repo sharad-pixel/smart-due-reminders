@@ -1,0 +1,71 @@
+{
+  "sourceRevision": "eabd3fcf1834dd533c8e2db275608b0304b0628a",
+  "capturedAtUTC": "2026-12-10T03:41:00Z",
+  "scope": "public catalog fingerprints only; no customer data",
+  "objects": [
+    {
+      "kind": "tables",
+      "count": 187,
+      "md5": "7962a19004daa5b2d9461f6b22627a0e"
+    },
+    {
+      "kind": "columns",
+      "count": 2951,
+      "md5": "694004b916f334781cb05979b7dc72b2"
+    },
+    {
+      "kind": "policies",
+      "count": 549,
+      "md5": "88febe5d30f7c9a5c60b422accf9406c"
+    },
+    {
+      "kind": "functions",
+      "count": 140,
+      "md5": "4b310c8c7704a884c792eb84cf336725"
+    },
+    {
+      "kind": "triggers",
+      "count": 121,
+      "md5": "6555bc1be1d1d61fe47666d78c40723e"
+    },
+    {
+      "kind": "indexes",
+      "count": 725,
+      "md5": "aa3ef328a55ddcac513036765f5055f4"
+    },
+    {
+      "kind": "constraints",
+      "count": 622,
+      "md5": "1e7476c18c77494e772b1d0fa34a1eaf"
+    },
+    {
+      "kind": "rls_flags",
+      "count": 187,
+      "md5": "f564f36b1a2c7169c31a9ab68665709f"
+    },
+    {
+      "kind": "sequences",
+      "count": 1,
+      "md5": "1cec86d9096aac4d78a6a340a2a3a97a"
+    }
+  ],
+  "grants": {
+    "state": "visibility-limited",
+    "informationSchemaRows": 0,
+    "meaning": "Restricted information_schema returned no visible grants; this does not prove absence of grants",
+    "catalogAcl": {
+      "tables": 187,
+      "explicitAclTables": 187,
+      "md5": "5d829da9870f0e069f61a7c8f1b42d91"
+    }
+  },
+  "migrationParity": {
+    "state": "mismatch-not-repaired",
+    "appliedEntries": 22,
+    "unmatchedAppliedWhen": [
+      1794937828626,
+      1794940142709
+    ],
+    "inspection": "No unique historical revision matches all applied rows; no unjournaled SQL file matches the first unmatched hash. No repair attempted."
+  }
+}
