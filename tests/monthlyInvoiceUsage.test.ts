@@ -3,6 +3,16 @@ import { recordedMonthlyInvoiceCount, wasInvoiceActiveInMonth } from "../supabas
 import { invoiceActorLabel } from "../src/lib/invoiceUsageAudit";
 
 describe("calendar-month invoice usage", () => {
+  test("10 opening invoices plus 5 added invoices aggregate to 15 even after settlement", () => {
+    const opening = Array.from({ length: 10 }, (_, index) => ({ invoice_id: `opening-${index}`, month: "2026-12" }));
+    const added = Array.from({ length: 5 }, (_, index) => ({ invoice_id: `added-${index}`, month: "2026-12" }));
+    expect(recordedMonthlyInvoiceCount([...opening, ...added, ...opening], "2026-12")).toBe(15);
+  });
+  test("next month starts with only the 5 invoices still open, not the 10 settled invoices", () => {
+    const settled = Array.from({ length: 10 }, () => ({ created_at: "2026-11-30T00:00:00Z", status: "Paid", payment_date: "2026-12-10", amount_outstanding: 0 }));
+    const open = Array.from({ length: 5 }, () => ({ created_at: "2026-12-10T00:00:00Z", status: "Open", amount_outstanding: 20 }));
+    expect([...settled, ...open].filter((invoice) => wasInvoiceActiveInMonth(invoice, "2027-01"))).toHaveLength(5);
+  });
   test("an invoice carried into a new month counts", () => {
     expect(wasInvoiceActiveInMonth({ created_at: "2026-11-10T10:00:00Z", status: "Open", amount_outstanding: 54 }, "2026-12")).toBe(true);
   });

@@ -58,6 +58,6 @@
 - [x] Zero balances for invoices settled by any terminal outcome, recalculate all account totals, preserve genuine partial balances, and verify the linked account plus an isolated cancellation/rewrite test.
 - [x] Add small-business setup starting at $999 on Pricing and Services, with compatible-tool scope and setup inquiries; verified starting-price test, contact selection and mobile layout.
 
-- [ ] Preserve calendar-month invoice usage through settlement; add account-scoped invoice activity and settlement audit; verify monthly rollover, deduplication and authenticated readback.
+- [x] Preserve calendar-month invoice usage through settlement; verified 10 opening plus 5 added remains 15, retry deduplication, 30 credits, account-scoped reads and protected audit writes; next-month eligibility covered by tests.
 
-- [ ] Show the opening invoice snapshot and subsequently added invoices under the current monthly term, with historical monthly activity logs.
+- [x] Show the opening invoice snapshot and subsequently added invoices under the current monthly term, with monthly activity history; verified counted invoices, settlement details and actor through the signed-in Wallet on desktop/mobile.
