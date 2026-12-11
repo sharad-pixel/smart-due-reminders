@@ -8,12 +8,13 @@ import Layout from "@/components/layout/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TaskDetailModal } from "@/components/tasks/TaskDetailModal";
-import { CheckSquare, Filter, Loader2, Search, DollarSign, AlertCircle, Phone, HelpCircle, Mail, Archive, ArchiveRestore, UserPlus, CalendarClock, ChevronLeft, ChevronRight } from "lucide-react";
+import { CheckSquare, Filter, Loader2, Search, DollarSign, AlertCircle, Phone, HelpCircle, Mail, Archive, ArchiveRestore, UserPlus, CalendarClock, ChevronLeft, ChevronRight, LayoutGrid, List } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { useSearchParams, Link } from "react-router-dom";
@@ -113,6 +114,7 @@ export default function CollectionTasks() {
   // Persisted toggle states
   const showArchived = getPreference('showArchived', false);
   const hideClosed = getPreference('hideClosed', false);
+  const taskView = getPreference<'rows' | 'cards'>('taskView', window.matchMedia('(min-width: 1024px)').matches ? 'rows' : 'cards');
   
   const setShowArchived = (value: boolean) => setPreference('showArchived', value);
   const setHideClosed = (value: boolean) => setPreference('hideClosed', value);
@@ -649,6 +651,26 @@ export default function CollectionTasks() {
               <span className="hidden sm:inline">Collection Tasks</span>
               <span className="sm:hidden">Tasks</span>
             </h1>
+            <div role="group" aria-label="Task display" className="flex shrink-0 items-center rounded-md border p-1">
+              {([{ value: 'cards', label: 'Card view', icon: LayoutGrid }, { value: 'rows', label: 'Row view', icon: List }] as const).map(({ value, label, icon: Icon }) => (
+                <Tooltip key={value}>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant={taskView === value ? 'secondary' : 'ghost'}
+                      size="icon"
+                      className="h-9 w-9"
+                      aria-label={label}
+                      aria-pressed={taskView === value}
+                      disabled={!prefsLoaded}
+                      onClick={() => setPreference('taskView', value)}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{label}</TooltipContent>
+                </Tooltip>
+              ))}
+            </div>
           </div>
           <p className="text-sm text-muted-foreground hidden sm:block">
             AI-extracted action items from customer responses
@@ -873,9 +895,9 @@ export default function CollectionTasks() {
           </CardContent>
         </Card>
 
-        {/* Tasks - Desktop Table / Mobile Cards */}
-        <Card>
-          <CardContent className="p-0">
+        {/* Both layouts use the same filtered page and selection. */}
+        <section aria-label="Tasks" className={taskView === 'rows' ? 'min-w-0 rounded-lg border bg-card text-card-foreground' : 'min-w-0'}>
+          <div>
             {isLoading ? (
               <div className="flex items-center justify-center py-12">
                 <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -886,8 +908,8 @@ export default function CollectionTasks() {
               </div>
             ) : (
               <>
-                {/* Desktop Table View */}
-                <div className="hidden lg:block overflow-x-auto">
+                {taskView === 'rows' ? (
+                <div className="overflow-x-auto">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -983,16 +1005,14 @@ export default function CollectionTasks() {
                     </TableBody>
                   </Table>
                 </div>
-
-                {/* Mobile Card View */}
-                <div className="lg:hidden divide-y">
+                ) : (
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
                   {paginatedTasks.map((task) => {
                     const daysOpen = task.created_at ? differenceInDays(new Date(), new Date(task.created_at)) : 0;
                     return (
                       <div
                         key={task.id}
-                        className={`p-4 cursor-pointer active:bg-muted/50 transition-colors ${selectedTaskIds.has(task.id) ? 'bg-muted/30' : ''}`}
-                        onClick={() => handleViewDetails(task)}
+                        className={`min-w-0 rounded-lg border bg-card p-4 text-card-foreground transition-colors hover:border-primary/50 ${selectedTaskIds.has(task.id) ? 'border-primary' : ''}`}
                       >
                         <div className="flex items-start gap-3">
                           <div onClick={(e) => e.stopPropagation()} className="pt-1">
@@ -1017,10 +1037,12 @@ export default function CollectionTasks() {
                             </div>
                             
                             {/* Summary */}
-                            <p className="text-sm font-medium line-clamp-2">{task.summary}</p>
+                            <Button variant="link" className="h-auto w-full justify-start whitespace-normal p-0 text-left text-sm font-medium text-foreground" onClick={() => handleViewDetails(task)}>
+                              <span className="line-clamp-2 break-words">{task.summary}</span>
+                            </Button>
                             
                             {/* Account & Invoice info */}
-                            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                            <div className="flex flex-wrap gap-x-4 gap-y-1 break-words text-xs text-muted-foreground">
                               {task.debtors?.name && (
                                 <span className="font-medium text-foreground">{task.debtors.name}</span>
                               )}
@@ -1033,7 +1055,7 @@ export default function CollectionTasks() {
                             </div>
                             
                             {/* Status selector */}
-                            <div className="flex items-center justify-between pt-1" onClick={(e) => e.stopPropagation()}>
+                            <div className="flex flex-wrap items-center justify-between gap-2 pt-1" onClick={(e) => e.stopPropagation()}>
                               <Select
                                 value={task.status}
                                 onValueChange={(value) => handleStatusChange(task.id, value)}
@@ -1064,6 +1086,7 @@ export default function CollectionTasks() {
                     );
                   })}
                 </div>
+                )}
 
                 {/* Pagination Controls */}
                 {totalPages > 1 && (
@@ -1096,8 +1119,8 @@ export default function CollectionTasks() {
                 )}
               </>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
 
         {/* Task Detail Modal */}
         <TaskDetailModal
