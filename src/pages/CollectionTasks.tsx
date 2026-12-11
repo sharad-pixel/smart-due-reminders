@@ -1,4 +1,5 @@
 import { loadTeamProfiles } from "@/lib/teamProfiles";
+import { tasksForClosedInvoices } from "@/lib/tasks/closedInvoiceTasks";
 import { useState, useEffect } from "react";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { supabase } from "@/integrations/supabase/client";
@@ -100,6 +101,7 @@ export default function CollectionTasks() {
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
   const [isBulkProcessing, setIsBulkProcessing] = useState(false);
+  const [closeInvoiceScope, setCloseInvoiceScope] = useState<'all' | 'selected' | null>(null);
 
   // Filters - load from preferences
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -250,7 +252,7 @@ export default function CollectionTasks() {
         .select(`
           *,
           debtors!inner(name, company_name),
-          invoices(invoice_number)
+          invoices(invoice_number, status)
         `)
         .eq('is_archived', showArchived)
         .order("created_at", { ascending: false });
@@ -401,6 +403,31 @@ export default function CollectionTasks() {
       newSelected.delete(taskId);
     }
     setSelectedTaskIds(newSelected);
+  };
+
+  const closedInvoiceTargets = (scope: 'all' | 'selected' | null) =>
+    scope ? tasksForClosedInvoices(tasks as any[], scope === 'selected' ? selectedTaskIds : undefined) : [];
+
+  const handleCloseClosedInvoiceTasks = async () => {
+    const ids = closedInvoiceTargets(closeInvoiceScope).map(t => t.id);
+    if (ids.length === 0) { setCloseInvoiceScope(null); return; }
+    setIsBulkProcessing(true);
+    try {
+      const { error } = await supabase
+        .from("collection_tasks")
+        .update({ status: 'done', completed_at: new Date().toISOString() })
+        .in("id", ids);
+      if (error) throw error;
+      toast.success(`${ids.length} task(s) on closed invoices marked done`);
+      setSelectedTaskIds(new Set());
+      loadTasks();
+    } catch (error) {
+      console.error("Error closing tasks for closed invoices:", error);
+      toast.error("Failed to close tasks");
+    } finally {
+      setIsBulkProcessing(false);
+      setCloseInvoiceScope(null);
+    }
   };
 
   const handleBulkStatusChange = async (status: string) => {
@@ -642,6 +669,20 @@ export default function CollectionTasks() {
           </div>
         </div>
 
+        {!showArchived && permissions.canEditTasks && closedInvoiceTargets('all').length > 0 && (
+          <Card className="border-dashed">
+            <CardContent className="py-2 sm:py-3 px-3 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <span className="text-sm text-muted-foreground">
+                {closedInvoiceTargets('all').length} open task(s) belong to invoices that are already paid, settled, canceled or voided.
+              </span>
+              <Button size="sm" variant="outline" onClick={() => setCloseInvoiceScope('all')} disabled={isBulkProcessing}>
+                <CheckSquare className="h-4 w-4 mr-1" />
+                Close all
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Bulk Actions Bar */}
         {selectedTaskIds.size > 0 && permissions.canEditTasks && (
           <Card className="border-primary">
@@ -700,6 +741,19 @@ export default function CollectionTasks() {
                     >
                       {showArchived ? <ArchiveRestore className="h-4 w-4 sm:mr-1" /> : <Archive className="h-4 w-4 sm:mr-1" />}
                       <span className="hidden sm:inline">{showArchived ? 'Restore' : 'Archive'}</span>
+                    </Button>
+                  )}
+
+                  {!showArchived && closedInvoiceTargets('selected').length > 0 && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setCloseInvoiceScope('selected')}
+                      disabled={isBulkProcessing}
+                      className="h-8 text-xs sm:text-sm"
+                    >
+                      <CheckSquare className="h-4 w-4 sm:mr-1" />
+                      <span className="hidden sm:inline">Close {closedInvoiceTargets('selected').length} on closed invoices</span>
                     </Button>
                   )}
 
@@ -1055,6 +1109,24 @@ export default function CollectionTasks() {
           onAssign={handleAssign}
           onNoteAdded={loadTasks}
         />
+
+        <AlertDialog open={closeInvoiceScope !== null} onOpenChange={(o) => !o && setCloseInvoiceScope(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Close {closedInvoiceTargets(closeInvoiceScope).length} task(s) on closed invoices?</AlertDialogTitle>
+              <AlertDialogDescription>
+                These tasks will be marked Done because their invoice is no longer open. You can reopen any task later.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={handleCloseClosedInvoiceTasks}>
+                {isBulkProcessing ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                Close tasks
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
 
         {/* Bulk Archive Confirmation */}
         <AlertDialog open={showArchiveDialog} onOpenChange={setShowArchiveDialog}>
