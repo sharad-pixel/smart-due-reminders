@@ -225,6 +225,20 @@
       "when": 1796929594076,
       "tag": "0031_bind_permission_helpers_to_caller",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797271225575,
+      "tag": "0032_linkedin_publishing_drafts",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797271436303,
+      "tag": "0033_linkedin_history_after_save",
+      "breakpoints": true
     }
   ]
 }

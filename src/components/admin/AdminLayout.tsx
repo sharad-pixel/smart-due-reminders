@@ -25,6 +25,7 @@ import {
   LifeBuoy,
   Code2,
   Beaker,
+  Linkedin,
 } from "lucide-react";
 import { useFounderAuth } from "@/hooks/useFounderAuth";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -51,6 +52,7 @@ const adminNavItems = [
   { path: "/admin/user-management", label: "User Management", icon: Users },
   { path: "/admin/stale-users", label: "Stale Users", icon: UserX },
   { path: "/admin/leads", label: "Lead Outreach", icon: Users },
+  { path: "/admin/linkedin", label: "LinkedIn Publishing", icon: Linkedin },
   { path: "/admin/activity", label: "Activity Logs", icon: Activity },
   { path: "/admin/analytics", label: "Platform Analytics", icon: BarChart3 },
   { path: "/admin/waitlist", label: "Waitlist", icon: Mail },

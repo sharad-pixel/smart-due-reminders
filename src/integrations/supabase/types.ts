@@ -7756,6 +7756,103 @@ export type Database = {
           },
         ]
       }
+      linkedin_post_events: {
+        Row: {
+          actor_id: string
+          created_at: string
+          event: string
+          from_status: string | null
+          id: string
+          post_id: string
+          to_status: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          created_at?: string
+          event: string
+          from_status?: string | null
+          id?: string
+          post_id: string
+          to_status: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          event?: string
+          from_status?: string | null
+          id?: string
+          post_id?: string
+          to_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "linkedin_post_events_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "linkedin_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      linkedin_posts: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          body: string
+          created_at: string
+          created_by: string
+          id: string
+          image_url: string | null
+          published_at: string | null
+          published_url: string | null
+          scheduled_at: string | null
+          source_title: string | null
+          source_url: string | null
+          status: string
+          title: string
+          updated_at: string
+          updated_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          body?: string
+          created_at?: string
+          created_by: string
+          id?: string
+          image_url?: string | null
+          published_at?: string | null
+          published_url?: string | null
+          scheduled_at?: string | null
+          source_title?: string | null
+          source_url?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+          updated_by: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          body?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          image_url?: string | null
+          published_at?: string | null
+          published_url?: string | null
+          scheduled_at?: string | null
+          source_title?: string | null
+          source_url?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+          updated_by?: string
+        }
+        Relationships: []
+      }
       live_contract_audit_log: {
         Row: {
           account_id: string

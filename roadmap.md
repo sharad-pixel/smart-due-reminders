@@ -93,3 +93,8 @@
 - [x] Correct admin plan labels in Wallet, Usage & Activity and Profile; retain assigned allowance, separate recorded overages from current-limit warnings and suppress override upgrade prompts. Signed-in tablet shows 79/1,500 used, 1,421 left, no false warning or overflow; 179 tests pass. No stored allowances, charges or backend changes.
 - [x] Add saved Card/Row task views using existing preferences; verified populated signed-in tablet/desktop switching, selection preservation and task details with writes intercepted. Three task-rule tests pass and preview build is clean.
 - [x] Fix New Account primary-contact duplication and reveal new zero-balance accounts; add one-credit domain AI autofill for empty business fields only, preserving contacts and billing/CRM IDs. Signed-in tablet autofill/save/readback passed with all writes and AI simulated; 154 domain plus 35 UI tests pass. No live customer or credit charge was created.
+
+## LinkedIn company-page publishing
+- [x] Add admin drafts, article/service sources, approval, planned publishing dates, and activity history; tablet/desktop interactions passed with simulated writes/AI, live admin reads passed, anonymous requests refused, and transactional history/ordinary-user access passed in disposable local PostgreSQL. All 196 tests pass; no live AI generation or public post was sent.
+- [x] Explain LinkedIn developer-app creation, super-admin verification, and Community Management business review requirements.
+- [ ] Enable automated scheduled company-page posting after an approved company-page connection is available; current connection has personal-posting scope only and LinkedIn denied page access.

@@ -1,1 +1,2 @@
 - Import `_shared/redactConsole.ts` in functions that log contact data, and guard database permission helpers that take a user id with `is_self_or_trusted_caller`; this keeps addresses out of logs and stops callers asking about other users.
+- LinkedIn publishing is company-page-only, uses authenticated platform-admin writes and audited draft transitions, and remains non-executing until company-page permissions and an approved connection are verified; never fall back to personal posting.

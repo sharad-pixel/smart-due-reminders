@@ -1,0 +1,1 @@
+- Keep LinkedIn publishing in the existing AdminLayout, use user-keyed paginated queries, and label planned dates as non-executing until company-page access is verified; this avoids implying that blocked automation is live.
