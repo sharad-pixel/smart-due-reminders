@@ -35,7 +35,7 @@ import { calculateCreditUtilization } from "@/lib/creditLimit";
 import { DebtorDuplicateDetector } from "@/components/accounts/DebtorDuplicateDetector";
 import { DebtorManualMerge } from "@/components/accounts/DebtorManualMerge";
 import { accountLogoDomain } from "@/lib/accounts/accountLogo";
-import { accountSetupDomain, manualAccountProfile } from "@/lib/accounts/accountSetup";
+import { accountContactWrites, fillEmptyBusinessFields, manualAccountProfile } from "@/lib/accounts/accountSetup";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 
 interface Contact {
@@ -116,7 +116,7 @@ const Debtors = () => {
   const [debtorCurrencyMap, setDebtorCurrencyMap] = useState<Record<string, Set<string>>>({});
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [pullCustomerProfile, setPullCustomerProfile] = useState(true);
+  const [enriching, setEnriching] = useState(false);
   const [customerProfile, setCustomerProfile] = useState({ employee_count: "", annual_revenue: "", additional_context: "" });
   const [viewMode, setViewMode] = useState<"card" | "table">("table");
   const [currentPage, setCurrentPage] = useState(1);
@@ -131,7 +131,7 @@ const Debtors = () => {
   const [formData, setFormData] = useState({
     domain: "",
     company_name: "",
-    type: "B2C" as "B2B" | "B2C",
+    type: "" as "" | "B2B" | "B2C",
     address: "",
     address_line1: "",
     address_line2: "",
@@ -358,6 +358,46 @@ const Debtors = () => {
     setContacts(updated);
   };
 
+  const handleFillBusinessProfile = async () => {
+    const websiteDomain = accountLogoDomain(formData.domain);
+    if (!websiteDomain) {
+      toast.error("Enter a valid customer website domain first");
+      return;
+    }
+
+    setEnriching(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("account-setup-profile", {
+        body: { domain: websiteDomain, refresh_request_id: crypto.randomUUID() },
+      });
+      if (error) {
+        const details = error instanceof FunctionsHttpError ? await error.context.text() : error.message;
+        let message = details;
+        try { message = JSON.parse(details).error || details; } catch { /* Keep original failure detail. */ }
+        throw new Error(message);
+      }
+      if (!data?.success || !data.profile) throw new Error(data?.error || "No business profile was returned");
+
+      const business = fillEmptyBusinessFields(formData, data.profile);
+      const intelligence = fillEmptyBusinessFields(customerProfile, data.profile);
+      setFormData(business.values);
+      setCustomerProfile(intelligence.values);
+      if (data.domain) setFormData((current) => ({ ...current, domain: data.domain }));
+
+      const filledCount = business.filledCount + intelligence.filledCount;
+      if (filledCount > 0) {
+        toast.success(`Filled ${filledCount} empty business ${filledCount === 1 ? "field" : "fields"}. Contacts were not changed.`);
+      } else {
+        toast.info("No empty business fields needed updating. Contacts were not changed.");
+      }
+      if (!data.website_verified) toast.warning("The website could not be read directly. Review the AI suggestions carefully.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to fill business details");
+    } finally {
+      setEnriching(false);
+    }
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (creating) return;
@@ -367,6 +407,11 @@ const Debtors = () => {
       return;
     }
     
+    if (!formData.type) {
+      toast.error("Select the customer type or fill business details from the website");
+      return;
+    }
+
     const primaryContact = contacts[0];
     if (!primaryContact.name || !primaryContact.email) {
       toast.error("Primary contact name and email are required");
@@ -405,19 +450,25 @@ const Debtors = () => {
 
       if (error) throw error;
 
-      const contactsToInsert = contacts.map((contact, index) => ({
-        debtor_id: debtor.id,
-        user_id: user.id,
-        name: contact.name,
-        title: contact.title || null,
-        email: contact.email || null,
-        phone: contact.phone || null,
-        outreach_enabled: contact.outreach_enabled,
-        is_primary: index === 0,
-      }));
+      // The debtor email trigger has already created the primary contact.
+      // Update that row instead of inserting a second primary, which violates the unique index.
+      const contactWrites = accountContactWrites(contacts, debtor.id, user.id);
+      const { error: primaryContactError } = await supabase.from("debtor_contacts")
+        .update(contactWrites.primaryUpdate)
+        .eq("debtor_id", debtor.id)
+        .eq("user_id", user.id)
+        .eq("is_primary", true);
+      if (primaryContactError) {
+        toast.warning("Account created, but the primary contact details could not be saved. Review Contacts on the account.");
+      }
 
-      const { error: contactError } = await supabase.from("debtor_contacts").insert(contactsToInsert);
-      if (contactError) toast.warning("Account created, but additional contacts could not be saved. Review Contacts on the account.");
+      if (contactWrites.additionalInserts.length > 0) {
+        const { error: additionalContactsError } = await supabase.from("debtor_contacts")
+          .insert(contactWrites.additionalInserts);
+        if (additionalContactsError) {
+          toast.warning("Account created, but additional contacts could not be saved. Review Contacts on the account.");
+        }
+      }
 
       const profile = manualAccountProfile({ industry: formData.industry, ...customerProfile });
       if (Object.keys(profile).length) {
@@ -427,32 +478,12 @@ const Debtors = () => {
         if (profileError) toast.warning("Account created, but the customer profile could not be saved. Review Customer Intelligence Data on the account.");
       }
 
-      const enrichmentDomain = accountSetupDomain(formData.domain, pullCustomerProfile);
-      if (enrichmentDomain) {
-        try {
-          const { data: enrichment, error: enrichmentError } = await supabase.functions.invoke("assess-customer-credit", {
-            body: { debtor_id: debtor.id, domain: enrichmentDomain, refresh_request_id: crypto.randomUUID() },
-          });
-          if (enrichmentError) {
-            const details = enrichmentError instanceof FunctionsHttpError
-              ? await enrichmentError.context.text() : enrichmentError.message;
-            let message = details;
-            try { message = JSON.parse(details).error || details; } catch { /* Keep original failure detail. */ }
-            throw new Error(message);
-          }
-          if (!enrichment?.success) throw new Error(enrichment?.error || "Website profile could not be retrieved");
-          toast.success("Customer website profile and credit assessment saved");
-        } catch (enrichmentError) {
-          toast.warning(`Account created. Website profile was not completed: ${enrichmentError instanceof Error ? enrichmentError.message : "Try again from the account page"}`);
-        }
-      }
-
       toast.success("Account created successfully");
       setIsCreateOpen(false);
       setFormData({
         domain: "",
         company_name: "",
-        type: "B2C",
+        type: "",
         address: "",
         address_line1: "",
         address_line2: "",
@@ -466,8 +497,9 @@ const Debtors = () => {
         industry: "",
       });
       setCustomerProfile({ employee_count: "", annual_revenue: "", additional_context: "" });
-      setPullCustomerProfile(true);
       setContacts([{ name: "", title: "", email: "", phone: "", outreach_enabled: true }]);
+      // New accounts have no open balance, so reveal them instead of leaving the default filter hiding them.
+      setBalanceFilter("all");
       fetchDebtors();
     } catch (error: any) {
       toast.error(error.message || "Failed to create account");
@@ -528,7 +560,7 @@ const Debtors = () => {
               <Upload className="h-4 w-4 mr-2" />
               Data Center
             </Button>
-            <Dialog open={isCreateOpen} onOpenChange={(open) => { if (!creating) setIsCreateOpen(open); }}>
+            <Dialog open={isCreateOpen} onOpenChange={(open) => { if (!creating && !enriching) setIsCreateOpen(open); }}>
               <DialogTrigger asChild>
                 <Button>
                   <Plus className="h-4 w-4 mr-2" />
@@ -540,18 +572,21 @@ const Debtors = () => {
                   <DialogTitle>Create New Account</DialogTitle>
                 </DialogHeader>
                 <form onSubmit={handleCreate} className="space-y-4">
-                  <fieldset disabled={creating} className="space-y-4 min-w-0">
+                  <fieldset disabled={creating || enriching} className="space-y-4 min-w-0">
                   <div className="space-y-2">
                     <Label htmlFor="customer-domain">Customer Website (optional)</Label>
-                    <Input id="customer-domain" placeholder="e.g. prolim.com" value={formData.domain}
-                      onChange={(e) => setFormData({ ...formData, domain: e.target.value })} />
-                    {formData.domain.trim() && (
-                      <div className="flex items-center gap-2">
-                        <Checkbox id="pull-customer-profile" checked={pullCustomerProfile}
-                          onCheckedChange={(checked) => setPullCustomerProfile(checked === true)} />
-                        <Label htmlFor="pull-customer-profile" className="text-sm font-normal">AI customer profile & credit assessment · 1 credit</Label>
-                      </div>
-                    )}
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <Input id="customer-domain" placeholder="e.g. prolim.com" value={formData.domain}
+                        onChange={(e) => setFormData({ ...formData, domain: e.target.value })} />
+                      <Button type="button" variant="outline" className="shrink-0" onClick={handleFillBusinessProfile}
+                        disabled={creating || enriching || !formData.domain.trim()}>
+                        <Sparkles className="h-4 w-4 mr-2" />
+                        {enriching ? "Reading website…" : "Fill business details · 1 credit"}
+                      </Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      AI fills empty business fields only. Contacts and billing/CRM IDs are never changed. Review suggestions before saving.
+                    </p>
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
@@ -572,7 +607,7 @@ const Debtors = () => {
                         }
                       >
                         <SelectTrigger>
-                          <SelectValue />
+                          <SelectValue placeholder="Select type" />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="B2B">B2B</SelectItem>
@@ -787,7 +822,7 @@ const Debtors = () => {
                     <Button type="button" variant="outline" onClick={() => setIsCreateOpen(false)}>
                       Cancel
                     </Button>
-                    <Button type="submit" disabled={creating}>{creating ? "Setting up account…" : "Create Account"}</Button>
+                    <Button type="submit" disabled={creating || enriching}>{creating ? "Setting up account…" : "Create Account"}</Button>
                   </div>
                   </fieldset>
                 </form>
