@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "run_id": "01a29f92-85df-7aa7-9aea-fb7a663b847a",
+  "refreshed_at": "2026-12-22T21:07:52.833957689Z",
+  "nudged_at": "2026-12-22T20:29:16.667Z",
+  "period": "Dec 15 – Dec 22, 2026",
+  "window": {
+    "from": "2026-12-15",
+    "to": "2026-12-22",
+    "visits": 63
+  },
+  "reports": [],
+  "steps": [
+    {
+      "id": "finalize-existing-stripe-draft",
+      "lane": "polish",
+      "title": "Make Finalize & Lock actually finalize the Stripe invoice",
+      "status": "open",
+      "problem": "You can't lock a Stripe draft invoice from the invoice page",
+      "cause": "Finalize & Lock in Stripe says the invoice was finalized and locked, but it stays a draft in Stripe, so your customer never gets a Stripe invoice they can pay.",
+      "kind": "change",
+      "source": "dreaming",
+      "target": {
+        "metric": "Invoices marked paid each week",
+        "window_days": 30
+      },
+      "cta": "Fix Finalize & Lock",
+      "change": "Have it check, complete and lock the existing Stripe draft, so customers get a payable invoice",
+      "message": "On the invoice page, Finalize & Lock in Stripe shows \"Stripe invoice finalized and locked\" while the invoice stays a draft in Stripe: once an invoice already has a Stripe draft, the push returns early and never finalizes it. Have both retry and Finalize & Lock check the existing Stripe draft, add any missing products, then lock it, and only show success when Stripe confirms. This is step finalize-existing-stripe-draft in .lovable/north-star/next-steps.json.",
+      "journey_step": "Invoices in the app",
+      "context": "Dreaming finding RMM3MULLYLTP23FV. Files: src/pages/InvoiceDetail.tsx, supabase/functions/push-invoice-to-stripe/index.ts. Fix: route both existing-draft paths through one idempotent completion flow that reconciles lines before optional finalization. Code check: when the invoice already holds a linked Stripe invoice, the function returns ok with 'already' before the finalize branch runs, so the button's success message shows while the draft is untouched. 63 visits in Dec 15–22, 0 looked automated; 4 visits opened the invoices area."
+    },
+    {
+      "id": "honest-stripe-push-result",
+      "lane": "polish",
+      "title": "Show a Stripe push as done only when Stripe got the invoice",
+      "status": "open",
+      "problem": "You can't tell when a new invoice never reached Stripe",
+      "cause": "Create Invoice says the invoice was created and pushed to Stripe even when Stripe refused it, such as for an account not linked to Stripe, so nobody fixes it.",
+      "kind": "change",
+      "source": "dreaming",
+      "cta": "Report Stripe pushes truly",
+      "change": "Show the refusal reason and that the invoice was saved here, so you can link the account and retry",
+      "message": "Create Invoice (and pushing from a contract) shows \"Invoice created and pushed to Stripe\" even when the push was refused, because refusals come back as a success with an error inside. Use one result format so a refused push can never look like success to any screen, show the reason, and say the invoice was saved in Recouply. This is step honest-stripe-push-result in .lovable/north-star/next-steps.json.",
+      "journey_step": "Invoices in the app",
+      "context": "Dreaming finding OSMCNRN5WSSOMMJG. Files: src/components/clm/ContractStagingPanel.tsx, src/components/invoices/CreateInvoiceModal.tsx, src/pages/InvoiceDetail.tsx, supabase/functions/push-invoice-to-stripe/index.ts, supabase/functions/stripe-reconciliation-fix/index.ts. Fix: use one result contract in which a refused push cannot be mistaken for success by any caller. Code check: Create Invoice and the contract panel only check the call's error, not the error returned in the body (draft invoice, account not linked to Stripe, customer credit balance, zero total)."
+    },
+    {
+      "id": "replace-or-add-bank-details",
+      "lane": "polish",
+      "title": "Let users replace old bank details when uploading a new document",
+      "status": "open",
+      "problem": "You can't swap old bank details for corrected ones on invoices",
+      "cause": "Uploading a corrected payment document adds the new bank details under the old ones, so customers can see two sets of details on every invoice using the template.",
+      "kind": "change",
+      "source": "dreaming",
+      "cta": "Offer replace or add",
+      "change": "Ask on upload whether to replace or add to current details, so customers see the right ones",
+      "message": "In invoice branding, uploading a payment document always adds the extracted wire and check details under the existing ones, so customers can see both old and new bank details. When details already exist, ask whether to replace them or add to them before saving. This is step replace-or-add-bank-details in .lovable/north-star/next-steps.json.",
+      "context": "Dreaming finding HFJEYMH36G4AFEF6. Files: src/components/branding/InvoiceTemplateBuilder.tsx, src/components/branding/PaymentInstructionsOCR.tsx, supabase/functions/extract-payment-instructions/index.ts. Fix: give users an explicit choice to replace the affected instructions or append the new details before saving. Code check: the upload joins existing and extracted text with a blank line in both fields."
+    },
+    {
+      "id": "outreach-fractional-controllers",
+      "lane": "reach",
+      "title": "Reach out personally to fractional controllers and finance leads",
+      "status": "open",
+      "why": "2 of 63 visits opened the sign-up page.",
+      "problem": "Few businesses with unpaid invoices reach the site yet",
+      "cause": "Most visits arrive with no source, and few come from finance people who could start a trial.",
+      "kind": "change",
+      "source": "growth",
+      "cta": "Message finance leads",
+      "change": "Share a finance article on LinkedIn with a note to 10–15 controllers, so they try Recouply",
+      "message": "Help me reach out personally to 10–15 fractional controllers and finance leads: share one of my existing finance articles on LinkedIn with a short founder note and a tracked link to the free trial. Draft the post and the personal message, and ask me who to contact. The site had 63 visits last week and 2 opened the sign-up page. This is step outreach-fractional-controllers in .lovable/north-star/next-steps.json.",
+      "context": "Marketing plan's next open action (priority 2, to do). 63 visits Dec 15–22, 0 looked automated; 49 had no referrer, 6 came from the site's own domain, 4 from Google sign-in, 1 each from Google, Baidu, Facebook and Yahoo search. 8 visits reached the sign-in or sign-up page, 2 the sign-up page. Skill: marketing."
+    },
+    {
+      "id": "home-page-product-video",
+      "lane": "polish",
+      "title": "Add a short product video to the home page",
+      "status": "open",
+      "problem": "Visitors can't see Recouply chasing an invoice to paid",
+      "cause": "The app has no video.",
+      "kind": "feature",
+      "source": "video",
+      "cta": "Add a product video",
+      "change": "Show an invoice going from reminder to marked paid on the home page, so businesses see the result",
+      "message": "Make a short video showing what businesses get from Recouply: an overdue invoice, the reminder going out, and the invoice marked paid. Put it on the home page. Ask me which style I want first. This is step home-page-product-video in .lovable/north-star/next-steps.json.",
+      "context": "Home page has no video. 10 of 63 visits Dec 15–22 opened the home page. Skill: video-router; making a video spends credits."
+    }
+  ]
+}
