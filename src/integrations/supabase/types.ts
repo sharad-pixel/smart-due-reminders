@@ -2079,6 +2079,7 @@ export type Database = {
           message: string | null
           monthly_invoices: string | null
           name: string
+          notification_claimed_at: string | null
           team_size: string | null
         }
         ComputedFields: never
@@ -2091,6 +2092,7 @@ export type Database = {
           message?: string | null
           monthly_invoices?: string | null
           name: string
+          notification_claimed_at?: string | null
           team_size?: string | null
         }
         Update: {
@@ -2102,6 +2104,7 @@ export type Database = {
           message?: string | null
           monthly_invoices?: string | null
           name?: string
+          notification_claimed_at?: string | null
           team_size?: string | null
         }
         Relationships: []
@@ -12985,6 +12988,27 @@ export type Database = {
           is_locked: boolean
           locked_until: string
         }[]
+      }
+      claim_contact_request_notification: {
+        Args: { p_email: string; p_request_id: string }
+        Returns: {
+          billing_system: string | null
+          company: string
+          created_at: string
+          email: string
+          id: string
+          message: string | null
+          monthly_invoices: string | null
+          name: string
+          notification_claimed_at: string | null
+          team_size: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "contact_requests"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       claim_inbound_emails_for_processing: {
         Args: { batch_limit?: number }

@@ -88,9 +88,11 @@ const ContactUs = () => {
 
       const intentLabel = INTENT_OPTIONS.find(o => o.value === validatedData.intent)?.label || validatedData.intent;
 
+      const requestId = crypto.randomUUID();
       const { error } = await supabase
         .from('contact_requests')
         .insert([{
+          id: requestId,
           name: validatedData.name,
           email: validatedData.email,
           company: validatedData.company,
@@ -105,6 +107,7 @@ const ContactUs = () => {
       await supabase.functions.invoke('send-admin-alert', {
         body: {
           type: 'contact_request',
+          requestId,
           email: validatedData.email,
           name: validatedData.name,
           company: validatedData.company,
@@ -183,7 +186,7 @@ const ContactUs = () => {
             <CardHeader>
               <CardTitle>Send Us a Message</CardTitle>
               <CardDescription>
-                Tell us how we can help. Form submissions are limited to 3 per hour.
+                Tell us how we can help. Please send one request per email per hour.
               </CardDescription>
             </CardHeader>
             <CardContent>

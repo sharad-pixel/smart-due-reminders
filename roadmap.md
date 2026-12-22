@@ -98,3 +98,7 @@
 - [x] Add admin drafts, article/service sources, approval, planned publishing dates, and activity history; tablet/desktop interactions passed with simulated writes/AI, live admin reads passed, anonymous requests refused, and transactional history/ordinary-user access passed in disposable local PostgreSQL. All 196 tests pass; no live AI generation or public post was sent.
 - [x] Explain LinkedIn developer-app creation, super-admin verification, and Community Management business review requirements.
 - [ ] Enable automated scheduled company-page posting after an approved company-page connection is available; current connection has personal-posting scope only and LinkedIn denied page access.
+
+## Quote form protection
+- [x] Removed the 31 approved December 22 duplicate test requests by verified IDs; verified zero remain in the burst and the original is preserved.
+- [x] Enforced one quote request per email per hour and ten total per minute with serialized insert checks; deployed saved-request-only, once-per-request notifications. Disposable SQL and 31-request burst tests, 163 domain tests, and intercepted browser rejection passed; no real submissions or test emails sent. Real email delivery was not retested.

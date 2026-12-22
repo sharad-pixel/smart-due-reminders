@@ -1,5 +1,8 @@
 import "../_shared/redactConsole.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { z } from "npm:zod@3";
+import { escapeContactText } from "./contactNotification.ts";
 import { wrapEmailContent } from "../_shared/emailSignature.ts";
 
 const corsHeaders = {
@@ -10,6 +13,7 @@ const corsHeaders = {
 interface AdminAlertRequest {
   type: "waitlist" | "signup" | "contact_request" | "design_partner_application" | "admin_invite";
   email: string;
+  requestId?: string;
   name?: string;
   company?: string;
   message?: string;
@@ -45,7 +49,27 @@ serve(async (req) => {
   }
 
   try {
-    const { type, email, name, company, message, billingSystem, monthlyInvoices, teamSize, inviterName, notes }: AdminAlertRequest = await req.json();
+    const payload = await req.json();
+    let { type, email, name, company, message, billingSystem, monthlyInvoices, teamSize, inviterName, notes }: AdminAlertRequest = payload;
+    let contactRequestId: string | undefined;
+    if (type === "contact_request") {
+      const parsed = z.object({ email: z.string().trim().email().max(320), requestId: z.string().uuid().optional() }).safeParse(payload);
+      if (!parsed.success) return new Response(JSON.stringify({ error: "Invalid request" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+      const { data, error } = await db.rpc("claim_contact_request_notification", { p_request_id: parsed.data.requestId ?? null, p_email: parsed.data.email });
+      if (error) throw new Error("Unable to claim notification");
+      const saved = data?.[0];
+      // Never notify for rejected inserts, unknown requests, or repeated deliveries.
+      if (!saved) return new Response(JSON.stringify({ success: true, skipped: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      contactRequestId = saved.id;
+      email = escapeContactText(saved.email);
+      name = escapeContactText(saved.name);
+      company = escapeContactText(saved.company);
+      message = escapeContactText(saved.message);
+      billingSystem = escapeContactText(saved.billing_system);
+      monthlyInvoices = escapeContactText(saved.monthly_invoices);
+      teamSize = escapeContactText(saved.team_size);
+    }
     console.log(`Processing admin alert for ${type}: ${email}`);
 
     const adminEmail = "support@recouply.ai";
@@ -388,6 +412,7 @@ serve(async (req) => {
       headers: {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${resendApiKey}`,
+        ...(contactRequestId ? { "Idempotency-Key": `contact-request/${contactRequestId}` } : {}),
       },
       body: JSON.stringify({
         from: "RecouplyAI Inc. <notifications@send.inbound.services.recouply.ai>",

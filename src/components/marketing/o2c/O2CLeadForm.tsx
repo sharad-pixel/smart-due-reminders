@@ -57,13 +57,14 @@ export default function O2CLeadForm({ defaultLookingFor = "", packages, selected
     const d = parsed.data;
     setLoading(true);
     const message = `[${d.lookingFor}] Looking for: ${d.lookingFor} | Package: ${pkgName || "-"} | Handled today: ${d.handled || "-"} | Challenge: ${d.challenge || "-"} | Title: ${d.title || "-"} | ERP: ${d.erp || "-"} | CRM: ${d.crm || "-"}\n\n${d.details || ""}`;
+    const requestId = crypto.randomUUID();
     const { error } = await supabase.from("contact_requests").insert([{
-      name: d.name, email: d.email, company: d.company,
+      id: requestId, name: d.name, email: d.email, company: d.company,
       billing_system: d.billing || null, team_size: d.size || null, message,
     }]);
-    if (error) { setLoading(false); toast.error("Couldn't submit. Please try again."); return; }
+    if (error) { setLoading(false); toast.error(error.code === "P0001" ? error.message : "Couldn't submit. Please try again."); return; }
     supabase.functions.invoke("send-admin-alert", {
-      body: { type: "contact_request", email: d.email, name: d.name, company: d.company, message, intent: d.lookingFor === "Custom Business Application" ? "Custom Business Application" : "O2C Transformation Assessment", billingSystem: d.billing, teamSize: d.size },
+      body: { type: "contact_request", requestId, email: d.email, name: d.name, company: d.company, message, intent: d.lookingFor === "Custom Business Application" ? "Custom Business Application" : "O2C Transformation Assessment", billingSystem: d.billing, teamSize: d.size },
     }).catch(() => {});
     setLoading(false);
     setDone(true);

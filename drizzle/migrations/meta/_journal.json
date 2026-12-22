@@ -239,6 +239,20 @@
       "when": 1797271436303,
       "tag": "0033_linkedin_history_after_save",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797966065240,
+      "tag": "0034_protect_contact_request_bursts",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797966088783,
+      "tag": "0035_claim_saved_quote_notifications",
+      "breakpoints": true
     }
   ]
 }
