@@ -1,5 +1,5 @@
 // Shared helpers for resolving a user's Stripe secret key & effective account.
-import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { createClient } from "npm:@supabase/supabase-js@2";
 
 export async function decryptStripeKey(encryptedValue: string): Promise<string> {
   const encryptionKey = Deno.env.get("ENCRYPTION_KEY");

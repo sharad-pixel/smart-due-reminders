@@ -2,7 +2,7 @@ import { platformAdminGuard } from "../_shared/accessGuard.ts";
 // Provisions (or refreshes) the shared demo auth user and returns credentials
 // so the client can sign in. The demo user is granted admin privileges so it
 // can call demo-workspace-seed to reset data.
-import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

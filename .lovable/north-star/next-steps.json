@@ -15,20 +15,14 @@
       "id": "finalize-existing-stripe-draft",
       "lane": "polish",
       "title": "Make Finalize & Lock actually finalize the Stripe invoice",
-      "status": "open",
-      "problem": "You can't lock a Stripe draft invoice from the invoice page",
-      "cause": "Finalize & Lock in Stripe says the invoice was finalized and locked, but it stays a draft in Stripe, so your customer never gets a Stripe invoice they can pay.",
+      "status": "done",
       "kind": "change",
       "source": "dreaming",
       "target": {
         "metric": "Invoices marked paid each week",
         "window_days": 30
       },
-      "cta": "Fix Finalize & Lock",
-      "change": "Have it check, complete and lock the existing Stripe draft, so customers get a payable invoice",
-      "message": "On the invoice page, Finalize & Lock in Stripe shows \"Stripe invoice finalized and locked\" while the invoice stays a draft in Stripe: once an invoice already has a Stripe draft, the push returns early and never finalizes it. Have both retry and Finalize & Lock check the existing Stripe draft, add any missing products, then lock it, and only show success when Stripe confirms. This is step finalize-existing-stripe-draft in .lovable/north-star/next-steps.json.",
-      "journey_step": "Invoices in the app",
-      "context": "Dreaming finding RMM3MULLYLTP23FV. Files: src/pages/InvoiceDetail.tsx, supabase/functions/push-invoice-to-stripe/index.ts. Fix: route both existing-draft paths through one idempotent completion flow that reconciles lines before optional finalization. Code check: when the invoice already holds a linked Stripe invoice, the function returns ok with 'already' before the finalize branch runs, so the button's success message shows while the draft is untouched. 63 visits in Dec 15–22, 0 looked automated; 4 visits opened the invoices area."
+      "date": "2026-12-28"
     },
     {
       "id": "honest-stripe-push-result",

@@ -218,22 +218,29 @@ const [workflowStepsCount, setWorkflowStepsCount] = useState<number>(0);
         } catch { /* noop */ }
         throw new Error(serverMsg || (error as any).message || "Failed to push to Stripe");
       }
-      if ((data as any)?.error) throw new Error((data as any).error);
+      const result = data as any;
+      if (result?.error) throw new Error(result.error);
+      // Success is only what Stripe itself confirmed, never the request merely completing.
+      if (finalize && result?.finalized !== true) {
+        throw new Error("Stripe has not confirmed this invoice as finalized — it is still a draft. Please try again.");
+      }
       toast.success(
         finalize
           ? "Stripe invoice finalized and locked"
-          : "Draft invoice pushed to Stripe — review the values, then finalize & lock"
+          : result?.finalized
+            ? "This invoice is already finalized in Stripe"
+            : "Draft invoice pushed to Stripe — review the values, then finalize & lock"
       );
-      // Refresh invoice to pick up stripe_invoice_id / status
+    } catch (e: any) {
+      toast.error(e?.message || "Failed to push to Stripe");
+    } finally {
+      // Refresh either way: a refused attempt can still change the Stripe link or status.
       const { data: refreshed } = await supabase
         .from("invoices")
         .select("*, debtors(company_name, email, stripe_customer_id, crm_account_id, outreach_paused, account_outreach_enabled)")
         .eq("id", invoice.id)
         .maybeSingle();
       if (refreshed) setInvoice(refreshed as any);
-    } catch (e: any) {
-      toast.error(e?.message || "Failed to push to Stripe");
-    } finally {
       setPushingToStripe(false);
     }
   };
