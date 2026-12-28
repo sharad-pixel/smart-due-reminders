@@ -102,3 +102,10 @@
 ## Quote form protection
 - [x] Removed the 31 approved December 22 duplicate test requests by verified IDs; verified zero remain in the burst and the original is preserved.
 - [x] Enforced one quote request per email per hour and ten total per minute with serialized insert checks; deployed saved-request-only, once-per-request notifications. Disposable SQL and 31-request burst tests, 163 domain tests, and intercepted browser rejection passed; no real submissions or test emails sent. Real email delivery was not retested.
+
+## Consumption-based monetization — assessment only
+- [x] Read the transformation brief and assess current access, plans, metering, payment and financial-security dependencies through source and read-only queries.
+- [x] Deliver the proposed USD financial model, billable-service inventory, unit-economics sensitivity, phased roadmap and rollback/approval boundaries.
+- [ ] Verify and implement in the intended isolated test project only (awaits owner confirmation/opening its project chat, safeguards and test-only approval).
+- [ ] Approve service/bundle/free-quota/deposit policies and legacy credit conversion after payment reconciliation (owner decisions and provider-cost evidence).
+- [ ] Production activation/customer conversion remains prohibited until isolated acceptance tests and separate explicit approval; engineering Stage 0 remains BLOCKED.
