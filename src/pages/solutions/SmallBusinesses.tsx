@@ -1,3 +1,4 @@
+import { SMALL_BUSINESS_BRAND_LINE } from "@/components/marketing/o2c/platformAudience";
 import MarketingLayout from "@/components/layout/MarketingLayout";
 import SEOHead from "@/components/seo/SEOHead";
 import { PAGE_SEO } from "@/lib/seoConfig";
@@ -89,7 +90,7 @@ const SmallBusinesses = () => {
         <div className="container mx-auto max-w-4xl text-center">
           <div className="inline-flex items-center gap-2 bg-primary/10 px-4 py-2 rounded-full mb-6">
             <Store className="w-4 h-4 text-primary" />
-            <span className="text-sm font-medium">Revenue Intelligence for Small Businesses</span>
+            <span className="text-sm font-medium">{SMALL_BUSINESS_BRAND_LINE}</span>
           </div>
           <h1 className="text-4xl md:text-5xl font-bold mb-6">
             Six AI Agents Recovering Your AR Revenue — 24/7

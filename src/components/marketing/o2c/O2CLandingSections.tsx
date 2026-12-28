@@ -190,7 +190,7 @@ export function O2CHomeHero({ audience, onAudienceChange }: {
               exit="exit"
             >
               <motion.div variants={itemVariants} className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-                {offering.eyebrow}
+                {baseOffering.id === "platform" && profile.tagline ? profile.tagline : offering.eyebrow}
               </motion.div>
               <motion.h1 variants={itemVariants} className="mt-4 font-display text-4xl font-bold leading-[1.08] text-foreground sm:text-5xl lg:text-[48px]">
                 {titleStart}

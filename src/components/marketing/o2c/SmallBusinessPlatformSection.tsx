@@ -83,6 +83,9 @@ export function SmallBusinessPlatformSection({ audience, onAudienceChange }: {
           <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-[42px] leading-[1.1]">
             {profile.sectionTitle}
           </h2>
+          {profile.tagline && (
+            <p className="mt-3 text-lg font-semibold text-primary sm:text-xl">{profile.tagline}</p>
+          )}
           <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg">
             {profile.sectionSummary}
           </p>
