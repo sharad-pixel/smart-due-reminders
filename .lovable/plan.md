@@ -27,7 +27,7 @@ The detailed assessment and service inventory are in the delivered Stage 0 repor
 3. Configure test-only Stripe/webhooks, simulated or sandbox QuickBooks and an outbound email allowlist/test inbox. Use the existing testEnv guard before every integration test and deny production targets. Seed synthetic organizations only after safety passes.
 4. Inventory actual jobs through More → Database → Manage → Jobs, and verify backup evidence separately. Do not change production jobs or create a production data clone.
 5. Approve service definitions/bundles, free quotas, deposit limits, tax/refund rules and ASC 606 scope. Keep illustrative prices provisional pending measured unit costs.
-6. Review existing credit/payment provenance before choosing conversion; default no balance conversion until explicitly approved.
+6. Owner confirmed: keep existing balances unchanged until a customer-by-customer conversion proposal is reviewed and approved.
 
 Gate: isolation and provider/email safeguards PASS, test cost approved, and necessary commercial choices recorded. No implementation starts in this production-connected project.
 
@@ -89,7 +89,7 @@ Before activation, disable test rollout and restore matching code without droppi
 ## Pending decisions
 
 - Test destination and test-only setup/implementation approval.
-- Existing credit USD conversion, including grants and adjustments.
+- Review the USD conversion proposal; existing balances stay unchanged until approved.
 - Agent service bundles and remaining AI/OCR service classifications, including ASC 606.
 - Free quotas/custom throttling, provisional prices and deposit/tax/refund policies.
 - Separate customer migration, subscription cancellation and production activation approval after all gates pass.

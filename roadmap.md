@@ -109,3 +109,4 @@
 - [ ] Verify and implement in the intended isolated test project only (awaits owner confirmation/opening its project chat, safeguards and test-only approval).
 - [ ] Approve service/bundle/free-quota/deposit policies and legacy credit conversion after payment reconciliation (owner decisions and provider-cost evidence).
 - [ ] Production activation/customer conversion remains prohibited until isolated acceptance tests and separate explicit approval; engineering Stage 0 remains BLOCKED.
+- [x] Owner confirmed existing credits remain unchanged pending review and approval of a customer-by-customer conversion proposal.
