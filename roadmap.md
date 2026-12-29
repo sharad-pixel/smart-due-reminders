@@ -112,4 +112,4 @@
 - [ ] Activate new billing only after validation and explicit resolution of existing subscriptions; existing balance conversion stays on hold and engineering Stage 0 remains BLOCKED.
 - [x] Owner confirmed existing credits remain unchanged pending review and approval of a customer-by-customer conversion proposal.
 - [x] Read-only merchant verification found two active live $49 Solo Pro subscriptions for Katy Chanana with paid latest invoices; retain them pending owner decision.
-- [ ] Apply the owner-approved cancellation at paid-term end to both Katy Chanana subscriptions; no refunds or historical invoice changes. Verify Stripe confirms both future renewals are stopped.
+- [x] Set both Katy Chanana subscriptions to cancel at paid-term end; Stripe confirmed both flags true and continued active paid terms, with no refund/history changes.

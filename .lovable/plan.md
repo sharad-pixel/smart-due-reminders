@@ -4,7 +4,7 @@
 
 Replace recurring platform subscriptions with free core access and a prepaid USD balance for successful billable services. Use the uploaded consumption-based monetization brief as the proposed commercial model.
 
-The owner requested implementation in this production-connected project instead of the remix, stating there are no paying clients. Use additive changes with a default-off, server-controlled rollout. Preserve existing billing until each replacement passes validation. Production implementation does not authorize destructive testing, balance conversion, subscription cancellation, refunds or unvalidated new charges. Existing engineering Stage 0 remains BLOCKED.
+Use this production project, as requested, with additive changes and a default-off server rollout. Validate each replacement before activation. No destructive live tests, balance conversion, refunds or unvalidated charges. The approved two subscriptions now cancel at paid-term end; their histories stay intact. Existing engineering Stage 0 remains BLOCKED.
 
 ## Confirmed assessment
 
@@ -15,31 +15,31 @@ The owner requested implementation in this production-connected project instead 
 - Generic consumption locks the wallet but does not provide universal reservation/settlement or request-level deduplication. Report refreshes add their own deduplication.
 - Subscription checkout and one-time credit checkout coexist. Payment crediting writes the ledger and wallet separately; the webhook purchase branch lacks an explicit paid-status check there.
 - Financial member-read policies and RLS exist. invoice_usage also allows owner writes, so new financial quantities cannot trust those rows.
-- Profiles show one stored subscription link. A fresh Stripe read confirms two active live Solo Pro subscriptions at $49/month on the same customer, mapped to Katy Chanana; both latest invoices are paid. The owner approved stopping future renewals at each paid-term end, with no refund or historical invoice change.
-- Preview and the published app share this backend. Source edits can be checked with mocked browser requests and disposable local database tests, but deployed functions and migrations affect production immediately.
+- One profile link maps to Katy Chanana; Stripe showed two live $49/month Solo Pro subscriptions with paid invoices. Both now stop renewing at paid-term end as approved.
+- Preview/published share this backend. Mock browser requests and use local databases for tests; deployed functions/migrations affect production immediately.
 
-The detailed assessment and service inventory are in the delivered Stage 0 report. No financial operation or test has run against production.
+The Stage 0 report contains the service inventory. Only the two explicitly approved Stripe renewal changes ran; no financial testing or balance conversion occurred.
 
 ## Stage 1: Prepare a controlled production rollout
 
-1. Work in this project; no remix or destination handoff is required. Add a server-controlled consumption-mode flag that defaults off, keeping legacy billing intact for existing accounts.
-2. Validate financial functions in disposable local PostgreSQL-compatible tests and provider simulators. Browser tests intercept all writes, payments, AI work and email. Never seed synthetic customers or run destructive/concurrency tests on the shared live backend. Existing integration guards continue to refuse production.
-3. Verify actual jobs and backup evidence before changing charge paths. Inventory which live functions/triggers invoke old metering. New default-off code must have no external/payment effects for legacy accounts.
-4. Approve service definitions/bundles, free quotas, deposit/tax/refund rules and ASC 606 scope. Keep illustrative prices provisional pending provider-cost validation.
-5. Set both Katy Chanana subscriptions to cancel at paid-term end as explicitly approved, preserve paid access/history, and verify Stripe confirms the change; do not enroll that account in new billing automatically. Existing balances remain unchanged until a customer-by-customer conversion proposal is approved.
+1. Work here, without a remix. Add a server-controlled consumption-mode flag defaulting off; legacy billing remains intact until validated activation.
+2. Validate financial functions in disposable local databases/provider simulators. Intercept browser writes/payments/AI/email. Do not seed synthetic customers or run destructive/concurrency tests on the shared live backend; integration guards keep refusing production.
+3. Inventory jobs, backup evidence and old metering paths. Default-off code must not affect legacy billing or external services.
+4. Approve service/bundle boundaries, free quotas, deposit/tax/refund rules and ASC 606 scope. Prices remain provisional pending cost validation.
+5. Both Katy Chanana subscriptions now have cancel_at_period_end=true, confirmed by Stripe, and remain active through their paid terms ending January 10 and January 17, 2027 UTC. No refunds or historical invoices changed. Do not enroll that account in new billing automatically. Existing balances remain unchanged pending approved conversion.
 
-Gate: revised production rollout approved; local financial/security checks pass before additive migration; a default-off deployment has no behavioral or billing effect on legacy accounts. Do not activate new paid execution merely because there are few customers.
+Gate: revised rollout approved; local financial/security checks pass before additive migration; default-off deployment preserves legacy behavior. No live payment tests.
 
 ## Stage 2: Implement the financial core behind the rollout flag
 
-- Validate proposed schema/functions locally first, then add versioned services/prices, USD wallets, purchases, events, reservations, immutable ledger, provider costs, spending policies/counters and audit records through additive production migrations. No seed customer balances or automatic conversion.
+- Locally validate schema/functions, then add versioned services/prices, USD wallets, purchases, events/reservations, immutable ledger, provider costs, spending policies/counters and audit through additive migrations. No seeded balances or automatic conversion.
 - Use fixed-precision numeric USD values. Lock funds and budget capacity together, use unique event/payment identities and deterministic lock ordering.
 - Provide narrow server-only reserve, settle, release, payment-application and adjustment functions. No client money writes or client-derived charges.
 - Share one atomic verified payment application across webhook and return-page verification; support duplicate, delayed and out-of-order events.
 - Reserve before execution; settle only on a verified successful deliverable/provider outcome; release failure/cancellation; reconcile unknown outcomes without duplicate provider work.
 - Preserve legacy records and accounts-receivable integrations. Default all current accounts to legacy mode until approved conversion.
 
-Gate: local financial invariants, payment idempotency, failed-operation release, tenant authorization and concurrent balance/budget tests pass; default-off production reads preserve legacy behavior. No live payment is generated as a test.
+Gate: local financial/idempotency/failure/tenant/concurrency tests pass; default-off production reads preserve legacy behavior. No live test payment.
 
 ## Stage 3: Migrate application behavior under controlled activation
 
@@ -54,9 +54,9 @@ Gate: local financial invariants, payment idempotency, failed-operation release,
 
 ## Stage 4: Acceptance and economics
 
-Use disposable local database/provider simulations and mocked browser tests for failure, retry, concurrency and payment cases. Run production checks read-only; do not claim these simulations are a full live-provider test pass:
+Use local database/provider simulations and mocked browser tests for failures/retries/concurrency/payments; production checks are read-only. Do not claim a full live-provider pass:
 - New customer uses manual/core functions without subscription/card and retains access at zero wallet balance.
-- Simulated signed/verified payment events fund once; unpaid/failed/replayed/cross-tenant events do not fund. Verify real provider configuration separately before activating purchases.
+- Simulated verified payments fund once; unpaid/failed/replayed/cross-tenant events do not fund. Verify real provider configuration before activating purchases.
 - Successful work charges exactly once; failure/cancellation charges zero; uncertain outcomes reconcile safely.
 - Concurrent requests cannot overdraw funds or exceed budgets, including reservations. Test 100 requests at $0.25 with $10: at most 40 funded completions.
 - Pricing changes preserve execution/historical versions; nested agents and retries do not duplicate charges.
@@ -65,21 +65,21 @@ Use disposable local database/provider simulations and mocked browser tests for 
 - Invoice edits/totals, settlements, archived/voided contracts, workflows, Stripe pushes and QuickBooks attribution regressions pass.
 - Browser, security and regression gates pass. Record any unexecuted real-provider/authenticated integration tests honestly; offline tests alone cannot close the existing engineering Stage 0.
 
-Measure request-level inference/OCR/email costs, failed-operation overhead, attributed hosting and payment fees before approving provisional service prices. The report's 70% margin sensitivity is hypothetical, not measured margin or a chosen business target.
+Validate inference/OCR/email, failure, hosting and payment costs before approving prices. The report’s 70% margin target is hypothetical.
 
 ## Stage 5: Activate the new commercial model
 
-Prepare a customer-by-customer dry run covering actual merchant subscriptions, paid terms, credits, grants, corrections and pending overages. Obtain explicit approval of conversion amounts, subscription handling and communications. Current permission to work in production does not authorize deleting history or canceling subscriptions.
+Dry-run conversion of paid terms, credits, grants, corrections and pending overages; obtain approval of amounts and communications. Preserve histories and both already-approved end-of-term cancellations.
 
-Cut over using server-controlled account billing modes, prevent overlapping legacy renewals/new charges and preserve all old financial history. Activate “Enterprise Financial Intelligence. Zero Subscription Fees.” only when actual behavior matches it. Never enable old and new charging simultaneously for the same account. Resolve retained subscriptions and any missing validation before activating paid execution.
+Cut over per account, never charging through legacy and new models together. Preserve history. Activate “Enterprise Financial Intelligence. Zero Subscription Fees.” only when validated behavior matches it.
 
 ## Technical details
 
-Proposed new entities: consumption_services, consumption_price_versions, consumption_wallets, consumption_purchases, consumption_events, consumption_reservations, consumption_ledger, consumption_provider_costs, consumption_spending_policies with per-service/per-agent rules, consumption_budget_usage and consumption_policy_events. These are proposals, not created schema.
+Proposed entities: services/price versions, USD wallets/purchases, events/reservations, immutable ledger/provider costs, spending policies with service/agent rules, budget counters and policy audit. These are proposals; exact names are in the assessment.
 
-Use locally validated additive Lovable Cloud migrations in this project, read-only financial client grants, RLS/indexed tenant checks, immutable ledger enforcement, service-only mutations and validation triggers for time-dependent rules. Resolve organization/effective account mapping server-side. Existing customer-connected Stripe/QuickBooks remains separate from Recouply merchant wallet payments.
+Use additive Lovable Cloud migrations with read-only financial clients, indexed RLS, immutable ledger and service-only mutations. Resolve payer server-side; keep customer Stripe/QuickBooks separate from merchant billing.
 
-Lovable Cloud has no standard backend rate-limiting primitive; custom request throttling and fair-use thresholds need explicit limits/trade-off approval. Spending limits alone are not request-abuse protection.
+Custom throttling/fair-use limits need approval; Lovable Cloud has no standard backend limiter. Budgets do not replace abuse protection.
 
 ## Rollback
 
