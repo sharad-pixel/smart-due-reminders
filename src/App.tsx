@@ -213,6 +213,7 @@ const AdminActivityLogs = lazy(() => import("./pages/admin/AdminActivityLogs"));
 const AdminAnalytics = lazy(() => import("./pages/admin/AdminAnalytics"));
 const AdminWaitlist = lazy(() => import("./pages/admin/AdminWaitlist"));
 const AdminSubscriptions = lazy(() => import("./pages/admin/AdminSubscriptions"));
+const AdminConsumption = lazy(() => import("./pages/admin/AdminConsumption"));
 const AdminEdgeFunctions = lazy(() => import("./pages/admin/AdminEdgeFunctions"));
 const AdminDatabase = lazy(() => import("./pages/admin/AdminDatabase"));
 const AdminSecurity = lazy(() => import("./pages/admin/AdminSecurity"));
@@ -472,6 +473,7 @@ const App = () => (
               <Route path="/admin/analytics" element={<AdminAnalytics />} />
               <Route path="/admin/waitlist" element={<AdminWaitlist />} />
               <Route path="/admin/subscriptions" element={<AdminSubscriptions />} />
+              <Route path="/admin/consumption" element={<AdminConsumption />} />
               <Route path="/admin/edge-functions" element={<AdminEdgeFunctions />} />
               <Route path="/admin/database" element={<AdminDatabase />} />
               <Route path="/admin/security" element={<AdminSecurity />} />

@@ -107,7 +107,9 @@
 - [x] Read the transformation brief and assess current access, plans, metering, payment and financial-security dependencies through source and read-only queries.
 - [x] Deliver the proposed USD financial model, billable-service inventory, unit-economics sensitivity, phased roadmap and rollback/approval boundaries.
 - [x] Record the initial test-only approval and the owner’s subsequent request to implement in this production project instead.
-- [ ] Approve the revised default-off production rollout, then implement validated additive financial changes; do not seed/test destructive operations on live data.
+- [x] Approved default-off production rollout: applied a separate disabled USD wallet/catalog/immutable ledger with service-only atomic deposit/reserve/settle/release and organization-scoped reads. Local financial/tenant/retry/100-request tests passed; no live balances created or converted.
+- [x] Added Admin → Consumption Pricing with platform-admin-only summary and provisional price proposals; real admin read and anonymous rejection checked, proposal writes simulated, desktop/tablet/phone widths verified. Independent review returned clean.
+- [ ] Finish execution adapters, verified top-up checkout/webhooks, per-service/per-agent governance, customer workspace and marketing activation after service/bundle and deposit/tax/refund policies are approved; do not expose incomplete charging paths.
 - [ ] Approve service/bundle/free-quota/deposit policies and legacy credit conversion after payment reconciliation (owner decisions and provider-cost evidence).
 - [ ] Activate new billing only after validation and explicit resolution of existing subscriptions; existing balance conversion stays on hold and engineering Stage 0 remains BLOCKED.
 - [x] Owner confirmed existing credits remain unchanged pending review and approval of a customer-by-customer conversion proposal.

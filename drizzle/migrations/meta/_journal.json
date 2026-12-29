@@ -253,6 +253,20 @@
       "when": 1797966088783,
       "tag": "0035_claim_saved_quote_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798507004951,
+      "tag": "0036_consumption_billing_disabled_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798507088102,
+      "tag": "0037_consumption_admin_read_summary",
+      "breakpoints": true
     }
   ]
 }

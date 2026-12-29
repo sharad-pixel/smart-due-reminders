@@ -2069,6 +2069,369 @@ export type Database = {
         }
         Relationships: []
       }
+      consumption_events: {
+        Row: {
+          actor_user_id: string | null
+          agent_id: string | null
+          charged_usd: number
+          completed_at: string | null
+          created_at: string
+          id: string
+          idempotency_key: string
+          organization_id: string
+          price_version_id: string
+          provider_reference: string | null
+          quantity: number
+          release_reason: string | null
+          reserved_usd: number
+          service_key: string
+          status: string
+          unit_price_usd: number
+        }
+        ComputedFields: never
+        Insert: {
+          actor_user_id?: string | null
+          agent_id?: string | null
+          charged_usd?: number
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          idempotency_key: string
+          organization_id: string
+          price_version_id: string
+          provider_reference?: string | null
+          quantity: number
+          release_reason?: string | null
+          reserved_usd: number
+          service_key: string
+          status?: string
+          unit_price_usd: number
+        }
+        Update: {
+          actor_user_id?: string | null
+          agent_id?: string | null
+          charged_usd?: number
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          idempotency_key?: string
+          organization_id?: string
+          price_version_id?: string
+          provider_reference?: string | null
+          quantity?: number
+          release_reason?: string | null
+          reserved_usd?: number
+          service_key?: string
+          status?: string
+          unit_price_usd?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consumption_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consumption_events_price_version_id_fkey"
+            columns: ["price_version_id"]
+            isOneToOne: false
+            referencedRelation: "consumption_price_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consumption_events_service_key_fkey"
+            columns: ["service_key"]
+            isOneToOne: false
+            referencedRelation: "consumption_services"
+            referencedColumns: ["service_key"]
+          },
+        ]
+      }
+      consumption_ledger: {
+        Row: {
+          amount_usd: number
+          corrects_id: string | null
+          created_at: string
+          created_by: string | null
+          event_id: string | null
+          id: string
+          kind: string
+          organization_id: string
+          purchase_id: string | null
+          reservation_delta_usd: number
+        }
+        ComputedFields: never
+        Insert: {
+          amount_usd?: number
+          corrects_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          event_id?: string | null
+          id?: string
+          kind: string
+          organization_id: string
+          purchase_id?: string | null
+          reservation_delta_usd?: number
+        }
+        Update: {
+          amount_usd?: number
+          corrects_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          event_id?: string | null
+          id?: string
+          kind?: string
+          organization_id?: string
+          purchase_id?: string | null
+          reservation_delta_usd?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consumption_ledger_corrects_id_fkey"
+            columns: ["corrects_id"]
+            isOneToOne: false
+            referencedRelation: "consumption_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consumption_ledger_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "consumption_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consumption_ledger_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consumption_ledger_purchase_id_fkey"
+            columns: ["purchase_id"]
+            isOneToOne: false
+            referencedRelation: "consumption_purchases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      consumption_price_versions: {
+        Row: {
+          approved: boolean
+          created_at: string
+          created_by: string | null
+          effective_from: string
+          id: string
+          service_key: string
+          unit_price_usd: number
+        }
+        ComputedFields: never
+        Insert: {
+          approved?: boolean
+          created_at?: string
+          created_by?: string | null
+          effective_from?: string
+          id?: string
+          service_key: string
+          unit_price_usd: number
+        }
+        Update: {
+          approved?: boolean
+          created_at?: string
+          created_by?: string | null
+          effective_from?: string
+          id?: string
+          service_key?: string
+          unit_price_usd?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consumption_price_versions_service_key_fkey"
+            columns: ["service_key"]
+            isOneToOne: false
+            referencedRelation: "consumption_services"
+            referencedColumns: ["service_key"]
+          },
+        ]
+      }
+      consumption_provider_costs: {
+        Row: {
+          cost_usd: number | null
+          created_at: string
+          event_id: string
+          id: string
+          provider: string
+          reconciliation_status: string
+        }
+        ComputedFields: never
+        Insert: {
+          cost_usd?: number | null
+          created_at?: string
+          event_id: string
+          id?: string
+          provider: string
+          reconciliation_status?: string
+        }
+        Update: {
+          cost_usd?: number | null
+          created_at?: string
+          event_id?: string
+          id?: string
+          provider?: string
+          reconciliation_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consumption_provider_costs_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "consumption_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      consumption_purchases: {
+        Row: {
+          amount_usd: number
+          created_at: string
+          created_by: string | null
+          currency: string
+          id: string
+          organization_id: string
+          status: string
+          stripe_checkout_session_id: string | null
+          stripe_payment_intent_id: string | null
+          verified_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount_usd: number
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          id?: string
+          organization_id: string
+          status?: string
+          stripe_checkout_session_id?: string | null
+          stripe_payment_intent_id?: string | null
+          verified_at?: string | null
+        }
+        Update: {
+          amount_usd?: number
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          id?: string
+          organization_id?: string
+          status?: string
+          stripe_checkout_session_id?: string | null
+          stripe_payment_intent_id?: string | null
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consumption_purchases_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      consumption_rollouts: {
+        Row: {
+          enabled: boolean
+          organization_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          organization_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          enabled?: boolean
+          organization_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consumption_rollouts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      consumption_services: {
+        Row: {
+          billing_unit: string
+          bundle_policy: string
+          enabled: boolean
+          name: string
+          service_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          billing_unit: string
+          bundle_policy?: string
+          enabled?: boolean
+          name: string
+          service_key: string
+        }
+        Update: {
+          billing_unit?: string
+          bundle_policy?: string
+          enabled?: boolean
+          name?: string
+          service_key?: string
+        }
+        Relationships: []
+      }
+      consumption_wallets: {
+        Row: {
+          balance_usd: number
+          currency: string
+          daily_limit_usd: number | null
+          monthly_limit_usd: number | null
+          organization_id: string
+          reserved_usd: number
+        }
+        ComputedFields: never
+        Insert: {
+          balance_usd?: number
+          currency?: string
+          daily_limit_usd?: number | null
+          monthly_limit_usd?: number | null
+          organization_id: string
+          reserved_usd?: number
+        }
+        Update: {
+          balance_usd?: number
+          currency?: string
+          daily_limit_usd?: number | null
+          monthly_limit_usd?: number | null
+          organization_id?: string
+          reserved_usd?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consumption_wallets_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contact_requests: {
         Row: {
           billing_system: string | null
@@ -13107,6 +13470,43 @@ export type Database = {
           _reference_id?: string
           _service: string
           _user_id?: string
+        }
+        Returns: Json
+      }
+      consumption_admin_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      consumption_apply_payment: {
+        Args: {
+          p_amount_usd: number
+          p_currency: string
+          p_payment_id: string
+          p_purchase_id: string
+          p_session_id: string
+        }
+        Returns: Json
+      }
+      consumption_complete: {
+        Args: {
+          p_event_id: string
+          p_provider_reference: string
+          p_successful_quantity: number
+        }
+        Returns: Json
+      }
+      consumption_release: {
+        Args: { p_event_id: string; p_reason: string }
+        Returns: Json
+      }
+      consumption_reserve: {
+        Args: {
+          p_actor: string
+          p_agent?: string
+          p_key: string
+          p_organization_id: string
+          p_quantity: number
+          p_service: string
         }
         Returns: Json
       }
