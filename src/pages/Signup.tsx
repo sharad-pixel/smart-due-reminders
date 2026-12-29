@@ -19,6 +19,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import SEOHead from "@/components/seo/SEOHead";
 import MarketingHeader from "@/components/marketing/MarketingHeader";
 import MarketingFooter from "@/components/marketing/MarketingFooter";
+import { FREE_SIGNUP } from "@/lib/freeSignup";
 
 // NIST-compliant password requirements
 const passwordRequirements = [
@@ -321,18 +322,13 @@ const Signup = () => {
         console.error('Failed to send welcome email:', welcomeErr);
       }
 
-      // Update profile with business name and FREE trial (not starter)
-      // Users get 7 days free with 5 invoice credits, then must select a plan
-      const trialEndsAt = new Date();
-      trialEndsAt.setDate(trialEndsAt.getDate() + 7);
-      
+      // Accounts are free with no time limit; no trial is started.
       const { error: profileError } = await supabase
         .from('profiles')
         .update({
           business_name: validatedData.businessName,
           plan_type: 'free', // Start on free plan
-          subscription_status: 'trialing', // Trialing status for 7-day trial
-          trial_ends_at: trialEndsAt.toISOString(),
+          subscription_status: 'inactive',
         })
         .eq('id', authData.user.id);
 
@@ -393,8 +389,8 @@ const Signup = () => {
   return (
     <>
       <SEOHead
-        title="Sign Up | Start Free Trial | Recouply.ai"
-        description="Create your Recouply.ai account and start automating invoice collection with AI-powered collection intelligence. 7-day free trial with full platform access."
+        title="Sign Up Free | Recouply.ai"
+        description="Create your free Recouply.ai account. No card required; pre-purchase credits only for the AI features you use."
         canonical="https://recouply.ai/signup"
         noindex={false}
       />
@@ -408,33 +404,15 @@ const Signup = () => {
           <p className="text-muted-foreground">Revenue Intelligence Platform</p>
         </div>
 
-        {/* Free Trial Benefits Card */}
+        {/* Free signup card */}
         <Card className="mb-4 border-primary/20 bg-primary/5">
           <CardContent className="pt-4 pb-3">
-            <div className="flex items-center gap-2 mb-3">
+            <div className="flex items-center gap-2 mb-2">
               <Zap className="w-5 h-5 text-primary" />
-              <span className="font-semibold text-sm">7-Day Free Trial on Starter</span>
+              <span className="font-semibold text-sm">Signing up is free</span>
             </div>
-            <div className="grid grid-cols-3 gap-3 text-center">
-              <div className="p-2 bg-background rounded-lg">
-                <FileText className="w-5 h-5 mx-auto mb-1 text-primary" />
-                <p className="text-lg font-bold">5</p>
-                <p className="text-xs text-muted-foreground">Invoices</p>
-              </div>
-              <div className="p-2 bg-background rounded-lg">
-                <Bot className="w-5 h-5 mx-auto mb-1 text-primary" />
-                <p className="text-lg font-bold">6</p>
-                <p className="text-xs text-muted-foreground">AI Agents</p>
-              </div>
-              <div className="p-2 bg-background rounded-lg">
-                <Users className="w-5 h-5 mx-auto mb-1 text-primary" />
-                <p className="text-lg font-bold">7</p>
-                <p className="text-xs text-muted-foreground">Days Free</p>
-              </div>
-            </div>
-            <p className="text-xs text-muted-foreground mt-3 text-center">
-              7-day free trial. Select a plan when you're ready.
-            </p>
+            <p className="text-sm text-muted-foreground">{FREE_SIGNUP.line}</p>
+            <p className="text-xs text-muted-foreground mt-2">{FREE_SIGNUP.creditsLine}</p>
           </CardContent>
         </Card>
 

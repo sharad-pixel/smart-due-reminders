@@ -496,7 +496,7 @@ const Security = () => {
           </p>
           <div className="flex flex-wrap gap-4 justify-center pt-4">
             <Button size="lg" variant="secondary" asChild>
-              <Link to="/signup">Start Free Trial</Link>
+              <Link to="/signup">Get Started Free</Link>
             </Button>
             <Button size="lg" variant="outline" className="bg-transparent border-white text-white hover:bg-white hover:text-primary" asChild>
               <Link to="/contact">Schedule Demo</Link>

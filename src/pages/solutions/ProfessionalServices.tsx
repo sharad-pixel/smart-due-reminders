@@ -101,7 +101,7 @@ const ProfessionalServices = () => {
               onClick={() => navigate("/signup?icp=professional-services")}
               size="lg"
             >
-              Start Free Trial
+              Get Started Free
             </Button>
             <Button
               onClick={() => navigate("/stripe-collections")}
@@ -292,7 +292,7 @@ Most importantly, client relationships remain strong. Professional, AI-refined r
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Button onClick={() => navigate("/signup?icp=professional-services")} size="lg">
-              Start Free Trial
+              Get Started Free
             </Button>
             <Button
               onClick={() => window.open("https://calendly.com/sharad-recouply/30min", "_blank")}

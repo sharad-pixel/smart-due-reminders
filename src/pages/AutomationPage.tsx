@@ -69,7 +69,7 @@ const AutomationPage = () => {
             className="flex gap-4 justify-center flex-wrap"
           >
             <Button size="lg" onClick={() => navigate("/signup")} className="text-lg px-8 gap-2">
-              Start Free Trial <ArrowRight className="h-5 w-5" />
+              Get Started Free <ArrowRight className="h-5 w-5" />
             </Button>
             <Button size="lg" variant="outline" onClick={() => window.open("https://calendly.com/sharad-recouply/30min", "_blank")} className="text-lg px-8">
               Book a Demo
@@ -392,7 +392,7 @@ const AutomationPage = () => {
             </p>
             <div className="flex gap-4 justify-center flex-wrap">
               <Button size="lg" onClick={() => navigate("/signup")} className="text-lg px-8 gap-2">
-                Start Free Trial <ArrowRight className="h-5 w-5" />
+                Get Started Free <ArrowRight className="h-5 w-5" />
               </Button>
               <Button size="lg" variant="outline" onClick={() => navigate("/pricing")} className="text-lg px-8">
                 View Pricing

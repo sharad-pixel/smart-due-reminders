@@ -47,7 +47,7 @@ const CollectionIntelligence = () => {
               onClick={() => navigate("/signup")}
               className="text-lg px-8 gap-2"
             >
-              Start Free Trial
+              Get Started Free
               <ArrowRight className="h-5 w-5" />
             </Button>
             <Button
@@ -865,7 +865,7 @@ const CollectionIntelligence = () => {
               onClick={() => navigate("/signup")}
               className="text-lg px-8 gap-2"
             >
-              Start Free Trial
+              Get Started Free
               <ArrowRight className="h-5 w-5" />
             </Button>
             <Button

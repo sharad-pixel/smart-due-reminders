@@ -7,7 +7,7 @@ import { O2C_SERVICE, APPS_SERVICE } from "@/lib/consultingServices";
 import SmallBusinessSetup from "@/components/marketing/services/SmallBusinessSetup";
 
 const offers = [
-  { icon: Layers, tag: "Platform", name: "Recouply.ai Revenue Intelligence", text: "Self-serve AI Revenue Intelligence for invoices, customer risk and payments. Start with a 7-day trial.", href: "/pricing", cta: "See plans", list: ["Automated invoice follow-up", "Customer credit and risk signals", "Stripe and QuickBooks reconciliation"] },
+  { icon: Layers, tag: "Platform", name: "Recouply.ai Revenue Intelligence", text: "Self-serve AI Revenue Intelligence for invoices, customer risk and payments. Signing up is free; pre-purchase credits for AI features.", href: "/pricing", cta: "See plans", list: ["Automated invoice follow-up", "Customer credit and risk signals", "Stripe and QuickBooks reconciliation"] },
   { icon: Workflow, tag: "Consulting", name: O2C_SERVICE.name, text: O2C_SERVICE.promise, href: O2C_SERVICE.path, cta: "Explore O2C Transformation", list: O2C_SERVICE.packages.map((p) => p.name) },
   { icon: Boxes, tag: "Consulting", name: APPS_SERVICE.name, text: APPS_SERVICE.promise, href: APPS_SERVICE.path, cta: "Explore Custom Applications", list: APPS_SERVICE.packages.map((p) => p.name) },
 ];

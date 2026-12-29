@@ -204,10 +204,10 @@ const RevenueIntelligenceHub = () => {
         <div className="container mx-auto px-4 py-16 text-center max-w-3xl">
           <h2 className="text-3xl sm:text-4xl font-bold mb-4">See the loop run on your data.</h2>
           <p className="text-primary-foreground/90 text-lg mb-8">
-            Start a 7-day trial and watch contracts and collections speak the same language.
+            Sign up free and watch contracts and collections speak the same language.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <Link to="/signup"><Button size="lg" variant="secondary">Start Free Trial</Button></Link>
+            <Link to="/signup"><Button size="lg" variant="secondary">Get Started Free</Button></Link>
             <Link to="/contact"><Button size="lg" variant="outline" className="bg-transparent border-primary-foreground/40 text-primary-foreground hover:bg-primary-foreground/10">Talk to Sales</Button></Link>
           </div>
         </div>

@@ -2,6 +2,7 @@ import { createContext, useContext, ReactNode, useState, useEffect, useCallback,
 import { supabase } from '@/integrations/supabase/client';
 import { User } from '@supabase/supabase-js';
 import { validateImpersonation } from '@/lib/supportImpersonation';
+import { hasWorkspaceAccess } from '@/lib/freeSignup';
 
 interface AccessState {
   isLoading: boolean;
@@ -182,26 +183,6 @@ export function AccessProvider({ children }: { children: ReactNode }) {
               ownerEmail: ownerProfile?.email || null,
               ownerCompanyName: ownerProfile?.company_name || null,
             };
-          } else if (ownerStatus === 'canceled') {
-            teamMemberLockout = {
-              isLocked: true,
-              reason: 'canceled',
-              ownerName: ownerProfile?.name || null,
-              ownerEmail: ownerProfile?.email || null,
-              ownerCompanyName: ownerProfile?.company_name || null,
-            };
-          } else if (ownerStatus === 'inactive' || !ownerStatus) {
-            // Check if owner has valid trial
-            const ownerHasAccess = checkSubscriptionAccess(ownerProfile);
-            if (!ownerHasAccess) {
-              teamMemberLockout = {
-                isLocked: true,
-                reason: 'expired',
-                ownerName: ownerProfile?.name || null,
-                ownerEmail: ownerProfile?.email || null,
-                ownerCompanyName: ownerProfile?.company_name || null,
-              };
-            }
           }
         }
       }
@@ -309,28 +290,11 @@ export function useAccess() {
 }
 
 /**
- * Check if profile has active subscription access
+ * Free accounts keep access with no time limit; only a failed subscription
+ * payment locks the workspace (see hasWorkspaceAccess).
  */
 function checkSubscriptionAccess(profile: {
   subscription_status?: string | null;
-  trial_ends_at?: string | null;
 } | null): boolean {
-  if (!profile) return false;
-  
-  const status = profile.subscription_status;
-  
-  // Active paid subscriptions
-  if (status === 'active') {
-    return true;
-  }
-  
-  // Trialing with valid trial period
-  if (status === 'trialing' && profile.trial_ends_at) {
-    const trialEnds = new Date(profile.trial_ends_at);
-    if (trialEnds > new Date()) {
-      return true;
-    }
-  }
-  
-  return false;
+  return hasWorkspaceAccess(profile);
 }

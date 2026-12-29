@@ -248,7 +248,7 @@ const Upgrade = () => {
           </h1>
           <p className="text-muted-foreground">
             {isNewUser
-              ? "Choose a plan to get started with Recouply.ai. All plans include a 7-day free trial."
+              ? "Your account is free. A plan is optional; you can also pre-purchase credits for AI features in Billing."
               : isTrialing
                 ? "Select a plan to continue using Recouply.ai after your trial ends."
                 : isOnFreePlan 
@@ -262,11 +262,10 @@ const Upgrade = () => {
           <Alert className="mb-8 border-amber-500/50 bg-amber-50 dark:bg-amber-950/20">
             <Zap className="h-4 w-4 text-amber-600" />
             <AlertTitle className="text-amber-800 dark:text-amber-200">
-              Start Your Free Trial
+              Your account is free
             </AlertTitle>
             <AlertDescription className="text-amber-700 dark:text-amber-300">
-              Get 7 days and 5 invoices free to explore Recouply.ai. 
-              Select a plan below to continue using all features after your trial.
+              Keep using Recouply.ai at no charge. Pre-purchase credits in Billing when you want to use AI features.
             </AlertDescription>
           </Alert>
         )}

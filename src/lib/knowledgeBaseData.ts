@@ -42,9 +42,9 @@ export const knowledgeBaseData: FAQCategory[] = [
         keywords: ["import", "migrate", "transfer data", "existing data", "accounting system"]
       },
       {
-        question: "Is there a free trial?",
-        answer: "Yes, we offer a 7-day free trial with full access to all collection intelligence features. Payment info is required upfront and the trial auto-converts unless cancelled. Trial includes 5 active invoices. You can explore AI agents, upload invoices, and generate drafts during the trial period.",
-        keywords: ["trial", "free", "demo", "test", "try"]
+        question: "Is signing up free?",
+        answer: "Yes. Every Recouply.ai account is free to create, with no monthly plan and no card needed to sign up. AI features run on outside AI services that charge for every use, so you pre-purchase credits for them under Billing.",
+        keywords: ["trial", "free", "demo", "test", "try", "signup", "credits"]
       }
     ]
   },

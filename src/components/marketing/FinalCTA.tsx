@@ -95,7 +95,7 @@ const FinalCTA = () => {
             </div>
 
             <p className="mt-8 text-sm text-muted-foreground">
-              No credit card required during trial • 7-day free trial • Cancel anytime
+              Free to sign up • No card required • Pre-purchase credits for AI features
             </p>
           </div>
         </motion.div>

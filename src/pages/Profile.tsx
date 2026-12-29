@@ -44,7 +44,6 @@ import { AccountHierarchy } from "@/components/accounts/AccountHierarchy";
 import { ProfileAvatarEditor } from "@/components/ui/ProfileAvatarEditor";
 import { useNicolasPreferences } from "@/hooks/useNicolasPreferences";
 import nicolasAvatar from "@/assets/personas/nicolas.png";
-import { TrialCountdown } from "@/components/billing/TrialCountdown";
 import { useOnboardingCompletion } from "@/hooks/useOnboardingCompletion";
 import { Progress } from "@/components/ui/progress";
 import { BusinessOfferingsCard } from "@/components/profile/BusinessOfferingsCard";
@@ -820,8 +819,6 @@ const Profile = () => {
           </Card>
         )}
 
-        {/* Trial Countdown - Shows only for trial/free users */}
-        <TrialCountdown variant="card" />
 
         {/* User Info Section */}
         <Card>

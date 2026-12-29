@@ -102,7 +102,7 @@ const SaaS = () => {
               onClick={() => navigate("/signup?icp=saas")}
               size="lg"
             >
-              Start Free Trial
+              Get Started Free
             </Button>
             <Button
               onClick={() => navigate("/stripe-collections")}
@@ -300,11 +300,11 @@ Most importantly, customer relationships remain strong. Professional, courteous 
             Ready to Put Six AI Agents to Work?
           </h2>
           <p className="text-lg text-muted-foreground mb-8">
-            Start your free trial — six AI agents recovering your revenue 24/7, getting smarter with every invoice.
+            Sign up free — six AI agents recovering your revenue 24/7, getting smarter with every invoice.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Button onClick={() => navigate("/signup?icp=saas")} size="lg">
-              Start Free Trial
+              Get Started Free
             </Button>
             <Button
               onClick={() => window.open("https://calendly.com/sharad-recouply/30min", "_blank")}

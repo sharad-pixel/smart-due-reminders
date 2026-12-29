@@ -85,7 +85,7 @@
            "AI automation can reduce collection time by 50%",
            "Proactive outreach prevents payment delays"
          ],
-         recommendation: "Start your free trial to see your full Revenue Intelligence report.",
+         recommendation: "Create your free account to see your full Revenue Intelligence report.",
          dsoImpact: 15
        };
      }

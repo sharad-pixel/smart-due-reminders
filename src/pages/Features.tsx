@@ -316,7 +316,7 @@ const Features = () => {
               onClick={() => navigate("/signup")}
               className="text-lg px-8"
             >
-              Start Free Trial
+              Get Started Free
             </Button>
             <Button
               size="lg"

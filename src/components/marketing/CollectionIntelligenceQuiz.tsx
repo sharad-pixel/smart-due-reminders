@@ -210,7 +210,7 @@ import { useState } from "react";
            "Automated outreach reduces DSO by 15-25 days",
            "24/7 collection agents never miss a payment window"
          ],
-         recommendation: "Start your free trial to unlock your full Revenue Intelligence report.",
+         recommendation: "Create your free account to unlock your full Revenue Intelligence report.",
          dsoImpact: 18
        });
      } finally {
@@ -414,7 +414,7 @@ import { useState } from "react";
                          className="w-full group"
                          size="lg"
                        >
-                         Start Free Trial
+                         Get Started Free
                          <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                        </Button>
                      </motion.div>

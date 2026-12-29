@@ -138,7 +138,7 @@ const BuiltForAnySize = () => {
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center items-center pt-6 border-t border-border/40">
             <p className="text-sm text-muted-foreground mr-2">
-              7-day free trial · No collections team required
+              Free to sign up · No collections team required
             </p>
             <div className="flex gap-3">
               <Button onClick={() => navigate("/smb")} variant="outline" className="gap-2">

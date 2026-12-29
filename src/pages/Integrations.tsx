@@ -589,12 +589,12 @@ const Integrations = () => {
             Ready to centralize your collections?
           </h2>
           <p className="text-lg text-muted-foreground mb-8 max-w-2xl mx-auto">
-            Connect your revenue stack in minutes. Start with a free trial.
+            Connect your revenue stack in minutes. Signing up is free.
           </p>
           <div className="flex flex-wrap gap-4 justify-center">
             <Button size="lg" className="gap-2" asChild>
               <Link to="/signup">
-                Start Free Trial
+                Get Started Free
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </Button>

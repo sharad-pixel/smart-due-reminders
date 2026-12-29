@@ -1,4 +1,4 @@
-import { PLAN_CONFIGS, CREDITS_PER_INVOICE, CREDIT_PRICING } from "./subscriptionConfig";
+import { FREE_SIGNUP } from "./freeSignup";
 import { SMALL_BUSINESS_SETUP } from "./consultingServices";
 
 export interface SupportEntry {
@@ -13,8 +13,7 @@ const contains = (text: string, phrase: string) => (` ${text} `).includes(` ${no
 const pricingLinks = [{ label: "View Pricing", path: "/pricing" }, { label: "Setup Services", path: "/services" }];
 
 export function nicolasPricingAnswer() {
-  const plans = [PLAN_CONFIGS.launch, PLAN_CONFIGS.starter, PLAN_CONFIGS.growth, PLAN_CONFIGS.professional];
-  return `Platform subscriptions start at $${PLAN_CONFIGS.launch.monthlyPrice}/month. ${plans.map(plan => `${plan.displayName}: $${plan.monthlyPrice}/month with ${plan.creditAllotment} credits`).join("; ")}. Enterprise is custom quoted. Each invoice uses ${CREDITS_PER_INVOICE} credits per calendar month; credits are $${CREDIT_PRICING.prepaidPerCredit.toFixed(2)} prepaid or $${CREDIT_PRICING.overagePerCredit.toFixed(2)} on demand beyond the included allowance. Small Business Setup for Stripe, QuickBooks and compatible tools starts at $${SMALL_BUSINESS_SETUP.startingPrice.toLocaleString("en-US")}, separate from your subscription. O2C Transformation and Custom Business Applications are scoped and quoted separately. Which service or plan would you like to explore?`;
+  return `${FREE_SIGNUP.line} ${FREE_SIGNUP.creditsLine} Small Business Setup for Stripe, QuickBooks and compatible tools starts at $${SMALL_BUSINESS_SETUP.startingPrice.toLocaleString("en-US")}. O2C Transformation and Custom Business Applications are scoped and quoted separately. Which would you like to explore?`;
 }
 
 export function findNicolasAnswer(question: string, entries: readonly SupportEntry[], history: readonly { role: string; content: string }[] = []) {

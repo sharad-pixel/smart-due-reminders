@@ -317,7 +317,7 @@ export function PlatformReminder() {
           connect Stripe or QuickBooks in minutes, and let AI manage your collections, risk scoring, and payment portal.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Button asChild size="lg"><Link to="/signup">Start Free Trial</Link></Button>
+          <Button asChild size="lg"><Link to="/signup">Get Started Free</Link></Button>
           <Button asChild size="lg" variant="outline"><Link to="/pricing">View Pricing</Link></Button>
           <Button asChild size="lg" variant="outline"><Link to="/login">Login</Link></Button>
         </div>

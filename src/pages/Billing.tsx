@@ -21,7 +21,6 @@ import { AccountHierarchy } from "@/components/accounts/AccountHierarchy";
 import { useAccountHierarchy } from "@/hooks/useAccountHierarchy";
 import ConsumptionTracker from "@/components/billing/ConsumptionTracker";
 import { UsageIndicator } from "@/components/billing/UsageIndicator";
-import { TrialCountdown } from "@/components/billing/TrialCountdown";
 import UsageBillingLog from "@/components/billing/UsageBillingLog";
 import OcrUsageCard from "@/components/billing/OcrUsageCard";
 import UsageReconciliationCard from "@/components/billing/UsageReconciliationCard";
@@ -390,10 +389,6 @@ const Billing = () => {
           </Alert>
         )}
 
-        {/* Trial Countdown - Shows only for trial/free users */}
-        <div className="mb-6">
-          <TrialCountdown variant="card" />
-        </div>
 
         {/* Usage & Term Overview Card */}
         <Card className="mb-6">

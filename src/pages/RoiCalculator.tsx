@@ -325,7 +325,7 @@ const RoiCalculator = () => {
                     <div className="flex flex-col gap-2">
                       <Button asChild size="lg" variant="secondary">
                         <Link to="/signup">
-                          Start free trial <ArrowRight className="w-4 h-4 ml-1" />
+                          Get Started Free <ArrowRight className="w-4 h-4 ml-1" />
                         </Link>
                       </Button>
                       <Button
@@ -345,7 +345,7 @@ const RoiCalculator = () => {
 
               <div className="grid sm:grid-cols-3 gap-3 pt-2">
                 {[
-                  "7-day free trial",
+                  "Free to sign up",
                   "No credit card",
                   "Setup in minutes",
                 ].map((t) => (

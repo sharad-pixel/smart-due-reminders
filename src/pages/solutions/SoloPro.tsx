@@ -75,7 +75,7 @@ const SoloPro = () => {
               onClick={() => navigate("/signup?plan=launch")}
               size="lg"
             >
-              Start 7-Day Free Trial
+              Get Started Free
             </Button>
             <Button 
               onClick={() => window.open("https://calendly.com/sharad-recouply/30min", "_blank")}
@@ -492,7 +492,7 @@ const SoloPro = () => {
             onClick={() => navigate("/signup?plan=launch")}
             size="lg"
           >
-            Start Your 7-Day Free Trial
+            Get Started Free
           </Button>
         </div>
       </section>

@@ -307,7 +307,7 @@ const BlogPostLayout = ({ post, children }: BlogPostLayoutProps) => {
                   Book Demo
                 </Button>
                 <Button onClick={() => navigate("/signup")} variant="outline" size="lg">
-                  Start Free Trial
+                  Get Started Free
                 </Button>
               </div>
             </aside>

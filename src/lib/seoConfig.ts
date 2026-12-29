@@ -148,7 +148,7 @@ export const PAGE_SEO: Record<string, { title: string; description: string; keyw
   },
   pricing: {
     title: 'Pricing | AI Accounts Receivable Software Starting Free',
-    description: 'Transparent pricing for AI accounts receivable automation. Start free, scale with growth. No collection agency commissions. Stripe and QuickBooks integration included.',
+    description: 'Sign up free for AI accounts receivable automation. No monthly plan; pre-purchase credits for AI features. Stripe and QuickBooks integration included.',
     keywords: 'accounts receivable software pricing, AR automation cost, AI collections pricing, invoice collection software price, affordable AR software, accounts receivable management cost',
   },
   integrations: {
@@ -274,8 +274,8 @@ export const PAGE_SEO: Record<string, { title: string; description: string; keyw
   },
   signup: {
     title: 'Sign Up | Start Collecting Smarter Today',
-    description: 'Create your free Recouply.ai account and start automating accounts receivable collections with AI. No credit card required.',
-    keywords: 'sign up recouply, free AR automation trial, create account',
+    description: 'Create your free Recouply.ai account. No card required; pre-purchase credits only for the AI features you use.',
+    keywords: 'sign up recouply, free AR automation account, create account',
   },
   login: {
     title: 'Log In | Recouply.ai',
@@ -359,7 +359,7 @@ export const generateSoftwareApplicationSchema = () => ({
     priceCurrency: 'USD',
     offerCount: '4',
     offers: [
-      { '@type': 'Offer', name: 'Free Trial', price: '0', priceCurrency: 'USD' },
+      { '@type': 'Offer', name: 'Free Account', price: '0', priceCurrency: 'USD' },
       { '@type': 'Offer', name: 'Starter', price: '49', priceCurrency: 'USD', priceValidUntil: '2027-12-31' },
       { '@type': 'Offer', name: 'Growth', price: '149', priceCurrency: 'USD', priceValidUntil: '2027-12-31' },
       { '@type': 'Offer', name: 'Enterprise', price: '499', priceCurrency: 'USD', priceValidUntil: '2027-12-31' },

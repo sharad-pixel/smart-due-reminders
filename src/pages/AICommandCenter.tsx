@@ -131,7 +131,7 @@ const AICommandCenter = () => {
           </p>
           <div className="flex gap-4 justify-center flex-wrap">
             <Button size="lg" onClick={() => navigate("/signup")} className="text-lg px-8">
-              Start Free Trial
+              Get Started Free
             </Button>
             <Button size="lg" variant="outline" onClick={() => navigate("/contact-us")} className="text-lg px-8">
               See a Demo
@@ -313,10 +313,10 @@ const AICommandCenter = () => {
                     <Users className="h-24 w-24 text-primary mx-auto" />
                     <p className="text-lg font-semibold">Interactive Demo</p>
                     <p className="text-sm text-muted-foreground">
-                      See the full workflow in your trial account
+                      See the full workflow in your free account
                     </p>
                     <Button onClick={() => navigate("/signup")}>
-                      Start Your Free Trial
+                      Get Started Free
                     </Button>
                   </div>
                 </div>
@@ -380,7 +380,7 @@ const AICommandCenter = () => {
               onClick={() => navigate("/signup")}
               className="text-lg px-8"
             >
-              Start Free Trial
+              Get Started Free
             </Button>
             <Button 
               size="lg" 

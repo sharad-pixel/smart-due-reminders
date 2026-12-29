@@ -115,3 +115,6 @@
 - [x] Owner confirmed existing credits remain unchanged pending review and approval of a customer-by-customer conversion proposal.
 - [x] Read-only merchant verification found two active live $49 Solo Pro subscriptions for Katy Chanana with paid latest invoices; retain them pending owner decision.
 - [x] Set both Katy Chanana subscriptions to cancel at paid-term end; Stripe confirmed both flags true and continued active paid terms, with no refund/history changes.
+
+- [x] Brand all signups as free with pre-purchased AI credits; free accounts keep access; monthly plans hidden on Pricing (pending owner answers).
+- [ ] Waiting on owner: whether invoices and live contracts stop using credits; in-app plan and checkout pages still describe a 7-day trial until the monthly-plan answer.

@@ -3,10 +3,10 @@ import { findNicolasAnswer } from "../src/lib/nicolasAnswers";
 import { parseNicolasPreferences } from "../src/lib/nicolasPreferences";
 
 describe("Nicolas support", () => {
-  test("the reported basic pricing question returns current plan prices", () => {
+  test("the reported basic pricing question returns free signup and credit pricing", () => {
     const reply = findNicolasAnswer("How much is the service", []);
-    expect(reply.answer).toContain("$49/month");
-    expect(reply.answer).toContain("Starter: $99/month");
+    expect(reply.answer).toContain("free to create");
+    expect(reply.answer).toContain("$0.80 per credit");
     expect(reply.answer).toContain("$999");
   });
   test("a follow-up price question uses the prior setup question", () => {

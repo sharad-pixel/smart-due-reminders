@@ -169,13 +169,13 @@ export function SmallBusinessPlatformSection({ audience, onAudienceChange }: {
               Self-serve Platform-as-a-Service — live in minutes, built to scale with your business.
             </div>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Start with a 7-day free trial. Transparent plans starting at $49/month with no long-term contracts.
+              Signing up is free, with no monthly plan. Pre-purchase credits only for the AI features you use.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
             <Button asChild size="default">
               <Link to="/signup">
-                Start Free Trial <ArrowRight className="ml-2 h-4 w-4" />
+                Get Started Free <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
             </Button>
             <Button asChild size="default" variant="outline">

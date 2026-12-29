@@ -18,6 +18,7 @@ import { CostComparisonSection } from "@/components/marketing/CostComparisonSect
 import SEOHead from "@/components/seo/SEOHead";
 import { PAGE_SEO, generateFAQSchema } from "@/lib/seoConfig";
 import SmallBusinessSetup from "@/components/marketing/services/SmallBusinessSetup";
+import { FREE_SIGNUP, SHOW_MONTHLY_PLANS } from "@/lib/freeSignup";
 
 /**
  * Pricing page — Credit Economy v2
@@ -40,7 +41,7 @@ const planMeta = (key: 'launch' | 'starter' | 'growth' | 'professional') => {
     savingsPct: savingsVsBase(c),
     contractLimit: `Live Contracts: ${LIVE_CONTRACTS_PRICING.creditsPerContract} credits each per month`,
     seatLimit: `${c.includedSeats} team seat${c.includedSeats === 1 ? '' : 's'} included`,
-    cta: "Start 7-Day Trial",
+    cta: "Choose Plan",
     planType: key,
   };
 };
@@ -196,9 +197,9 @@ const Pricing = () => {
 
   // Pricing FAQs for structured data
   const pricingFaqs = [
-    { question: 'What is included in the free trial?', answer: 'All plans include a 7-day free trial with full platform access, all six AI agents, and risk-aware automation. Payment info is required upfront and auto-converts unless cancelled.' },
-    { question: 'How is pricing calculated?', answer: 'Each plan includes a monthly credit allowance. Every invoice uses 2 credits per monthly term, AI report refreshes use 1 credit and scanned pages use 1 credit each. Larger plans cost less per credit.' },
-    { question: 'Can I switch plans at any time?', answer: 'Yes, you can upgrade or downgrade your plan at any time. Changes take effect at the start of your next billing cycle.' },
+    { question: 'Is signing up free?', answer: FREE_SIGNUP.line },
+    { question: 'Why do AI features use credits?', answer: FREE_SIGNUP.creditsLine },
+    { question: 'Do I need a monthly plan?', answer: 'No. You create a free account and pre-purchase credits only when you want to use AI features.' },
   ];
 
   return (
@@ -214,20 +215,14 @@ const Pricing = () => {
       <section className="py-20 px-4">
         <div className="container mx-auto text-center max-w-4xl">
           <div className="inline-block px-4 py-1 rounded-full bg-primary/10 text-primary text-sm font-semibold mb-6">
-            Simple, Volume-Based Pricing
+            Free to sign up
           </div>
           <h1 className="text-5xl font-bold mb-6">
-            Transparent <span className="text-primary">Pricing</span>
+            Sign up free. <span className="text-primary">Pre-purchase credits</span> for the AI you use.
           </h1>
-          <p className="text-xl text-muted-foreground mb-4">
-            All plans include full platform access. Choose based on how many credits you need each month. Each invoice uses 2 credits.
-          </p>
-          <p className="text-lg text-primary font-medium mb-4">
-            7-day free trial. Card required, cancel anytime from Billing settings.
-          </p>
-          <p className="text-sm text-muted-foreground mb-8">
-            If you don't cancel before day 7, your chosen plan starts and your card is charged. Pricing is based on monthly credits; each invoice uses 2 credits. Trial includes 5 credits. All plans include risk-aware automation, dashboards, and support.
-          </p>
+          <p className="text-xl text-muted-foreground mb-4">{FREE_SIGNUP.line}</p>
+          <p className="text-lg text-primary font-medium mb-8">{FREE_SIGNUP.creditsLine}</p>
+          <Button size="lg" onClick={() => navigate("/signup")}>{FREE_SIGNUP.cta}</Button>
         </div>
       </section>
 
@@ -253,7 +248,7 @@ const Pricing = () => {
               </div>
               <h3 className="font-semibold text-base mb-1.5">Launch</h3>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Start at just ${PLAN_CONFIGS.launch.monthlyPrice}/mo with {PLAN_CONFIGS.launch.creditAllotment} credits and full platform access
+                Sign up free with full platform access, and pre-purchase credits only for AI features
               </p>
             </div>
             <div className="enterprise-card p-6">
@@ -279,7 +274,7 @@ const Pricing = () => {
       </section>
 
       {/* Cost Comparison: Human Collectors vs AI Agents */}
-      <CostComparisonSection onCTAClick={() => handlePlanClick("growth")} />
+      <CostComparisonSection onCTAClick={() => navigate("/signup")} />
 
       {/* Per-Invoice ROI & AI vs Human Comparison */}
       <section className="py-16 px-4 bg-background">
@@ -423,6 +418,38 @@ const Pricing = () => {
 
       {/* Pricing Cards Section */}
       <section className="py-20 px-4 bg-muted/30">
+        <div className="container mx-auto max-w-5xl px-4 mb-12" data-testid="free-signup-pricing">
+          <div className="text-center mb-10">
+            <h2 className="text-3xl md:text-4xl font-bold mb-4">Free account, pre-purchased AI credits</h2>
+            <p className="text-lg text-muted-foreground">No monthly plan to choose. Add credits when you want AI to do the work.</p>
+          </div>
+          <div className="grid md:grid-cols-2 gap-6">
+            <div className="bg-card rounded-xl border p-6 flex flex-col">
+              <h3 className="text-2xl font-bold mb-2">Free account</h3>
+              <div className="mb-2"><span className="text-4xl font-bold">$0</span><span className="text-muted-foreground"> to sign up</span></div>
+              <p className="text-sm text-muted-foreground mb-4">{FREE_SIGNUP.line}</p>
+              <ul className="space-y-2 text-sm mb-6 flex-1">
+                {["Your workspace, accounts and invoices", "Stripe and QuickBooks connections", "Dashboards and payment tracking", "No card needed to sign up"].map((item) => (
+                  <li key={item} className="flex items-start gap-2"><Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />{item}</li>
+                ))}
+              </ul>
+              <Button onClick={() => navigate("/signup")}>{FREE_SIGNUP.cta}</Button>
+            </div>
+            <div className="bg-card rounded-xl border p-6 flex flex-col ring-2 ring-primary">
+              <h3 className="text-2xl font-bold mb-2">AI credits</h3>
+              <div className="mb-2"><span className="text-4xl font-bold">{FREE_SIGNUP.prepaidPerCredit}</span><span className="text-muted-foreground"> per pre-purchased credit</span></div>
+              <p className="text-sm text-muted-foreground mb-4">{FREE_SIGNUP.creditsLine}</p>
+              <ul className="space-y-2 text-sm mb-6 flex-1">
+                <li className="flex items-start gap-2"><Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />AI report refresh: 1 credit each</li>
+                <li className="flex items-start gap-2"><Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />AI document scanning: {SMART_INGESTION_PRICING.creditsPerPage} credit per page</li>
+                <li className="flex items-start gap-2"><Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />AI customer profile and credit assessment: 1 credit</li>
+                <li className="flex items-start gap-2"><Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />Buy any amount from 10 credits, in your Billing page</li>
+              </ul>
+              <Button variant="outline" onClick={() => navigate("/signup")}>Sign up, then add credits</Button>
+            </div>
+          </div>
+        </div>
+        {SHOW_MONTHLY_PLANS && (
         <div className="container mx-auto text-center max-w-4xl mb-12">
           <h2 className="text-3xl md:text-4xl font-bold mb-4">
             Choose Your Plan
@@ -452,7 +479,9 @@ const Pricing = () => {
           </div>
         </div>
 
+        )}
         <div className="container mx-auto max-w-7xl px-4">
+          {SHOW_MONTHLY_PLANS && (<>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
             {plans.map((plan) => (
               <div
@@ -585,6 +614,8 @@ const Pricing = () => {
             </div>
           </div>
 
+          </>)}
+
           {/* Add-ons: Smart Ingestion + Live Contracts */}
           <div className="mt-10 grid md:grid-cols-2 gap-6 max-w-5xl mx-auto">
             <Card className="border-2 border-primary/20 bg-gradient-to-br from-primary/5 to-background">
@@ -595,7 +626,7 @@ const Pricing = () => {
                   </div>
                   <div>
                     <h3 className="text-lg font-bold">AI Smart Ingestion</h3>
-                    <p className="text-sm text-muted-foreground">AI Smart Ingestion — Google Drive PDF extraction available on all plans</p>
+                    <p className="text-sm text-muted-foreground">AI Smart Ingestion — Google Drive PDF extraction on every account</p>
                   </div>
                   <Badge className="ml-auto bg-primary/10 text-primary border-primary/20 hover:bg-primary/15">Add-on</Badge>
                 </div>
@@ -604,7 +635,7 @@ const Pricing = () => {
                   <span className="text-muted-foreground">per page</span>
                 </div>
                 <div className="text-sm text-muted-foreground mb-3">
-                  Uses your plan credits first, then <strong className="text-foreground">$0.80/credit</strong> prepaid or $1.00/credit on demand
+                  Uses your pre-purchased credits at <strong className="text-foreground">$0.80/credit</strong> prepaid or $1.00/credit on demand
                 </div>
                 <ul className="space-y-2 text-sm text-muted-foreground mb-4">
                   <li className="flex items-center gap-2">
@@ -644,7 +675,7 @@ const Pricing = () => {
                   <span className="text-muted-foreground">per contract · per monthly term</span>
                 </div>
                 <div className="text-sm text-muted-foreground mb-3">
-                  Each active contract in the month uses 5 credits from your plan, then prepaid credits ($0.80) or on-demand overage ($1.00)
+                  Each active contract in the month uses 5 credits: prepaid credits ($0.80) first, then on-demand ($1.00)
                 </div>
                 <ul className="space-y-2 text-sm text-muted-foreground mb-4">
                   <li className="flex items-center gap-2">
@@ -706,7 +737,7 @@ const Pricing = () => {
             Designed for SaaS Companies
           </h2>
           <p className="text-center text-muted-foreground mb-12 max-w-2xl mx-auto">
-            All plans include SaaS-optimized features to reduce revenue leakage with intelligence that compounds
+            Every account includes SaaS-optimized features to reduce revenue leakage with intelligence that compounds
           </p>
           <SaaSBenefits />
         </div>
@@ -724,7 +755,7 @@ const Pricing = () => {
             Meet Your Six AI-Assisted Agents
           </h2>
           <p className="text-center text-muted-foreground mb-12 max-w-2xl mx-auto">
-            Every plan includes access to six specialized agents—learning from every interaction, reviewed before action
+            Every account includes access to six specialized agents—learning from every interaction, reviewed before action
           </p>
           <TooltipProvider delayDuration={100}>
             <div className="flex justify-center items-center gap-8 flex-wrap mb-8">
@@ -781,7 +812,7 @@ const Pricing = () => {
             <h2 className="text-3xl font-bold mb-4">Why We Price This Way</h2>
             <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
               Recouply.ai follows proven SaaS pricing models used by leading software platforms.
-              We combine transparent base plans with seat-based and usage-based pricing so customers 
+              We combine free accounts with seat-based and usage-based pricing so customers 
               only pay for what they use — and can scale without surprises.
             </p>
           </div>
@@ -896,45 +927,33 @@ const Pricing = () => {
           <h2 className="text-3xl font-bold text-center mb-12">Frequently Asked Questions</h2>
           <div className="space-y-6">
             <div>
-              <h3 className="font-semibold mb-2">What counts as an "active invoice"?</h3>
+              <h3 className="font-semibold mb-2">Is signing up free?</h3>
               <p className="text-muted-foreground">
-                An active invoice is any invoice with status "Open" or "In Payment Plan" during the billing month. Each one uses 2 credits per monthly term. Invoices open at the start of the term are charged then; invoices settled later in the month are not charged again the next month.
+                {FREE_SIGNUP.line}
               </p>
             </div>
             <div>
-              <h3 className="font-semibold mb-2">What happens if I use more than my included credits?</h3>
+              <h3 className="font-semibold mb-2">Why do AI features use credits?</h3>
               <p className="text-muted-foreground">
-                Each extra invoice still uses {CREDITS_PER_INVOICE} credits. Those come from your prepaid credits first ({formatPrice(CREDIT_PRICING.prepaidPerCredit, { showCents: true })}/credit), then on-demand overage ({formatPrice(CREDIT_PRICING.overagePerCredit, { showCents: true })}/credit)—no surprise bills.
+                {FREE_SIGNUP.creditsLine} You only pay for the AI work you actually run.
+              </p>
+            </div>
+            <div>
+              <h3 className="font-semibold mb-2">How do I pre-purchase credits?</h3>
+              <p className="text-muted-foreground">
+                Open Billing in your account and choose how many credits to add. Pre-purchased credits cost {FREE_SIGNUP.prepaidPerCredit} each and are used before any on-demand usage at {formatPrice(CREDIT_PRICING.overagePerCredit, { showCents: true })} per credit.
+              </p>
+            </div>
+            <div>
+              <h3 className="font-semibold mb-2">Do I need a monthly plan?</h3>
+              <p className="text-muted-foreground">
+                No. There is no monthly plan to choose and no trial that runs out.
               </p>
             </div>
             <div>
               <h3 className="font-semibold mb-2">How much do additional team members cost?</h3>
               <p className="text-muted-foreground">
-                Each additional active user is billed at <strong>${SEAT_PRICING.monthlyPrice} per month</strong> (or <strong>${SEAT_PRICING.annualPrice} per year</strong> with annual billing—{Math.round(ANNUAL_DISCOUNT_RATE * 100)}% savings). The primary account owner is included free in your base plan. Additional team members (admins, members, viewers) are billable seats.
-              </p>
-            </div>
-            <div>
-              <h3 className="font-semibold mb-2">What's the difference between monthly and annual billing?</h3>
-              <p className="text-muted-foreground">
-                Annual billing gives you a <strong>{Math.round(ANNUAL_DISCOUNT_RATE * 100)}% discount</strong> on both your base plan and team seats. You're billed once per year instead of monthly. For example, the Starter plan is ${PLAN_CONFIGS.starter.monthlyPrice}/month or ${PLAN_CONFIGS.starter.annualPrice}/year (equivalent to ${PLAN_CONFIGS.starter.equivalentMonthly}/month).
-              </p>
-            </div>
-            <div>
-              <h3 className="font-semibold mb-2">Can I upgrade or downgrade anytime?</h3>
-              <p className="text-muted-foreground">
-                Yes, all plans are flexible. You can upgrade or downgrade anytime from your account settings. Changes take effect at the next billing cycle with prorated adjustments.
-              </p>
-            </div>
-            <div>
-              <h3 className="font-semibold mb-2">Do all plans include the same features?</h3>
-              <p className="text-muted-foreground">
-                Yes! All plans include full platform access—six AI agents, automation, dashboards, analytics, and support. The only difference is the monthly credit allowance and cost per credit.
-              </p>
-            </div>
-            <div>
-              <h3 className="font-semibold mb-2">Is there a free trial?</h3>
-              <p className="text-muted-foreground">
-                Yes! All plans come with a 7-day free trial with payment info. Trial includes 5 credits and full platform access. Auto-converts unless cancelled.
+                Each additional active user is billed at <strong>${SEAT_PRICING.monthlyPrice} per month</strong>. The account owner is always included free.
               </p>
             </div>
             <div>
@@ -952,11 +971,11 @@ const Pricing = () => {
         <div className="container mx-auto max-w-4xl text-center">
           <h2 className="text-3xl font-bold mb-6">Ready to Transform Your Revenue?</h2>
           <p className="text-xl text-muted-foreground mb-8">
-            Start your free trial and let our AI-native Revenue Intelligence platform review every contract for completeness and surface risk before it costs you.
+            Sign up free and let our AI-native Revenue Intelligence platform review every contract for completeness and surface risk before it costs you.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button size="lg" onClick={() => handlePlanClick("growth")}>
-              Start Free Trial
+            <Button size="lg" onClick={() => navigate("/signup")}>
+              {FREE_SIGNUP.cta}
             </Button>
             <Button size="lg" variant="outline" onClick={() => navigate("/contact-us")}>
               Book a Demo

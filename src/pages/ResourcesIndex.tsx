@@ -317,7 +317,7 @@ const ResourcesIndex = () => {
                 Book a Demo
               </Button>
               <Button size="lg" variant="outline" onClick={() => navigate("/signup")}>
-                Start Free Trial
+                Get Started Free
               </Button>
             </div>
           </div>

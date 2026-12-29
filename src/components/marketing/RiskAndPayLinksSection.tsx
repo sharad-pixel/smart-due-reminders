@@ -34,7 +34,7 @@ const fadeUp = {
 export default function RiskAndPayLinksSection({
   audienceLabel = "For every account, every invoice, every customer",
   ctaHref = "/signup",
-  ctaLabel = "Start Free Trial",
+  ctaLabel = "Get Started Free",
 }: RiskAndPayLinksSectionProps) {
   return (
     <section className="py-20 px-4 bg-gradient-to-b from-background to-muted/30">

@@ -626,7 +626,7 @@ const CollectionsAssessmentResults = ({
           >
             <h3 className="text-xl font-bold">{gptResult.cta?.headline || "Ready to act on these insights?"}</h3>
             <Button size="lg" onClick={() => (window.location.href = "/signup")}>
-              {gptResult.cta?.button_text || "Start Free Trial"}
+              {gptResult.cta?.button_text || "Get Started Free"}
               <ArrowRight className="h-4 w-4 ml-2" />
             </Button>
           </motion.div>

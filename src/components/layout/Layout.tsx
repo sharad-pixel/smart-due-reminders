@@ -28,7 +28,6 @@ import { useUserAlerts } from "@/hooks/useUserAlerts";
 import { useNotifications } from "@/hooks/useNotifications";
 import { AlertNotifications } from "@/components/alerts/AlertNotifications";
 import { RequireSubscription } from "@/components/billing/RequireSubscription";
-import { TrialBanner } from "@/components/billing/TrialBanner";
 import { AccountLockoutBanner } from "@/components/accounts/AccountLockoutBanner";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 
@@ -202,7 +201,6 @@ const Layout = ({ children }: LayoutProps) => {
 
   return (
     <RequireSubscription>
-      <TrialBanner placement="flow" />
       <SidebarProvider>
         <div className="flex min-h-0 w-full min-w-0 bg-background overflow-x-clip">
           <AppSidebar
