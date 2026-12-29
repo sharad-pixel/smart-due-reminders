@@ -116,5 +116,5 @@
 - [x] Read-only merchant verification found two active live $49 Solo Pro subscriptions for Katy Chanana with paid latest invoices; retain them pending owner decision.
 - [x] Set both Katy Chanana subscriptions to cancel at paid-term end; Stripe confirmed both flags true and continued active paid terms, with no refund/history changes.
 
-- [x] Brand all signups as free with pre-purchased AI credits; free accounts keep access; monthly plans hidden on Pricing (pending owner answers).
-- [ ] Waiting on owner: whether invoices and live contracts stop using credits; in-app plan and checkout pages still describe a 7-day trial until the monthly-plan answer.
+- [x] Brand all signups as free with pre-purchased AI credits; free accounts keep access with no time limit.
+- [x] Keep $49–$699 monthly plans as optional AI-credit bundles; invoice/live-contract tracking is free, only AI work consumes credits, and new checkout has no trial. Updated metering, usage displays, help content and admin views; 177 domain tests, 35 UI tests and isolated SQL checks passed, with signed-in pricing/signup/billing browser checks.

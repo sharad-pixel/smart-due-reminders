@@ -1,7 +1,7 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { invokeFunction, isImpersonating } from '@/lib/supportImpersonation';
+import { isImpersonating } from '@/lib/supportImpersonation';
 import { Loader2 } from 'lucide-react';
 import { TeamMemberLockoutModal } from '@/components/security/TeamMemberLockoutModal';
 import { useAccess } from '@/contexts/AccessContext';
@@ -11,7 +11,7 @@ interface RequireSubscriptionProps {
 }
 
 /**
- * OPTIMIZED: Gates access to the app for users without an active subscription or valid trial.
+ * OPTIMIZED: Keeps failed-payment accounts locked while allowing free accounts unlimited access.
  * 
  * Uses AccessContext to cache verification state and avoid redundant checks on every route change.
  * Only performs full verification on:
@@ -89,7 +89,7 @@ export function RequireSubscription({ children }: RequireSubscriptionProps) {
       return;
     }
 
-    // Support impersonation: bypass subscription/trial/email-verification gates.
+    // Support impersonation: bypass billing/email-verification gates.
     // Support agents need to see the customer's workspace exactly as the customer
     // would, including when the customer's own subscription is blocked. Billing
     // actions are still enforced read-only at the action layer.
@@ -99,8 +99,7 @@ export function RequireSubscription({ children }: RequireSubscriptionProps) {
       return;
     }
 
-    // Shared demo account has no invoice limits, no trial expiry, and no
-    // email-verification requirement. It's used for public product demos.
+    // Shared demo account has no invoice limits and no email-verification requirement. It's used for public product demos.
     const isDemoUser = user.email?.toLowerCase() === 'demo@recouply.ai';
     if (isDemoUser) {
       setPathChecked(true);
@@ -128,21 +127,6 @@ export function RequireSubscription({ children }: RequireSubscriptionProps) {
     if (hasAccess) {
       setPathChecked(true);
       setShouldRender(true);
-      return;
-    }
-
-    // Check trial validity for non-team members
-    if (!isTeamMember) {
-      checkTrialValidity(user.id, profile).then(trialValid => {
-        if (trialValid) {
-          setPathChecked(true);
-          setShouldRender(true);
-        } else {
-          navigate('/upgrade', { replace: true });
-          setPathChecked(true);
-          setShouldRender(false);
-        }
-      });
       return;
     }
 
@@ -185,60 +169,4 @@ export function RequireSubscription({ children }: RequireSubscriptionProps) {
   }
 
   return <>{children}</>;
-}
-
-/**
- * Check if user is within their free trial limits (7 days, 5 invoices)
- */
-async function checkTrialValidity(
-  _userId: string, 
-  profile: { 
-    subscription_status?: string | null;
-    trial_ends_at?: string | null;
-    created_at?: string | null;
-  } | null
-): Promise<boolean> {
-  if (!profile) return false;
-  
-  // Only check trial for users without active subscriptions
-  const status = profile.subscription_status;
-  if (status === 'active') {
-    return true;
-  }
-
-  // Check trial time limit
-  const trialEndsAt = profile.trial_ends_at;
-  const createdAt = profile.created_at;
-  
-  if (trialEndsAt) {
-    const trialEnds = new Date(trialEndsAt);
-    if (trialEnds <= new Date()) {
-      return false;
-    }
-  } else if (createdAt) {
-    const accountCreated = new Date(createdAt);
-    const trialEnds = new Date(accountCreated.getTime() + 7 * 24 * 60 * 60 * 1000);
-    if (trialEnds <= new Date()) {
-      return false;
-    }
-  }
-
-  // Check invoice usage limit (5 invoices during trial) - cached in React Query
-  try {
-    const { data: usageData } = await invokeFunction('get-monthly-usage');
-    
-    if (usageData) {
-      const totalUsed = (usageData.includedInvoicesUsed || 0) + (usageData.overageInvoices || 0);
-      const trialLimit = 5;
-      
-      if (totalUsed >= trialLimit) {
-        return false;
-      }
-    }
-  } catch (error) {
-    console.error('[RequireSubscription] Error checking invoice usage:', error);
-    return true;
-  }
-
-  return true;
 }

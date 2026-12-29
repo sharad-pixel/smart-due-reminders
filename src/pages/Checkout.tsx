@@ -17,7 +17,7 @@ const STRIPE_PLANS = [
     priceId: STRIPE_PRICES.monthly.launch,
     productId: STRIPE_PRODUCTS.launch,
     price: PLAN_CONFIGS.launch.monthlyPrice,
-    description: `${PLAN_CONFIGS.launch.creditAllotment} credits/month — Live Contracts $5/contract/mo add-on`,
+    description: `${PLAN_CONFIGS.launch.creditAllotment} monthly AI credits · Free invoice and live-contract tracking`,
     features: PLAN_CONFIGS.launch.features,
   },
   {
@@ -26,7 +26,7 @@ const STRIPE_PLANS = [
     priceId: STRIPE_PRICES.monthly.starter,
     productId: STRIPE_PRODUCTS.starter,
     price: PLAN_CONFIGS.starter.monthlyPrice,
-    description: `${PLAN_CONFIGS.starter.creditAllotment} credits/month · ${PLAN_CONFIGS.starter.includedContracts} live contracts included`,
+    description: `${PLAN_CONFIGS.starter.creditAllotment} monthly AI credits · Free invoice and live-contract tracking`,
     features: PLAN_CONFIGS.starter.features,
   },
   {
@@ -35,7 +35,7 @@ const STRIPE_PLANS = [
     priceId: STRIPE_PRICES.monthly.growth,
     productId: STRIPE_PRODUCTS.growth,
     price: PLAN_CONFIGS.growth.monthlyPrice,
-    description: `${PLAN_CONFIGS.growth.creditAllotment} credits/month · ${PLAN_CONFIGS.growth.includedContracts} live contracts included`,
+    description: `${PLAN_CONFIGS.growth.creditAllotment} monthly AI credits · Free invoice and live-contract tracking`,
     features: PLAN_CONFIGS.growth.features,
   },
   {
@@ -44,7 +44,7 @@ const STRIPE_PLANS = [
     priceId: STRIPE_PRICES.monthly.professional,
     productId: STRIPE_PRODUCTS.professional,
     price: PLAN_CONFIGS.professional.monthlyPrice,
-    description: `${PLAN_CONFIGS.professional.creditAllotment} credits/month · ${PLAN_CONFIGS.professional.includedContracts} live contracts included`,
+    description: `${PLAN_CONFIGS.professional.creditAllotment} monthly AI credits · Free invoice and live-contract tracking`,
     features: PLAN_CONFIGS.professional.features,
   },
 ];
@@ -146,14 +146,14 @@ const Checkout = () => {
       <div className="w-full max-w-2xl">
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold text-primary mb-2">Recouply.ai</h1>
-          <p className="text-muted-foreground">Complete your plan setup</p>
+          <p className="text-muted-foreground">Choose an optional AI credit bundle</p>
         </div>
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl">Start Your Free Trial</CardTitle>
+            <CardTitle className="text-2xl">Optional AI Credit Bundle</CardTitle>
             <CardDescription>
-              You're starting a 7-day free trial of the {plan.name} plan
+              Your account stays free. The {plan.name} bundle adds monthly AI credits.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -161,7 +161,7 @@ const Checkout = () => {
               <div className="flex items-baseline justify-between mb-4">
                 <div>
                   <h3 className="text-2xl font-bold">{plan.name}</h3>
-                  <p className="text-sm text-muted-foreground">7-day free trial, then:</p>
+                  <p className="text-sm text-muted-foreground">Free account plus:</p>
                 </div>
                 <div className="text-right">
                   <div className="text-3xl font-bold">${plan.price}</div>
@@ -180,9 +180,9 @@ const Checkout = () => {
             </div>
 
             <div className="space-y-3 text-sm text-muted-foreground">
-              <p>✓ Your card will not be charged during the 7-day trial</p>
+              <p>✓ Invoice and live-contract tracking is free</p>
               <p>✓ Cancel anytime from your account settings</p>
-              <p>✓ After trial, ${plan.price}/month unless canceled</p>
+              <p>✓ This optional bundle is ${plan.price}/month until canceled</p>
             </div>
 
             <Button
@@ -197,7 +197,7 @@ const Checkout = () => {
                   Opening Checkout...
                 </>
               ) : (
-                "Continue to Payment"
+                "Choose AI Credit Bundle"
               )}
             </Button>
 

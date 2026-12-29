@@ -126,7 +126,7 @@ const BillingSection = ({ profile, canManageBilling, onRefresh, isTeamMember = f
           baseAllowance: data.base_credit_allowance ?? data.included_allowance ?? 0,
           liveContractBoost: data.live_contract_credit_boost || 0,
           activeLiveContracts: data.active_live_contracts || 0,
-          creditsPerLiveContract: data.credits_per_live_contract || 5,
+          creditsPerLiveContract: data.credits_per_live_contract || 0,
           overageCount: data.overage_invoices || 0,
           remaining: data.remaining_quota || 0,
         });
@@ -349,7 +349,7 @@ const BillingSection = ({ profile, canManageBilling, onRefresh, isTeamMember = f
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <TrendingUp className="h-4 w-4 text-muted-foreground" />
-                <span className="font-medium">Monthly Credit Usage</span>
+                <span className="font-medium">Monthly AI Credit Usage</span>
               </div>
               <Badge variant="outline" className="capitalize">
                 {adminOverride ? 'Admin override' : currentPlan}
@@ -360,8 +360,8 @@ const BillingSection = ({ profile, canManageBilling, onRefresh, isTeamMember = f
               <div className="flex justify-between text-sm">
                 <span className="font-medium">
                   {usageData.allowance >= 999999
-                    ? `${usageData.includedUsed.toLocaleString()} credits used · Unlimited`
-                    : `${usageData.includedUsed.toLocaleString()} / ${usageData.allowance.toLocaleString()} credits`}
+                    ? `${usageData.includedUsed.toLocaleString()} AI credits used · Unlimited`
+                    : `${usageData.includedUsed.toLocaleString()} / ${usageData.allowance.toLocaleString()} AI credits`}
                 </span>
                 <span className="text-muted-foreground">
                   {usageData.allowance >= 999999 ? 'No cap' : `${usageData.remaining.toLocaleString()} remaining`}
@@ -375,18 +375,18 @@ const BillingSection = ({ profile, canManageBilling, onRefresh, isTeamMember = f
 
 
               <p className="text-xs text-muted-foreground">
-                1 invoice processed = 2 credits · {usageData.creditsPerLiveContract} credits/month allocated per active Live Contract.
+                Invoice and live-contract tracking is free. Credits are used only for AI work.
               </p>
 
               {usageData.activeLiveContracts > 0 && (
                 <div className="text-xs text-muted-foreground border-t pt-2 mt-2 space-y-0.5">
                   <div className="flex justify-between">
-                    <span>Plan base allotment</span>
+                    <span>Monthly AI credit bundle</span>
                     <span className="font-medium text-foreground">{usageData.baseAllowance.toLocaleString()} credits</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Live Contracts boost ({usageData.activeLiveContracts} × {usageData.creditsPerLiveContract})</span>
-                    <span className="font-medium text-foreground">+{usageData.liveContractBoost.toLocaleString()} credits</span>
+                    <span>Live contracts tracked</span>
+                    <span className="font-medium text-foreground">{usageData.activeLiveContracts} · Free</span>
                   </div>
                 </div>
               )}
@@ -410,7 +410,7 @@ const BillingSection = ({ profile, canManageBilling, onRefresh, isTeamMember = f
             
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="font-semibold">Upgrade Your Plan</h3>
+                <h3 className="font-semibold">Choose an AI Credit Bundle</h3>
                 <div className="flex items-center gap-2">
                   <Label htmlFor="billing-toggle" className="text-sm text-muted-foreground">
                     Monthly
@@ -463,10 +463,10 @@ const BillingSection = ({ profile, canManageBilling, onRefresh, isTeamMember = f
                             <span className="text-sm font-normal text-muted-foreground">/month</span>
                           </p>
                           <p className="text-sm text-muted-foreground">
-                            {config.creditAllotment.toLocaleString()} credits/month · {config.includedContracts > 0 ? `${config.includedContracts} Live Contracts included` : 'Live Contracts add-on'} · {config.includedSeats} seat{config.includedSeats === 1 ? '' : 's'}
+                            {config.creditAllotment.toLocaleString()} AI credits/month · Free invoice & contract tracking · {config.includedSeats} seat{config.includedSeats === 1 ? '' : 's'}
                           </p>
                           <p className="text-xs text-muted-foreground mt-1">
-                            +5 credits/mo per active Live Contract · Overage: $0.80 pre-paid / $1.00 on-demand
+                            Additional AI credits: $0.80 pre-paid / $1.00 on-demand · Tracking is free
                           </p>
                         </div>
                         <Button
@@ -478,7 +478,7 @@ const BillingSection = ({ profile, canManageBilling, onRefresh, isTeamMember = f
                             <Loader2 className="h-4 w-4 animate-spin" />
                           ) : (
                             <>
-                              Upgrade
+                              Choose Bundle
                               <ArrowRight className="h-4 w-4 ml-2" />
                             </>
                           )}

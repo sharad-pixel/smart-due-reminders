@@ -11,7 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 import SaaSBenefits from "@/components/SaaSBenefits";
 import RiskAndPayLinksSection from "@/components/marketing/RiskAndPayLinksSection";
-import { PLAN_CONFIGS, CREDIT_PRICING, LIVE_CONTRACTS_PRICING } from "@/lib/subscriptionConfig";
+import { PLAN_CONFIGS, CREDIT_PRICING } from "@/lib/subscriptionConfig";
 
 const SaaS = () => {
   const navigate = useNavigate();
@@ -273,13 +273,11 @@ Most importantly, customer relationships remain strong. Professional, courteous 
             <CardContent className="pt-8 pb-8">
               <div className="grid md:grid-cols-2 gap-6 items-center">
                 <div>
-                  <h3 className="text-2xl font-bold mb-2">Credit-based pricing that scales with revenue</h3>
+                  <h3 className="text-2xl font-bold mb-2">Free tracking with optional AI credit bundles</h3>
                   <p className="text-muted-foreground">
-                    Starter starts at ${PLAN_CONFIGS.starter.monthlyPrice}/mo with {PLAN_CONFIGS.starter.creditAllotment} credits included.
-                    Growth at ${PLAN_CONFIGS.growth.monthlyPrice}/mo unlocks {PLAN_CONFIGS.growth.creditAllotment} credits and
-                    {" "}{PLAN_CONFIGS.growth.includedContracts} Live Contracts. Overage credits at
+                    Starter starts at ${PLAN_CONFIGS.starter.monthlyPrice}/mo with {PLAN_CONFIGS.starter.creditAllotment} monthly AI credits.
+                    Growth at ${PLAN_CONFIGS.growth.monthlyPrice}/mo unlocks {PLAN_CONFIGS.growth.creditAllotment} monthly AI credits. Additional AI credits at
                     {" "}${CREDIT_PRICING.prepaidPerCredit.toFixed(2)} pre-paid / ${CREDIT_PRICING.overagePerCredit.toFixed(2)} on-demand.
-                    Add Live Contracts at ${LIVE_CONTRACTS_PRICING.pricePerContractPerMonth.toFixed(2)}/contract/mo.
                   </p>
                 </div>
                 <div className="flex md:justify-end">

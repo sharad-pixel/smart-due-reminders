@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAccountId } from '@/hooks/useAccountId';
 import { invokeFunction } from '@/lib/supportImpersonation';
-import { type PlanType, PLAN_CONFIGS, TRIAL_CONFIG } from '@/lib/subscriptionConfig';
+import { type PlanType, PLAN_CONFIGS } from '@/lib/subscriptionConfig';
 import { useQueryClient } from '@tanstack/react-query';
 import { sharedSubscriptionRequest } from '@/lib/sharedSubscriptionRequest';
 
@@ -26,7 +26,7 @@ interface SubscriptionState {
   refresh: () => Promise<void>;
 }
 
-const TRIAL_INVOICE_LIMIT = TRIAL_CONFIG.invoiceLimit; // 5 invoices during trial
+const FREE_INVOICE_LIMIT = -1; // Invoice tracking is free and unlimited
 const FREE_MAX_AGENTS = 6;
 
 /**
@@ -34,15 +34,15 @@ const FREE_MAX_AGENTS = 6;
  * 
  * - Account owners have their own subscription
  * - Team members inherit account owner's subscription
- * - Trial is 7 days with 5 invoice limit
- * - Trial auto-converts to Starter unless cancelled
+ * - Free accounts keep access with no time limit
+ * - Monthly plans are optional AI-credit bundles
  */
 export function useSubscription(): SubscriptionState {
   const queryClient = useQueryClient();
   const [isLoading, setIsLoading] = useState(true);
   const [plan, setPlan] = useState<PlanType>('free');
   const [subscriptionStatus, setSubscriptionStatus] = useState<string>('inactive');
-  const [invoiceLimit, setInvoiceLimit] = useState<number>(TRIAL_INVOICE_LIMIT);
+  const [invoiceLimit, setInvoiceLimit] = useState<number>(FREE_INVOICE_LIMIT);
   const [maxAgents, setMaxAgents] = useState<number>(FREE_MAX_AGENTS);
   const [isTrial, setIsTrial] = useState(false);
   const [hasUsedTrial, setHasUsedTrial] = useState(false);
@@ -51,7 +51,7 @@ export function useSubscription(): SubscriptionState {
   const [billingInterval, setBillingInterval] = useState<'month' | 'year' | null>(null);
   const [isAccountOwner, setIsAccountOwner] = useState(true);
   const [canUpgrade, setCanUpgrade] = useState(true);
-  const [trialInvoiceLimit] = useState(TRIAL_INVOICE_LIMIT);
+  const [trialInvoiceLimit] = useState(FREE_INVOICE_LIMIT);
   const { accountId, userId, isTeamMember, isLoading: accountIdLoading } = useAccountId();
 
   const getFallbackOwnerProfile = useCallback(async (isOwner: boolean, effectiveAccountId: string) => {
@@ -180,8 +180,8 @@ export function useSubscription(): SubscriptionState {
     // Check if in trial
     if (isTrialing && computedTrialEnd) {
       setIsTrial(true);
-      // During trial, limit to 5 invoices
-      setInvoiceLimit(TRIAL_INVOICE_LIMIT);
+      // Legacy trials do not limit free invoice tracking
+      setInvoiceLimit(FREE_INVOICE_LIMIT);
       setMaxAgents(FREE_MAX_AGENTS);
     } else {
       setIsTrial(false);
@@ -190,12 +190,12 @@ export function useSubscription(): SubscriptionState {
       if (planType !== 'free' && profile.subscription_status === 'active') {
         const config = PLAN_CONFIGS[planType as keyof typeof PLAN_CONFIGS];
         if (config) {
-          setInvoiceLimit(profile.invoice_limit || config.invoiceLimit);
+          setInvoiceLimit(-1);
           setMaxAgents(config.maxAgents);
         }
       } else {
-        // Free/inactive users get trial limits
-        setInvoiceLimit(TRIAL_INVOICE_LIMIT);
+        // Free/inactive users have unlimited invoice tracking
+        setInvoiceLimit(FREE_INVOICE_LIMIT);
         setMaxAgents(FREE_MAX_AGENTS);
       }
     }

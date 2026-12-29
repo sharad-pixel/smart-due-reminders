@@ -380,7 +380,7 @@ const RoiCalculator = () => {
             <div>
               <div className="font-semibold text-foreground mb-1">Staff comparison</div>
               Fully-loaded collector cost benchmarked at $85K/yr (US mid-market).
-              Recouply scales with invoice volume at $1.99 per invoice/mo.
+              Recouply tracks invoices free; optional AI credits are $0.80 pre-paid or $1.00 on-demand.
             </div>
           </div>
           <p className="text-xs text-muted-foreground mt-6">

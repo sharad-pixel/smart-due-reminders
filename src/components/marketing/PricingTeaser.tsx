@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { Check, ArrowRight, Sparkles } from "lucide-react";
-import { PLAN_CONFIGS, CREDIT_PRICING, LIVE_CONTRACTS_PRICING, SEAT_PRICING, formatPrice } from "@/lib/subscriptionConfig";
+import { PLAN_CONFIGS, CREDIT_PRICING, SEAT_PRICING, formatPrice } from "@/lib/subscriptionConfig";
 
 // Credit-economy plans (Launch shown via "See all plans" link)
 const plans = [
@@ -68,7 +68,7 @@ const PricingTeaser = () => {
             The Order to Cash Operating Model — for less than one employee
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto text-lg">
-            Recouply.ai scales with you — start at ${PLAN_CONFIGS.launch.monthlyPrice}/mo with {PLAN_CONFIGS.launch.creditAllotment} credits included. Add Live Contracts at ${LIVE_CONTRACTS_PRICING.pricePerContractPerMonth.toFixed(2)}/contract/mo.{" "}
+            Sign up free with no time limit. Optional monthly bundles start at ${PLAN_CONFIGS.launch.monthlyPrice}/mo with {PLAN_CONFIGS.launch.creditAllotment} AI credits. Invoice and live-contract tracking is free.{" "}
             <button
               onClick={() => navigate("/pricing")}
               className="text-primary font-semibold hover:underline underline-offset-4"
@@ -107,7 +107,7 @@ const PricingTeaser = () => {
                     <span className="text-muted-foreground">/mo</span>
                   </div>
                   <p className="text-sm text-muted-foreground mt-2">
-                    {plan.credits} credits/mo{plan.contracts > 0 ? ` · ${plan.contracts} live contracts` : ""}
+                    {plan.credits} AI credits/mo · Free tracking
                   </p>
                 </div>
 
@@ -131,7 +131,7 @@ const PricingTeaser = () => {
                   className="w-full"
                   onClick={() => navigate("/pricing")}
                 >
-                  Start Recovering
+                  Choose Bundle
                 </Button>
               </div>
             </div>
@@ -140,7 +140,7 @@ const PricingTeaser = () => {
 
         <div className="text-center mt-8">
           <p className="text-sm text-muted-foreground mb-4">
-            Overage credits: <span className="font-semibold">{formatPrice(CREDIT_PRICING.prepaidPerCredit, { showCents: true })} pre-paid / {formatPrice(CREDIT_PRICING.overagePerCredit, { showCents: true })} on-demand</span> · Extra seats: <span className="font-semibold">{formatPrice(SEAT_PRICING.monthlyPrice)}/user/mo</span> · Live Contracts: <span className="font-semibold">{formatPrice(LIVE_CONTRACTS_PRICING.pricePerContractPerMonth, { showCents: true })}/contract/mo</span>
+            Additional AI credits: <span className="font-semibold">{formatPrice(CREDIT_PRICING.prepaidPerCredit, { showCents: true })} pre-paid / {formatPrice(CREDIT_PRICING.overagePerCredit, { showCents: true })} on-demand</span> · Invoice & live-contract tracking: <span className="font-semibold">Free</span> · Extra seats: <span className="font-semibold">{formatPrice(SEAT_PRICING.monthlyPrice)}/user/mo</span>
           </p>
           <Button variant="ghost" onClick={() => navigate("/pricing")} className="group">
             View Full Pricing Details

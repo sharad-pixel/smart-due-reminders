@@ -66,7 +66,7 @@ export default function CreditActivityStatement({ month }: { month: string }) {
         ))}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
-        <span>AI, document scanning and report charges this term. Invoice and live-contract credits are under Term credits.</span>
+        <span>AI, document scanning and report charges this term. Invoice and live-contract tracking is free; historical charges remain visible for audit.</span>
         <Button variant="outline" size="sm" onClick={exportCsv} disabled={!rows.length}><Download className="mr-1 h-4 w-4" />Export CSV</Button>
       </div>
       {!top.length ? <p className="py-4 text-sm text-muted-foreground">No credit activity for this month.</p> : <>

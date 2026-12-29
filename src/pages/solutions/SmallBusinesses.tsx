@@ -11,7 +11,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 import RiskAndPayLinksSection from "@/components/marketing/RiskAndPayLinksSection";
-import { PLAN_CONFIGS, CREDIT_PRICING, LIVE_CONTRACTS_PRICING } from "@/lib/subscriptionConfig";
+import { PLAN_CONFIGS, CREDIT_PRICING } from "@/lib/subscriptionConfig";
 
 const SmallBusinesses = () => {
   const navigate = useNavigate();
@@ -264,12 +264,11 @@ Most importantly, you'll maintain the customer relationships you've worked so ha
             <CardContent className="pt-8 pb-8">
               <div className="grid md:grid-cols-2 gap-6 items-center">
                 <div>
-                  <h3 className="text-2xl font-bold mb-2">Credit-based pricing sized for small business</h3>
+                  <h3 className="text-2xl font-bold mb-2">Free tracking with optional AI credit bundles</h3>
                   <p className="text-muted-foreground">
-                    Launch starts at ${PLAN_CONFIGS.launch.monthlyPrice}/mo with {PLAN_CONFIGS.launch.creditAllotment} credits included — perfect for owner-operators.
-                    Starter at ${PLAN_CONFIGS.starter.monthlyPrice}/mo unlocks {PLAN_CONFIGS.starter.creditAllotment} credits and {PLAN_CONFIGS.starter.includedContracts} Live Contracts as you grow.
-                    Overage credits at ${CREDIT_PRICING.prepaidPerCredit.toFixed(2)} pre-paid / ${CREDIT_PRICING.overagePerCredit.toFixed(2)} on-demand.
-                    Add Live Contracts at ${LIVE_CONTRACTS_PRICING.pricePerContractPerMonth.toFixed(2)}/contract/mo.
+                    Launch starts at ${PLAN_CONFIGS.launch.monthlyPrice}/mo with {PLAN_CONFIGS.launch.creditAllotment} monthly AI credits — perfect for owner-operators.
+                    Starter at ${PLAN_CONFIGS.starter.monthlyPrice}/mo unlocks {PLAN_CONFIGS.starter.creditAllotment} monthly AI credits as you grow.
+                    Additional AI credits at ${CREDIT_PRICING.prepaidPerCredit.toFixed(2)} pre-paid / ${CREDIT_PRICING.overagePerCredit.toFixed(2)} on-demand. Invoice and live-contract tracking is free.
                   </p>
                 </div>
                 <div className="flex md:justify-end">

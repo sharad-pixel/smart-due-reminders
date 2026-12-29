@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { PLAN_CONFIGS, ANNUAL_DISCOUNT_RATE, formatPrice, SEAT_PRICING, CREDIT_PRICING, CREDITS_PER_INVOICE, costPerCredit, savingsVsBase } from "@/lib/subscriptionConfig";
+import { PLAN_CONFIGS, ANNUAL_DISCOUNT_RATE, formatPrice, SEAT_PRICING, CREDIT_PRICING, costPerCredit, savingsVsBase } from "@/lib/subscriptionConfig";
 
 const Upgrade = () => {
   const navigate = useNavigate();
@@ -135,8 +135,7 @@ const Upgrade = () => {
     );
   }
 
-  // Check if this is a new user without any prior trial/subscription (new signup flow)
-  // Users who have already used their trial should NOT see the "Start Your Free Trial" banner
+  // Identify a new free account. Plans are optional AI-credit bundles.
   const hasAnyTrial = isTrial || subscriptionStatus === 'trialing' || !!trialEndsAt;
   const isNewUser = currentPlan === 'free' &&
                     (!subscriptionStatus || subscriptionStatus === 'inactive') &&
@@ -236,24 +235,17 @@ const Upgrade = () => {
   const seatPrice = isAnnual ? SEAT_PRICING.annualPrice : SEAT_PRICING.monthlyPrice;
   const totalSeatCost = additionalSeats * seatPrice;
 
-  // Calculate days remaining in trial
-  const trialDaysRemaining = trialEndsAt ? Math.max(0, Math.ceil((new Date(trialEndsAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24))) : null;
-
   return (
     <Layout>
       <div className="container mx-auto max-w-6xl py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">
-            {isNewUser ? "Select Your Plan" : isOnFreePlan ? "Upgrade Your Plan" : "Manage Your Plan"}
+            {isNewUser ? "Optional AI Credit Bundles" : isOnFreePlan ? "Choose an AI Credit Bundle" : "Manage Your AI Credit Bundle"}
           </h1>
           <p className="text-muted-foreground">
-            {isNewUser
-              ? "Your account is free. A plan is optional; you can also pre-purchase credits for AI features in Billing."
-              : isTrialing
-                ? "Select a plan to continue using Recouply.ai after your trial ends."
-                : isOnFreePlan 
-                  ? "Unlock more invoices and features with a paid plan."
-                  : `You're on the ${currentPlan} plan`}
+            {isNewUser || isOnFreePlan
+              ? "Your account is free with no time limit. Choose a bundle only for monthly AI credits, or pre-purchase credits in Billing."
+              : `You're on the ${currentPlan} AI credit bundle`}
           </p>
         </div>
 
@@ -270,25 +262,6 @@ const Upgrade = () => {
           </Alert>
         )}
         
-        {/* Active trial users see countdown instead of "free trial" messaging */}
-        {isTrialing && !isNewUser && trialDaysRemaining !== null && (
-          <Alert className={`mb-8 ${trialDaysRemaining <= 2 ? 'border-red-500/50 bg-red-50 dark:bg-red-950/20' : 'border-primary/50 bg-primary/5'}`}>
-            <Zap className={`h-4 w-4 ${trialDaysRemaining <= 2 ? 'text-red-600' : 'text-primary'}`} />
-            <AlertTitle className={trialDaysRemaining <= 2 ? 'text-red-800 dark:text-red-200' : ''}>
-              {trialDaysRemaining <= 0 
-                ? "Trial Expired" 
-                : `${trialDaysRemaining} Day${trialDaysRemaining !== 1 ? 's' : ''} Remaining in Trial`}
-            </AlertTitle>
-            <AlertDescription className={trialDaysRemaining <= 2 ? 'text-red-700 dark:text-red-300' : ''}>
-              {trialDaysRemaining <= 0 
-                ? "Your trial has expired. Please select a plan to continue using Recouply.ai."
-                : trialEndDate 
-                  ? `Your trial ends on ${trialEndDate}. Select a plan below to continue using Recouply.ai when your trial ends.`
-                  : 'Select a plan below to continue using Recouply.ai when your trial ends.'}
-            </AlertDescription>
-          </Alert>
-        )}
-
         {/* Current Subscription Card */}
         {hasActiveSubscription && (
           <Card className="mb-8 border-primary/50 bg-primary/5">
@@ -398,7 +371,7 @@ const Upgrade = () => {
                     )}
                   </div>
                   <CardDescription className="mt-2">
-                    {plan.creditAllotment.toLocaleString()} credits/month (about {plan.invoiceLimit.toLocaleString()} invoices)
+                    {plan.creditAllotment.toLocaleString()} AI credits/month
                     <span className="block text-xs">
                       {formatPrice(costPerCredit(plan), { showCents: true })} per credit
                       {savingsVsBase(plan) > 0 && <span className="ml-1 text-green-600">· Save {savingsVsBase(plan)}% vs Launch</span>}
@@ -417,7 +390,7 @@ const Upgrade = () => {
                   </ul>
                   
                   <div className="text-xs text-muted-foreground mb-4 p-2 bg-muted/50 rounded">
-                    <p>Extra invoices: {CREDITS_PER_INVOICE} credits each ({formatPrice(CREDIT_PRICING.prepaidPerCredit, { showCents: true })} prepaid / {formatPrice(CREDIT_PRICING.overagePerCredit, { showCents: true })} on demand)</p>
+                    <p>Invoice & live-contract tracking: free · Additional AI credits: {formatPrice(CREDIT_PRICING.prepaidPerCredit, { showCents: true })} prepaid / {formatPrice(CREDIT_PRICING.overagePerCredit, { showCents: true })} on demand</p>
                     <p>+{formatPrice(seatPrice)}/seat{isAnnual ? '/year' : '/month'}</p>
                   </div>
                   
@@ -437,7 +410,7 @@ const Upgrade = () => {
                     ) : hasActiveSubscription ? (
                       "Switch Plan"
                     ) : (
-                      "Subscribe Now"
+                      "Choose Bundle"
                     )}
                   </Button>
                 </CardContent>
@@ -521,7 +494,7 @@ const Upgrade = () => {
               Enterprise / Custom
             </CardTitle>
             <CardDescription>
-              For high-volume operations with unlimited invoices
+              For high-volume AI usage with custom monthly credit bundles
             </CardDescription>
           </CardHeader>
           <CardContent>

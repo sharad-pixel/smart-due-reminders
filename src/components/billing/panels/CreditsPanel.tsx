@@ -21,7 +21,7 @@ const PACKS = [
 ];
 
 /**
- * Platform Credits panel — used inside the unified Subscription & Billing page.
+ * AI Credits panel — used inside the unified Subscription & Billing page.
  * Extracted from the old standalone /billing/asc606-credits page.
  */
 export default function CreditsPanel() {
@@ -119,16 +119,16 @@ export default function CreditsPanel() {
       <div>
         <h2 className="text-xl font-bold flex items-center gap-2">
           <Sparkles className="h-5 w-5 text-primary" />
-          Platform Credits
+          AI Credits
         </h2>
         <p className="text-sm text-muted-foreground mt-1">
-          One wallet, used across paid services. Pre-purchase at <strong>$0.80 / credit</strong> (20% off the $1.00 post-paid rate).
+          One wallet for AI work with third-party costs. Pre-purchase at <strong>$0.80 / credit</strong> (20% off the $1.00 post-paid rate).
         </p>
         <ul className="text-xs text-muted-foreground mt-2 list-disc pl-5 space-y-0.5">
           <li><strong>ASC 606 GAAP Revenue Risk Assessment</strong> — 10 credits per contract</li>
           <li><strong>AI Smart Ingestion / OCR</strong> — 1 credit per page processed</li>
           <li><strong>AI report refreshes</strong> — 1 credit per report refresh; cached reports have no refresh charge</li>
-          <li><strong>Monthly invoice usage</strong> — 2 credits per counted invoice; included plan credits are used first</li>
+          <li><strong>Invoice and live-contract tracking</strong> — free; no credits are consumed</li>
           <li>Additional paid services as they launch</li>
         </ul>
       </div>
@@ -136,8 +136,8 @@ export default function CreditsPanel() {
       {/* Wallet card */}
       <Card>
         <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-          <Stat label="Monthly plan credits remaining" value={planCredits ? `${planCredits.remaining} credits` : "Unavailable"} sub={planCredits ? `${planCredits.used} of ${planCredits.allowance} used this term` : "Refresh to load plan usage"} />
-          <Stat label="Prepaid wallet balance" value={`${balance.toFixed(0)} credits`} sub="Used after included plan credits" />
+          <Stat label="Monthly AI credits remaining" value={planCredits ? `${planCredits.remaining} credits` : "Unavailable"} sub={planCredits ? `${planCredits.used} of ${planCredits.allowance} used this term` : "Refresh to load plan usage"} />
+          <Stat label="Prepaid AI credit balance" value={`${balance.toFixed(0)} credits`} sub="Used after included AI credits" />
           <Stat label="Outstanding overage (all terms)" value={`${overage.toFixed(0)} credits`} sub={`$${(overage * 1.0).toFixed(2)} pending`} />
           <Stat label="Lifetime purchased" value={`${Number(wallet?.lifetime_purchased ?? 0).toFixed(0)} credits`} />
         </CardContent>
@@ -173,7 +173,7 @@ export default function CreditsPanel() {
       <div className="rounded-md border border-border bg-muted/30 p-3 flex gap-2 text-xs text-muted-foreground">
         <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
         <div className="space-y-1">
-          <div><strong className="text-foreground">Included plan credits → available wallet credits → overages.</strong> A partial wallet balance is used in full before the remaining usage is billed.</div>
+          <div><strong className="text-foreground">Included AI credits → available wallet credits → AI overages.</strong> A partial wallet balance is used in full before the remaining usage is billed.</div>
           <div>
             <strong className="text-foreground">20% discount applies to pre-paid credits only.</strong> Only usage processed against a positive pre-purchased balance qualifies for the $0.80/credit rate. Any usage that exceeds your balance is billed post-paid at $1.00/credit.
           </div>

@@ -90,7 +90,7 @@ const _UsageGauge = ({
       </div>
       <div className={`mt-4 px-4 py-2 rounded-full ${colors.bg}`}>
         <span className={`text-sm font-medium ${colors.text}`}>
-          {isUnlimited ? 'Unlimited' : `${used} / ${limit} invoices`}
+          {isUnlimited ? 'Unlimited' : `${used} / ${limit} AI credits`}
         </span>
       </div>
     </div>
@@ -298,7 +298,7 @@ const Billing = () => {
               <Wallet className="w-7 h-7 text-primary" /> Wallet
             </h1>
             <p className="text-sm text-muted-foreground mt-1">
-              Manage your plan, credits, team seats, and add-ons — all in one place.
+              Manage optional AI credit bundles, pre-purchased credits, team seats, and add-ons — all in one place.
             </p>
 
           </div>
@@ -493,8 +493,8 @@ const Billing = () => {
                       )}
                     </div>
                     <p>
-                      <strong>Monthly Credit Allowance:</strong>{' '}
-                      {isUnlimited ? 'Unlimited' : `${Number(invoiceLimit).toLocaleString()} credits/month (about ${Math.floor(Number(invoiceLimit) / 2).toLocaleString()} invoices)`}
+                      <strong>Monthly AI Credit Allowance:</strong>{' '}
+                      {isUnlimited ? 'Unlimited' : `${Number(invoiceLimit).toLocaleString()} AI credits/month`}
                     </p>
                     {stripeData?.current_period_start && (
                       <p>

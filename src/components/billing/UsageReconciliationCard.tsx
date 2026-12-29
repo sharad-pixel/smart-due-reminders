@@ -94,7 +94,7 @@ export default function UsageReconciliationCard() {
           Credit Usage & Balance Reconciliation
         </CardTitle>
         <CardDescription>
-          Every paid action draws from your Platform Credits wallet. Pre-paid credits cost <strong>$0.80</strong>; if your balance hits zero, additional usage accrues as <strong>standard credits (overage) at $1.00/credit</strong> and forms your balance due.
+          Every paid AI action draws from your AI Credits wallet. Invoice and live-contract tracking is free. Pre-paid credits cost <strong>$0.80</strong>; if your balance hits zero, additional usage accrues as <strong>standard credits (overage) at $1.00/credit</strong> and forms your balance due.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">

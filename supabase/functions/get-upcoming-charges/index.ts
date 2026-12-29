@@ -519,7 +519,7 @@ Deno.serve(async (req) => {
         overage_charges: {
           items: overageCharges,
           total: overageCharges.reduce((sum: number, item: any) => sum + item.amount, 0),
-          invoice_overages: usageData?.overage_invoices || 0,
+          invoice_overages: 0,
         },
         ingestion_charges: {
           items: ingestionPageCount > 0 ? [{
@@ -539,9 +539,11 @@ Deno.serve(async (req) => {
       },
       consumption: {
         invoices: {
-          used: usageData?.included_invoices_used || 0,
-          overage: usageData?.overage_invoices || 0,
-          overage_charges: usageData?.overage_charges_total || 0,
+          tracked: usageData?.monthly_invoice_count || 0,
+          used: 0,
+          overage: 0,
+          overage_charges: 0,
+          billing: "free_tracking",
         },
         ingestion: {
           file_count: ingestionFileCount,

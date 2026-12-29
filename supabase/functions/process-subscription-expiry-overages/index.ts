@@ -7,7 +7,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret",
 };
 
-// Expiry uses the same monthly credit meter, never a second direct invoice charge.
+// Expiry refreshes free tracking counts; it never creates invoice or contract charges.
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (!(await isAuthorizedCronRequest(req))) return unauthorizedResponse(corsHeaders);
@@ -25,12 +25,9 @@ serve(async (req) => {
     const { data: count, error } = await client.rpc("refresh_monthly_invoice_usage", { p_account_id: profile.id });
     if (error) throw error;
     const month = new Date().toISOString().slice(0, 7);
-    const { data: usage, error: usageError } = await client.from("invoice_usage")
-      .select("prepaid_credits_used, wallet_overage_credits").eq("user_id", profile.id).eq("month", month).single();
-    if (usageError) throw usageError;
-    return respond({ success: true, method: "platform_wallet", totalInvoices: count,
-      prepaidCreditsUsed: Number(usage.prepaid_credits_used), overageCount: Number(usage.wallet_overage_credits),
-      chargeAmount: Number(usage.wallet_overage_credits), billing: "monthly_wallet_overage" });
+    return respond({ success: true, method: "ai_only", totalInvoices: count,
+      prepaidCreditsUsed: 0, overageCount: 0,
+      chargeAmount: 0, billing: "free_invoice_and_contract_tracking", month });
   } catch (error) {
     return respond({ error: error instanceof Error ? error.message : "Usage metering failed" }, 500);
   }

@@ -43,7 +43,7 @@ export const knowledgeBaseData: FAQCategory[] = [
       },
       {
         question: "Is signing up free?",
-        answer: "Yes. Every Recouply.ai account is free to create, with no monthly plan and no card needed to sign up. AI features run on outside AI services that charge for every use, so you pre-purchase credits for them under Billing.",
+        answer: "Yes. Every Recouply.ai account is free to create and keep, with no monthly plan required and no card needed to sign up. Monthly plans are optional AI-credit bundles. AI features run on outside AI services that charge for every use, so you pre-purchase credits for them under Billing.",
         keywords: ["trial", "free", "demo", "test", "try", "signup", "credits"]
       }
     ]
@@ -348,23 +348,23 @@ export const knowledgeBaseData: FAQCategory[] = [
     faqs: [
       {
         question: "What plans are available?",
-        answer: "Recouply offers plans for every size: 1) Launch ($49/mo, 50 credits) - 25 invoices, perfect for independent operators and sole proprietors, 2) Starter - up to 100 invoices/month, 1 user, 3) Growth - up to 300 invoices/month, 3 users, priority support, 4) Professional - up to 500 invoices/month, 5) Enterprise Custom - unlimited invoices and users, CRM integrations, dedicated support. All features are available on every plan—you only pay based on invoice volume and team size.",
+        answer: "Every account is free to create and keep. Optional monthly AI-credit bundles are: 1) Launch ($49/mo, 50 AI credits), 2) Starter ($99/mo, 150 AI credits), 3) Growth ($299/mo, 500 AI credits), 4) Professional ($699/mo, 1,500 AI credits), and 5) Enterprise Custom for tailored volume and support. Invoice and live-contract tracking is free; AI work uses credits, and additional team seats are billed separately.",
         keywords: ["plans", "pricing", "cost", "subscription", "solo pro", "starter", "growth", "enterprise"]
       },
       {
         question: "Do all plans include the same features?",
-        answer: "Yes! All Recouply plans include full access to all features: all six AI collection agents (SAM, JAMES, DIANA, MARCUS, ELENA, RECOVERY), AI workflows, payment plans, inbound communications, branding customization, Stripe integration, QuickBooks integration, and analytics. The only differences are invoice capacity, team seats, and overage rates. CRM integrations (Salesforce, HubSpot) are exclusive to Enterprise Custom plans.",
+        answer: "Yes. The free account includes the workspace, invoice and live-contract tracking, integrations and core workflows. Optional monthly bundles differ in monthly AI-credit volume and team seats. AI features consume credits because they use third-party services. CRM integrations (Salesforce, HubSpot) are exclusive to Enterprise Custom plans.",
         keywords: ["features", "included", "what's included", "all features"]
       },
       {
         question: "What is the Launch plan?",
-        answer: "Launch is designed for independent operators, consultants, and sole proprietors who need full collection intelligence power without enterprise pricing. At $49/month, you get 25 active invoices, all AI agents, all features, and the same powerful automation as larger plans. Additional invoices are billed at $1.99 each.",
+        answer: "Launch is an optional $49/month bundle with 50 monthly AI credits for independent operators, consultants and sole proprietors. Your free workspace, invoice tracking and live-contract tracking do not require it. Additional AI credits can be pre-purchased at $0.80 each.",
         keywords: ["solo pro", "solo", "freelancer", "consultant", "small business"]
       },
       {
-        question: "What happens if I exceed my invoice limit?",
-        answer: "Collections continue uninterrupted. Invoices beyond your plan limit are billed at overage rates ($1.49-$1.99 per invoice depending on plan). You can upgrade anytime to get a better per-invoice rate and avoid overages.",
-        keywords: ["overage", "exceed limit", "extra invoices"]
+        question: "What happens if I need more AI credits?",
+        answer: "Invoice and live-contract tracking remains free. When you need more AI work, pre-purchase credits at $0.80 each or choose an optional monthly bundle for a lower per-credit rate. Any uncovered AI usage is billed at the $1.00 on-demand credit rate when overage is enabled.",
+        keywords: ["overage", "credits", "AI usage", "extra credits"]
       },
       {
         question: "How do I upgrade or downgrade my plan?",

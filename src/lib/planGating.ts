@@ -4,7 +4,7 @@ import { type PlanType } from './subscriptionConfig';
 export const PLAN_FEATURES = {
   free: {
     can_use_invoice_line_items: true,
-    invoice_limit: 5,
+    invoice_limit: -1,
     can_have_team_users: false,
     can_manage_roles: false,
     max_invited_users: 0,
@@ -12,7 +12,7 @@ export const PLAN_FEATURES = {
   },
   solo_pro: {
     can_use_invoice_line_items: true,
-    invoice_limit: 25,
+    invoice_limit: -1,
     can_have_team_users: true,
     can_manage_roles: true,
     max_invited_users: 1,
@@ -20,7 +20,7 @@ export const PLAN_FEATURES = {
   },
   starter: {
     can_use_invoice_line_items: true,
-    invoice_limit: 100,
+    invoice_limit: -1,
     can_have_team_users: true,
     can_manage_roles: true,
     max_invited_users: 10,
@@ -28,7 +28,7 @@ export const PLAN_FEATURES = {
   },
   growth: {
     can_use_invoice_line_items: true,
-    invoice_limit: 300,
+    invoice_limit: -1,
     can_have_team_users: true,
     can_manage_roles: true,
     max_invited_users: 25,
@@ -36,7 +36,7 @@ export const PLAN_FEATURES = {
   },
   professional: {
     can_use_invoice_line_items: true,
-    invoice_limit: 500,
+    invoice_limit: -1,
     can_have_team_users: true,
     can_manage_roles: true,
     max_invited_users: 50,
@@ -69,16 +69,11 @@ export function getRequiredPlanForFeature(feature: keyof typeof PLAN_FEATURES.fr
   return plans ? plans[0] : "professional";
 }
 
-export function getInvoiceLimit(planType: PlanType | 'pro' | null): number {
-  if (!planType || planType === 'free') return 5;
-  
-  // Map 'pro' to 'professional' for backwards compatibility
-  const normalizedPlan = planType === 'pro' ? 'professional' : planType;
-  
-  return PLAN_FEATURES[normalizedPlan as keyof typeof PLAN_FEATURES]?.invoice_limit ?? 15;
+export function getInvoiceLimit(_planType: PlanType | 'pro' | null): number {
+  return -1; // Invoice tracking is free for every account.
 }
 
-export const OVERAGE_RATE = 1.99; // $1.99 per invoice overage
+export const OVERAGE_RATE = 0; // Legacy invoice overages are retired
 
 export function getMaxAgents(_planType: PlanType | 'pro' | null): number {
   // All users get access to all 6 agents (Stripe disconnected)

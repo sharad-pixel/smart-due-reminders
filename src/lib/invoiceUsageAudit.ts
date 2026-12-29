@@ -9,8 +9,8 @@ export function invoiceActivityLabel(event: { event_type: string; status: string
   if (event.event_type === "cleared") return "Balance cleared";
   return event.event_type.replace(/_/g, " ").replace(/^./, (letter) => letter.toUpperCase());
 }
-/** Credits charged per invoice counted in a monthly term. */
-export const INVOICE_TERM_CREDITS = 2;
+/** Invoice tracking no longer consumes credits; retained for legacy audit rows. */
+export const INVOICE_TERM_CREDITS = 0;
 
 const TERMINAL = new Set(["paid", "settled", "canceled", "cancelled", "voided", "void", "writtenoff", "credited"]);
 

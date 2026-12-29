@@ -5,16 +5,17 @@
  */
 import { CREDIT_PRICING } from "./subscriptionConfig";
 
-/** Monthly plans stay hidden on the public pricing page while this is false. */
-export const SHOW_MONTHLY_PLANS = false;
+/** Monthly plans are optional AI-credit bundles; free signup never requires one. */
+export const SHOW_MONTHLY_PLANS = true;
 
 const perCredit = `$${CREDIT_PRICING.prepaidPerCredit.toFixed(2)}`;
 
 export const FREE_SIGNUP = {
   cta: "Get Started Free",
   headline: "Sign up free. Pre-purchase credits for the AI you use.",
-  line: "Every Recouply.ai account is free to create. No monthly plan and no card needed to sign up.",
+  line: "Every Recouply.ai account is free to create and keep. No monthly plan is required and no card is needed to sign up.",
   creditsLine: `AI features run on outside AI services that charge for every use, so you pre-purchase credits for them at ${perCredit} per credit.`,
+  plansLine: "Monthly plans are optional bundles of AI credits; invoice and live-contract tracking is free.",
   short: "Free to sign up · No card required · Pre-purchase credits for AI features",
   prepaidPerCredit: perCredit,
 } as const;

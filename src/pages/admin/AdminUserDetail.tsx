@@ -9,7 +9,6 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Progress } from "@/components/ui/progress";
 import {
   Select,
   SelectContent,
@@ -180,7 +179,6 @@ const AdminUserDetail = () => {
   const [editedName, setEditedName] = useState("");
   const [editedCompany, setEditedCompany] = useState("");
   const [editedPlanType, setEditedPlanType] = useState("");
-  const [editedInvoiceLimit, setEditedInvoiceLimit] = useState("");
   const [editedSubscriptionStatus, setEditedSubscriptionStatus] = useState("");
   const [editedTrialEndsAt, setEditedTrialEndsAt] = useState("");
   const [editedCurrentPeriodEnd, setEditedCurrentPeriodEnd] = useState("");
@@ -233,7 +231,6 @@ const AdminUserDetail = () => {
         setEditedName(data.user.name || "");
         setEditedCompany(data.user.company_name || "");
         setEditedPlanType(data.user.plan_type || "free");
-        setEditedInvoiceLimit(String(data.user.invoice_limit || 5));
         setEditedSubscriptionStatus(data.user.subscription_status || "inactive");
         setEditedTrialEndsAt(data.user.trial_ends_at ? data.user.trial_ends_at.slice(0, 10) : "");
         setEditedCurrentPeriodEnd(data.user.current_period_end ? data.user.current_period_end.slice(0, 10) : "");
@@ -258,7 +255,7 @@ const AdminUserDetail = () => {
             name: editedName,
             company_name: editedCompany,
             plan_type: editedPlanType,
-            invoice_limit: parseInt(editedInvoiceLimit) || 5,
+            invoice_limit: -1,
             subscription_status: editedSubscriptionStatus,
             trial_ends_at: editedTrialEndsAt ? new Date(editedTrialEndsAt).toISOString() : null,
             current_period_end: editedCurrentPeriodEnd ? new Date(editedCurrentPeriodEnd).toISOString() : null,
@@ -536,10 +533,6 @@ const AdminUserDetail = () => {
     return usage?.count || 0;
   };
 
-  const getUsageLimit = () => {
-    return user?.plans?.invoice_limit || user?.invoice_limit || 5;
-  };
-
   if (loading) {
     return (
       <AdminLayout title="User Details">
@@ -564,7 +557,6 @@ const AdminUserDetail = () => {
     );
   }
 
-  const usagePercentage = Math.min((getCurrentMonthUsage() / getUsageLimit()) * 100, 100);
   const isOwnerOfAccount = accountRelationships.some(r => r.is_owner);
   const belongsToAccounts = accountRelationships.filter(r => !r.is_owner);
 
@@ -729,12 +721,8 @@ const AdminUserDetail = () => {
                   </div>
                   
                   <div className="space-y-2">
-                    <Label>Invoice Limit</Label>
-                    <Input 
-                      type="number"
-                      value={editedInvoiceLimit} 
-                      onChange={(e) => setEditedInvoiceLimit(e.target.value)}
-                    />
+                    <Label>Invoice Tracking</Label>
+                    <p className="text-sm text-muted-foreground">Unlimited and free. Only AI work uses credits.</p>
                   </div>
                   
                   <Separator />
@@ -812,12 +800,9 @@ const AdminUserDetail = () => {
                   
                   <Separator />
                   
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Current Usage</span>
-                      <span>{getCurrentMonthUsage()} / {getUsageLimit()}</span>
-                    </div>
-                    <Progress value={usagePercentage} />
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Tracked invoices</span>
+                    <span>{getCurrentMonthUsage()} · Free</span>
                   </div>
                   
                   {user.stripe_customer_id && (
@@ -1265,13 +1250,11 @@ const AdminUserDetail = () => {
               
               <Card>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">Monthly Usage</CardTitle>
+                  <CardTitle className="text-sm font-medium text-muted-foreground">Tracked Invoices</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">
-                    {getCurrentMonthUsage()} / {getUsageLimit()}
-                  </div>
-                  <Progress value={usagePercentage} className="mt-2" />
+                  <div className="text-2xl font-bold">{getCurrentMonthUsage()}</div>
+                  <p className="text-xs text-muted-foreground mt-2">Unlimited tracking · Free</p>
                 </CardContent>
               </Card>
               

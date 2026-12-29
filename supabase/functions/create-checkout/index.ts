@@ -5,17 +5,9 @@ import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 /**
- * Create Checkout Session Edge Function
- * 
- * PRICING (December 2024):
- * - Starter: $199/month
- * - Growth: $499/month
- * - Professional: $799/month
- * - Per Seat: $75/user/month
- * - Per Invoice: $1.99/invoice
- * 
- * Trial is ONE-TIME per email address (tracked via trial_used_at)
- * Subscription is account-level (owner's subscription covers team members)
+ * Create an optional monthly AI-credit bundle checkout.
+ * Free workspace access, invoice tracking and live-contract tracking are not sold
+ * through this function. New subscriptions start without a trial period.
  */
 
 const corsHeaders = {
@@ -27,14 +19,14 @@ const corsHeaders = {
 // Credit Economy v2 price IDs (Jun 2026) — new signups land here
 const PRICE_IDS: Record<string, Record<string, string>> = {
   month: {
-    launch: 'price_1TfDx6Bfb0dWgtCDc3HpAtye',        // $29/month
+    launch: 'price_1TrL2gBfb0dWgtCDqxf6ri8d',        // $49/month
     starter: 'price_1TfDx7Bfb0dWgtCDNkLduVxc',       // $99/month
     growth: 'price_1TfDx9Bfb0dWgtCDp94E6iNn',        // $299/month
     professional: 'price_1TfDxBBfb0dWgtCD4ObmfoEW',  // $699/month
     solo_pro: 'price_1SvLJHBfb0dWgtCDMHCSyVWo',      // legacy $49/month
   },
   year: {
-    launch: 'price_1TfDx6Bfb0dWgtCDfcEwQEEt',        // $278.40/year
+    launch: 'price_1TrL86Bfb0dWgtCDIuq2l6Rq',        // $470.40/year
     starter: 'price_1TfDx8Bfb0dWgtCDCnnclvGu',       // $950.40/year
     growth: 'price_1TfDxABfb0dWgtCDt6aAIuH9',        // $2,870.40/year
     professional: 'price_1TfDxDBfb0dWgtCDNjPFUgaG',  // $6,710.40/year
@@ -47,10 +39,6 @@ const SEAT_PRICE_IDS: Record<string, string> = {
   month: 'price_1ScbGhBfb0dWgtCDZukktOuA',  // $75/month
   year: 'price_1ScbGiBfb0dWgtCDOrLwli7A',   // $720/year
 };
-
-// Trial configuration: 7 days, 5 invoices
-const TRIAL_DAYS = 7;
-const TRIAL_INVOICE_LIMIT = 5;
 
 const logStep = (step: string, details?: any) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : '';
@@ -152,17 +140,14 @@ serve(async (req) => {
       );
     }
 
-    // Check user's profile for existing subscription and trial usage
+    // Check whether the user already has a Stripe customer
     const { data: profile } = await supabaseAdmin
       .from('profiles')
-      .select('trial_used_at, subscription_status, stripe_customer_id')
+      .select('stripe_customer_id')
       .eq('id', user.id)
       .single();
 
-    const hasUsedTrial = !!profile?.trial_used_at;
-    const hasActiveSubscription = profile?.subscription_status === 'active';
-    
-    logStep('Profile check', { hasUsedTrial, hasActiveSubscription, trialUsedAt: profile?.trial_used_at });
+    logStep('Profile checked', { hasStripeCustomer: !!profile?.stripe_customer_id });
 
     const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') || '', {
       apiVersion: '2025-08-27.basil',
@@ -195,10 +180,6 @@ serve(async (req) => {
       logStep('Adding seats to subscription', { additionalSeats, seatPriceId });
     }
 
-    // Determine if user is eligible for trial (first-time only)
-    const isEligibleForTrial = !hasUsedTrial && !hasActiveSubscription;
-    logStep('Trial eligibility', { isEligibleForTrial, hasUsedTrial, hasActiveSubscription });
-
     // Build subscription data
     const subscriptionData: Stripe.Checkout.SessionCreateParams.SubscriptionData = {
       metadata: {
@@ -207,14 +188,6 @@ serve(async (req) => {
         billing_interval: billingInterval,
       },
     };
-
-    // Only add trial if user has never had one
-    if (isEligibleForTrial) {
-      subscriptionData.trial_period_days = TRIAL_DAYS;
-      logStep(`Adding ${TRIAL_DAYS}-day trial to subscription`);
-    } else {
-      logStep('No trial - user has already used their trial or has active subscription');
-    }
 
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
@@ -229,46 +202,33 @@ serve(async (req) => {
         plan: planId,
         billing_interval: billingInterval,
         additional_seats: String(additionalSeats),
-        is_first_trial: isEligibleForTrial ? 'true' : 'false',
+        is_first_trial: 'false',
       },
     });
 
     logStep('Checkout session created', { 
       sessionId: session.id, 
       billingInterval,
-      hasTrial: isEligibleForTrial 
+      hasTrial: false
     });
 
-    // Mark trial as used if this is their first subscription attempt
-    // (We mark it now to prevent race conditions with multiple checkout attempts)
-    if (isEligibleForTrial && !profile?.trial_used_at) {
+    // Persist a newly created Stripe customer without starting or recording a trial.
+    if (!customerId && session.customer) {
       await supabaseAdmin
         .from('profiles')
-        .update({ 
-          trial_used_at: new Date().toISOString(),
-          stripe_customer_id: session.customer as string || profile?.stripe_customer_id,
-          billing_interval: billingInterval,
-        })
-        .eq('id', user.id);
-      
-      logStep('Marked trial as used for user');
-    } else if (!customerId && session.customer) {
-      // Just update customer ID if new customer
-      await supabaseAdmin
-        .from('profiles')
-        .update({ 
+        .update({
           stripe_customer_id: session.customer as string,
           billing_interval: billingInterval,
         })
         .eq('id', user.id);
-      
+
       logStep('Profile updated with customer ID');
     }
 
     return new Response(
       JSON.stringify({ 
         url: session.url,
-        hasTrial: isEligibleForTrial 
+        hasTrial: false
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );

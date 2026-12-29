@@ -387,10 +387,10 @@ const ConsumptionTracker = () => {
           <div>
             <CardTitle className="flex items-center gap-2">
               <TrendingUp className="h-5 w-5 text-primary" />
-              Consumption & Upcoming Charges
+              AI Credits & Upcoming Billing
             </CardTitle>
             <CardDescription>
-              Track your usage and view upcoming billing charges
+              Track AI-credit usage and view optional bundle charges
             </CardDescription>
           </div>
           <Button variant="ghost" size="sm" onClick={handleRefresh} disabled={refreshing}>
@@ -400,11 +400,11 @@ const ConsumptionTracker = () => {
         </div>
       </CardHeader>
       <CardContent className="space-y-6">
-        {/* Invoice Consumption */}
+        {/* AI credit consumption and free invoice tracking */}
         <div className="space-y-4">
           <div className="flex items-center gap-2 flex-wrap">
             <FileText className="h-4 w-4 text-muted-foreground" />
-            <h3 className="font-semibold">Credit Usage</h3>
+            <h3 className="font-semibold">AI Credit Usage</h3>
             {consumption && (
               <Badge variant="secondary" className="ml-2 capitalize">
                 {consumption.invoices.planName}{adminOverride ? '' : ' Plan'}
@@ -428,19 +428,19 @@ const ConsumptionTracker = () => {
           {consumption && (
             <div className="space-y-3">
               <div className="flex flex-wrap gap-2 text-sm">
-                <Badge variant="outline">Opening snapshot: {consumption.invoices.openingCount}</Badge>
-                <Badge variant="outline">Added this term: {consumption.invoices.addedCount}</Badge>
-                <Badge variant="secondary">Monthly total: {consumption.invoices.invoiceCount}</Badge>
-                <Badge variant="outline">Wallet credits used: {consumption.invoices.prepaidUsed}</Badge>
-                <Badge variant="outline">Wallet balance: {consumption.invoices.walletBalance}</Badge>
+                <Badge variant="outline">Opening invoices tracked: {consumption.invoices.openingCount}</Badge>
+                <Badge variant="outline">Invoices added this term: {consumption.invoices.addedCount}</Badge>
+                <Badge variant="secondary">Invoices tracked (free): {consumption.invoices.invoiceCount}</Badge>
+                <Badge variant="outline">AI wallet credits used: {consumption.invoices.prepaidUsed}</Badge>
+                <Badge variant="outline">AI credit wallet balance: {consumption.invoices.walletBalance}</Badge>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-muted-foreground">Included credits first, then wallet credits. Only the remainder is billed as overage.</p>
+                <p className="text-sm text-muted-foreground">AI work uses included credits first, then wallet credits. Invoice and live-contract tracking is free.</p>
                 <Button asChild variant="outline" size="sm"><Link to="/billing?tab=credits">Pre-purchase credits · save 20%</Link></Button>
               </div>
               <div className="flex justify-between items-center text-sm">
                 <span className="text-muted-foreground">
-                  {consumption.invoices.invoiceCount} invoices · {consumption.invoices.used} of {consumption.invoices.limit} included credits used
+                  {consumption.invoices.invoiceCount} invoices tracked free · {consumption.invoices.used} of {consumption.invoices.limit} monthly AI credits used
                 </span>
                 <span className={`font-semibold ${getUsageColor(consumption.invoices.percentUsed)}`}>
                   {Math.round(consumption.invoices.percentUsed)}%
@@ -455,15 +455,15 @@ const ConsumptionTracker = () => {
               <div className="grid grid-cols-3 gap-4 mt-4">
                 <div className="p-3 rounded-lg bg-muted/50 text-center">
                   <p className="text-2xl font-bold text-primary">{consumption.invoices.limit}</p>
-                  <p className="text-xs text-muted-foreground">Plan Limit</p>
+                  <p className="text-xs text-muted-foreground">Monthly AI Credits</p>
                 </div>
                 <div className="p-3 rounded-lg bg-green-500/10 text-center">
                   <p className="text-2xl font-bold text-green-600">{consumption.invoices.used}</p>
-                  <p className="text-xs text-muted-foreground">Included Used</p>
+                  <p className="text-xs text-muted-foreground">AI Credits Used</p>
                 </div>
                 <div className="p-3 rounded-lg bg-muted/50 text-center">
                   <p className="text-2xl font-bold text-muted-foreground">{consumption.invoices.remaining}</p>
-                  <p className="text-xs text-muted-foreground">Remaining</p>
+                  <p className="text-xs text-muted-foreground">AI Credits Remaining</p>
                 </div>
               </div>
 
@@ -472,7 +472,7 @@ const ConsumptionTracker = () => {
                 <div className="mt-4 p-4 rounded-lg border-2 border-amber-500/30 bg-amber-500/5">
                   <div className="flex items-center gap-2 mb-3">
                     <AlertTriangle className="h-5 w-5 text-amber-600" />
-                    <h4 className="font-semibold text-amber-800">Credit Overages</h4>
+                    <h4 className="font-semibold text-amber-800">AI Credit Overages</h4>
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="text-center p-3 bg-amber-100/50 rounded-lg">
@@ -495,7 +495,7 @@ const ConsumptionTracker = () => {
               ) : (
                 <div className="mt-4 p-3 rounded-lg border border-green-500/30 bg-green-500/5 text-center">
                   <p className="text-sm text-green-700">
-                    No overages this period — usage covered by included and wallet credits
+                    No AI-credit overages this period — invoice and contract tracking remains free
                   </p>
                 </div>
               )}

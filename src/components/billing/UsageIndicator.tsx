@@ -171,7 +171,7 @@ export const UsageIndicator = () => {
       {/* Main Usage Display */}
       <div>
         <div className="flex items-center justify-between mb-2">
-          <span className="text-sm font-medium">Credit Usage</span>
+          <span className="text-sm font-medium">AI Credit Usage</span>
           <Badge
             variant={isOverLimit ? "destructive" : "secondary"}
             className="text-xs capitalize"
@@ -184,7 +184,7 @@ export const UsageIndicator = () => {
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>
               <strong className="text-foreground">{usage.includedUsed}</strong> /{" "}
-              {isUnlimited ? "∞" : usage.invoiceAllowance} credits used
+              {isUnlimited ? "∞" : usage.invoiceAllowance} AI credits used
             </span>
             <span>{isUnlimited ? "Unlimited" : `${display.remaining} left`}</span>
           </div>
@@ -207,12 +207,12 @@ export const UsageIndicator = () => {
 
           <div className="grid grid-cols-3 gap-2 pt-2 border-t" data-testid="usage-buckets">
             <div className="rounded-md border p-2">
-              <p className="text-[11px] text-muted-foreground">Included</p>
+              <p className="text-[11px] text-muted-foreground">AI Included</p>
               <p className="text-sm font-semibold text-foreground">{usage.includedUsed}</p>
               <p className="text-[11px] text-muted-foreground">{isUnlimited ? "Unlimited" : `of ${usage.invoiceAllowance}`}</p>
             </div>
             <div className="rounded-md border p-2">
-              <p className="text-[11px] text-muted-foreground">Pre-paid</p>
+              <p className="text-[11px] text-muted-foreground">Pre-paid AI</p>
               <p className="text-sm font-semibold text-foreground">{usage.prepaidUsed}</p>
               <p className="text-[11px] text-muted-foreground">{usage.walletBalance} left</p>
             </div>

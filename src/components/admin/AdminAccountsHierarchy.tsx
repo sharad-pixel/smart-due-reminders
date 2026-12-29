@@ -23,7 +23,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
 import { format as formatDate } from "date-fns";
 
@@ -298,12 +297,7 @@ const AdminAccountsHierarchy = () => {
     }
   };
 
-  const getUsageProgress = (account: AccountData) => {
-    const limit = account.plans?.invoice_limit || account.invoice_limit || 5;
-    const used = account.current_month_usage || 0;
-    const percentage = Math.min((used / limit) * 100, 100);
-    return { used, limit, percentage };
-  };
+  const getTrackedInvoices = (account: AccountData) => account.current_month_usage || 0;
 
   const totalPages = Math.ceil(totalAccounts / pageSize);
 
@@ -346,7 +340,7 @@ const AdminAccountsHierarchy = () => {
             <div className="space-y-3">
               {accounts.map((account) => {
                 const isExpanded = expandedAccounts.has(account.id);
-                const usage = getUsageProgress(account);
+                const trackedInvoices = getTrackedInvoices(account);
 
                 return (
                   <Collapsible key={account.id} open={isExpanded} onOpenChange={() => toggleExpand(account.id)}>
@@ -393,10 +387,10 @@ const AdminAccountsHierarchy = () => {
                           <div className="text-center min-w-[80px]">{getSubscriptionBadge(account)}</div>
                           <div className="min-w-[120px]">
                             <div className="flex items-center justify-between text-xs mb-1">
-                              <span className="text-muted-foreground">Usage</span>
-                              <span>{usage.used}/{usage.limit}</span>
+                              <span className="text-muted-foreground">Tracked invoices</span>
+                              <span>{trackedInvoices}</span>
                             </div>
-                            <Progress value={usage.percentage} className="h-2" />
+                            <div className="text-xs text-muted-foreground">Unlimited · Free</div>
                           </div>
                           <div className="flex items-center gap-1 min-w-[60px]">
                             <Users className="h-4 w-4 text-muted-foreground" />

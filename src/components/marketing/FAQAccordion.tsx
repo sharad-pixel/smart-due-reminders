@@ -23,8 +23,8 @@ const faqs = [
     answer: "Absolutely. We use bank-level 256-bit encryption, are SOC 2 Type II compliant, and follow strict data privacy practices. Your financial data is never shared or used for any purpose other than your collection workflows."
   },
   {
-    question: "What happens if I exceed my invoice limit?",
-    answer: "Your collections continue without interruption. Any invoices beyond your plan limit are billed at +$2.00 per invoice (2 credits at $1.00 each), the same rate shown on the pricing page. You can also upgrade your plan anytime to get a better rate."
+    question: "Are invoices and live contracts free to track?",
+    answer: "Yes. Invoice and live-contract tracking is free on every account. Credits are used only for AI work such as extraction, assessments, reports and other third-party-cost AI features. Monthly plans are optional AI-credit bundles."
   },
   {
     question: "Do you integrate with my existing tools?",

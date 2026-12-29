@@ -13,7 +13,7 @@ const contains = (text: string, phrase: string) => (` ${text} `).includes(` ${no
 const pricingLinks = [{ label: "View Pricing", path: "/pricing" }, { label: "Setup Services", path: "/services" }];
 
 export function nicolasPricingAnswer() {
-  return `${FREE_SIGNUP.line} ${FREE_SIGNUP.creditsLine} Small Business Setup for Stripe, QuickBooks and compatible tools starts at $${SMALL_BUSINESS_SETUP.startingPrice.toLocaleString("en-US")}. O2C Transformation and Custom Business Applications are scoped and quoted separately. Which would you like to explore?`;
+  return `${FREE_SIGNUP.line} ${FREE_SIGNUP.creditsLine} ${FREE_SIGNUP.plansLine} Small Business Setup for Stripe, QuickBooks and compatible tools starts at $${SMALL_BUSINESS_SETUP.startingPrice.toLocaleString("en-US")}. O2C Transformation and Custom Business Applications are scoped and quoted separately. Which would you like to explore?`;
 }
 
 export function findNicolasAnswer(question: string, entries: readonly SupportEntry[], history: readonly { role: string; content: string }[] = []) {

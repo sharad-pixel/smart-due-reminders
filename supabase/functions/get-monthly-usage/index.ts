@@ -112,7 +112,7 @@ Deno.serve(async (req) => {
     });
 
     let plan;
-    const OVERAGE_RATE = 1.99; // $1.99 per invoice overage
+    const OVERAGE_RATE = 0; // Invoice tracking is free; AI overage is priced per credit below
     
     // If admin override is active and profile has invoice_limit, use that directly
     if (hasAdminOverride && profile?.invoice_limit) {
@@ -152,8 +152,8 @@ Deno.serve(async (req) => {
       // Fallback to hardcoded plan limits if no database plan found
       if (!plan) {
         const planTypeLimits: Record<string, number> = {
-          // Monthly credit allotments (2 credits per invoice); mirrors PLAN_CONFIGS.
-          'free': 5,
+          // Monthly AI-credit allotments; invoice tracking is free.
+          'free': 0,
           'launch': 50,
           'solo_pro': 25,
           'starter': 150,
@@ -166,13 +166,13 @@ Deno.serve(async (req) => {
         const planType = profile?.plan_type || 'free';
         plan = {
           name: planType,
-          invoice_limit: planTypeLimits[planType] ?? 5,
+          invoice_limit: planTypeLimits[planType] ?? 0,
           overage_amount: OVERAGE_RATE
         };
         
         logStep("Using fallback plan limits", { planName: plan.name, limit: plan.invoice_limit });
       } else {
-        // Override overage amount to always use $1.99
+        // Legacy invoice overages are retired; AI overage is calculated from service usage.
         plan.overage_amount = OVERAGE_RATE;
         logStep("Plan loaded from database", { planName: plan.name, limit: plan.invoice_limit });
       }
@@ -187,12 +187,11 @@ Deno.serve(async (req) => {
       .eq('account_id', accountId).eq('month', currentMonth).eq('entry_reason', 'opening_snapshot');
     if (openingError) throw openingError;
     const actualInvoiceCount = Number(monthlyCount ?? 0);
-    const CREDITS_PER_INVOICE = 2;
-    const CREDITS_PER_LIVE_CONTRACT = 5;
-    const actualInvoicesUsed = actualInvoiceCount * CREDITS_PER_INVOICE;
+    const CREDITS_PER_INVOICE = 0;
+    const CREDITS_PER_LIVE_CONTRACT = 0;
+    const actualInvoicesUsed = 0;
 
-    // Count active Live Contracts and allocate 5 credits/month per contract
-    // on top of the plan's base credit allotment.
+    // Count live contracts for free tracking; AI work is metered separately.
     let activeLiveContracts = 0;
     try {
       const { count: lcCount } = await supabaseClient
@@ -204,9 +203,10 @@ Deno.serve(async (req) => {
     } catch (e) {
       logStep('Live contract count failed (non-fatal)', { error: (e as Error).message });
     }
-    const liveContractCreditBoost = 0; // DEPRECATED: contracts now use credits instead of adding them
+    const liveContractCreditBoost = 0; // Live-contract tracking is free
 
-    const baseAllowance = Number((hasAdminOverride ? plan.invoice_limit : (plan.credit_allotment ?? plan.invoice_limit)) || 0);
+    const isFreeAccount = (profile?.plan_type || 'free') === 'free' && !hasAdminOverride;
+    const baseAllowance = isFreeAccount ? 0 : Number((hasAdminOverride ? plan.invoice_limit : (plan.credit_allotment ?? plan.invoice_limit)) || 0);
     const { data: allocation, error: allocationError } = await supabaseClient
       .from('invoice_usage').select('credit_allowance, included_invoices_used, prepaid_credits_used, wallet_overage_credits, live_contract_count, live_contract_credits')
       .eq('user_id', accountId).eq('month', currentMonth).single();
@@ -217,30 +217,31 @@ Deno.serve(async (req) => {
     const includedAllowance = Number(allocation.credit_allowance ?? baseAllowance);
     // Term ledger: contracts active at term start or added during it; archived/voided excluded.
     const termLiveContracts = Number(allocation.live_contract_count ?? 0);
-    const liveContractCredits = termLiveContracts * CREDITS_PER_LIVE_CONTRACT;
+    const liveContractCredits = 0;
     const { data: services, error: servicesError } = await supabaseClient.rpc('monthly_platform_service_usage', { p_account_id: accountId, p_month: currentMonth });
     if (servicesError) throw servicesError;
     const serviceCreditsUsed = Number(services?.credits_used ?? 0);
     const serviceIncludedUsed = Number(services?.included_used ?? 0);
-    const totalCreditsUsed = actualInvoicesUsed + liveContractCredits + serviceCreditsUsed;
+    const totalCreditsUsed = serviceCreditsUsed;
 
-    // Overage = total credits beyond plan allowance (high water mark model)
-    const invoiceIncludedUsed = Number(allocation.included_invoices_used ?? 0);
-    const includedInvoicesUsed = invoiceIncludedUsed + serviceIncludedUsed;
-    const prepaidCreditsUsed = Number(allocation.prepaid_credits_used ?? 0) + Number(services?.prepaid_used ?? 0);
-    const overageInvoices = Number(allocation.wallet_overage_credits ?? 0) + Number(services?.overage_used ?? 0);
+    // Invoice and live-contract tracking no longer contributes to AI-credit usage.
+    const invoiceIncludedUsed = 0;
+    const includedInvoicesUsed = serviceIncludedUsed;
+    const prepaidCreditsUsed = Number(services?.prepaid_used ?? 0);
+    const overageInvoices = Number(services?.overage_used ?? 0);
     const remaining = Math.max(0, includedAllowance - includedInvoicesUsed);
     const isOverLimit = overageInvoices > 0;
     // Overage is priced per credit at $1.00 on-demand (matches CREDIT_PRICING.overagePerCredit).
     const OVERAGE_PER_CREDIT = OVERAGE_CREDIT_RATE;
     const overageChargesTotal = overageInvoices * OVERAGE_PER_CREDIT;
 
-    logStep("Active credit usage v3 (with live contract allocation)", {
+    logStep("AI-only credit usage", {
       activeInvoiceCount: actualInvoiceCount,
       creditsUsed: actualInvoicesUsed,
       baseAllowance,
       activeLiveContracts,
       liveContractCreditBoost,
+      serviceCreditsUsed,
       includedAllowance,
       overageInvoices,
     });
@@ -264,12 +265,14 @@ Deno.serve(async (req) => {
       prepaid_credits_used: prepaidCreditsUsed,
       wallet_balance: Number(wallet?.balance_credits ?? 0),
       total_invoices_used: totalCreditsUsed,
+      ai_credits_used: serviceCreditsUsed,
+      tracked_invoice_count: actualInvoiceCount,
       monthly_invoice_count: actualInvoiceCount,
       opening_invoice_count: openingCount ?? 0,
       added_invoice_count: actualInvoiceCount - (openingCount ?? 0),
       credits_per_invoice: CREDITS_PER_INVOICE,
       cost_per_credit: plan.monthly_price && baseAllowance > 0 ? Math.round((Number(plan.monthly_price) / baseAllowance) * 100) / 100 : null,
-      metering_basis: 'distinct_monthly_invoices',
+      metering_basis: 'ai_service_ledger',
       remaining_quota: remaining,
       is_over_limit: isOverLimit,
       plan_name: plan.name,

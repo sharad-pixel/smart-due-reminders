@@ -1,22 +1,13 @@
 /**
- * Stripe Subscription Configuration — Credit Economy v2 (Jun 2026)
+ * Recouply.ai commercial configuration.
  *
- * PRICING MODEL: Platform Access Fee + Included Credits + Metered Add-Ons (Twilio-style)
- * - 1 invoice processed/month = 2 credits.
- * - Overage credits: $0.80 pre-paid / $1.00 on-demand (matches ASC 606 Credits).
- * - Live Contracts: $5.00 / active contract / month (metered add-on, includes alerts + standard risk).
+ * Every account is free to create and keep. Monthly plans are optional bundles
+ * of monthly AI credits; they are not workspace-access requirements.
+ * Invoice and live-contract tracking is free. Credits pay only for AI/OCR work.
  *
- * PLANS (v2):
- * - Launch:       $49/mo   — 50 credits,  0 contracts, 1 seat
- * - Starter:      $99/mo   — 150 credits, 5 contracts, 2 seats
- * - Growth:       $299/mo  — 500 credits, 20 contracts, 5 seats
- * - Professional: $699/mo  — 1,500 credits, 75 contracts, 10 seats
- * - Enterprise:   Custom
- *
- * Annual billing = 20% discount.
- *
- * Legacy v1 price IDs and Solo Pro tier are retained for grandfathering existing
- * subscribers; new signups use v2 prices below.
+ * Plans: Launch $49 / 50 credits, Starter $99 / 150, Growth $299 / 500,
+ * Professional $699 / 1,500. Annual billing retains a 20% discount.
+ * Legacy price IDs remain only for grandfathering and historical reconciliation.
  */
 
 // ============================================================================
@@ -109,11 +100,11 @@ export const STRIPE_PRODUCTS = {
 export const ANNUAL_DISCOUNT_RATE = 0.20;
 
 export const TRIAL_CONFIG = {
-  trialDays: 7,
-  invoiceLimit: 5,           // credits during trial
-  creditLimit: 5,
+  trialDays: 0,
+  invoiceLimit: -1,          // legacy field: free invoice tracking is unlimited
+  creditLimit: 0,
   defaultPlan: 'launch' as const,
-  requirePaymentUpfront: true,
+  requirePaymentUpfront: false,
 } as const;
 
 /** Unified credit pricing (replaces legacy per-invoice rate). */
@@ -123,12 +114,10 @@ export const CREDIT_PRICING = {
   currency: 'USD',
 } as const;
 
-/** Credits consumed per invoice processed. */
-export const CREDITS_PER_INVOICE = 2;
+/** Invoice tracking is free; retained as zero for legacy displays and tests. */
+export const CREDITS_PER_INVOICE = 0;
 
-/** Legacy alias — kept so existing code referencing INVOICE_PRICING.perInvoice
- *  continues to compile. Maps to per-invoice cost at on-demand credit rate
- *  ($1.00/credit × CREDITS_PER_INVOICE). */
+/** Legacy alias: invoice tracking has no per-invoice charge. */
 export const INVOICE_PRICING = {
   perInvoice: CREDIT_PRICING.overagePerCredit * CREDITS_PER_INVOICE,
   currency: 'USD',
@@ -150,14 +139,13 @@ export const SMART_INGESTION_PRICING = {
   chargeOnApprovalOnly: true,
 } as const;
 
-/** Live Contracts metered add-on. Charged per active contract per month
- *  (counted nightly, pro-rated). Includes alerts + standard risk assessments. */
+/** Live-contract tracking is free. AI extraction/assessments are charged separately. */
 export const LIVE_CONTRACTS_PRICING = {
-  pricePerContractPerMonth: 5.00,
+  pricePerContractPerMonth: 0,
   /** Credits each active contract uses per monthly term. */
-  creditsPerContract: 5,
+  creditsPerContract: 0,
   currency: 'USD',
-  includes: ['alerts', 'standard risk assessments'] as const,
+  includes: ['contract tracking', 'renewal alerts'] as const,
 } as const;
 
 export function calculateAnnualPrice(monthlyPrice: number): number {
@@ -184,11 +172,11 @@ export interface PlanConfig {
   monthlyPrice: number;
   annualPrice: number;
   equivalentMonthly: number;
-  /** Monthly credit allotment included with the plan (2 credits = 1 invoice). */
+  /** Monthly AI credit allotment included with the optional plan. */
   creditAllotment: number;
-  /** Legacy alias — derived as creditAllotment / CREDITS_PER_INVOICE (max invoices/month). */
+  /** Deprecated: invoices are free and unlimited; retained for legacy displays (-1). */
   invoiceLimit: number;
-  /** Live Contracts included before $5/ea overage kicks in. */
+  /** Deprecated: live-contract tracking is free; retained for legacy plan records. */
   includedContracts: number;
   /** Team seats included before $75/seat/mo overage. */
   includedSeats: number;
@@ -203,8 +191,8 @@ const mk = (cfg: Omit<PlanConfig, 'annualPrice' | 'equivalentMonthly' | 'invoice
   ...cfg,
   annualPrice: calculateAnnualPrice(cfg.monthlyPrice),
   equivalentMonthly: calculateEquivalentMonthly(calculateAnnualPrice(cfg.monthlyPrice)),
-  invoiceLimit: Math.floor(cfg.creditAllotment / CREDITS_PER_INVOICE),
-  perInvoiceRate: cfg.perInvoiceRate ?? CREDIT_PRICING.overagePerCredit * CREDITS_PER_INVOICE,
+  invoiceLimit: -1,
+  perInvoiceRate: 0,
 });
 
 export const PLAN_CONFIGS: Record<Exclude<PlanType, 'free'>, PlanConfig> = {
@@ -221,8 +209,8 @@ export const PLAN_CONFIGS: Record<Exclude<PlanType, 'free'>, PlanConfig> = {
       'All 6 AI collection agents',
       'Stripe & QuickBooks integrations',
       'Email campaigns & full automation',
-      'Live Contracts: 5 credits each per month',
-      'Overage credits: $0.80 pre-paid / $1.00 on-demand',
+      'Free invoice & live-contract tracking',
+      'Additional AI credits: $0.80 pre-paid / $1.00 on-demand',
     ],
   }),
   starter: mk({
@@ -235,11 +223,11 @@ export const PLAN_CONFIGS: Record<Exclude<PlanType, 'free'>, PlanConfig> = {
     maxAgents: 6,
     features: [
       '150 credits/month included',
-      'Live Contracts: 5 credits each per month',
+      'Free invoice & live-contract tracking',
       '2 team seats included',
       'All 6 AI collection agents',
       'Collection intelligence dashboard',
-      'Overage: $0.80 pre-paid / $1.00 on-demand',
+      'Additional AI credits: $0.80 pre-paid / $1.00 on-demand',
     ],
   }),
   growth: mk({
@@ -253,11 +241,11 @@ export const PLAN_CONFIGS: Record<Exclude<PlanType, 'free'>, PlanConfig> = {
     highlighted: true,
     features: [
       '500 credits/month included',
-      'Live Contracts: 5 credits each per month',
+      'Free invoice & live-contract tracking',
       '5 team seats included',
       'All 6 AI collection agents',
       'Advanced revenue risk + ECL intelligence',
-      'Overage: $0.80 pre-paid / $1.00 on-demand',
+      'Additional AI credits: $0.80 pre-paid / $1.00 on-demand',
     ],
   }),
   professional: mk({
@@ -270,11 +258,11 @@ export const PLAN_CONFIGS: Record<Exclude<PlanType, 'free'>, PlanConfig> = {
     maxAgents: 6,
     features: [
       '1,500 credits/month included',
-      'Live Contracts: 5 credits each per month',
+      'Free invoice & live-contract tracking',
       '10 team seats included',
       'All 6 AI collection agents',
       'Priority AI throughput + dedicated CSM',
-      'Overage: $0.80 pre-paid / $1.00 on-demand',
+      'Additional AI credits: $0.80 pre-paid / $1.00 on-demand',
     ],
   }),
   // Legacy — grandfathered only, hidden from checkout UI
@@ -302,7 +290,8 @@ export const PLAN_CONFIGS: Record<Exclude<PlanType, 'free'>, PlanConfig> = {
     perInvoiceRate: 0,
     maxAgents: 6,
     features: [
-      'Unlimited credits + contracts pool',
+      'Custom monthly AI credit volume',
+      'Free invoice & live-contract tracking',
       'Custom volume pricing',
       'Dedicated account manager + SLA',
       'SSO, audit log export, custom DPA',
@@ -367,15 +356,12 @@ export function canAccessFeature(plan: PlanType, feature: string): boolean {
   return config?.features.includes(feature) || false;
 }
 
-export function getInvoiceLimit(plan: PlanType, isTrial: boolean = false): number {
-  if (isTrial) return Math.floor(TRIAL_CONFIG.invoiceLimit / CREDITS_PER_INVOICE);
-  if (plan === 'free') return Math.floor(5 / CREDITS_PER_INVOICE);
-  if (plan === 'enterprise') return -1;
-  return Math.floor((PLAN_CONFIGS[plan]?.creditAllotment ?? 5) / CREDITS_PER_INVOICE);
+export function getInvoiceLimit(_plan: PlanType, _isTrial: boolean = false): number {
+  return -1; // Invoice tracking is free and is not a plan-credit allowance.
 }
 
 export function getMaxAgents(plan: PlanType): number {
-  if (plan === 'free') return 2;
+  if (plan === 'free') return 6;
   if (plan === 'enterprise') return 6;
   return PLAN_CONFIGS[plan]?.maxAgents ?? 2;
 }
@@ -393,11 +379,8 @@ export function calculateSeatCost(billableSeats: number, interval: BillingInterv
 }
 
 /** Compute Live Contracts monthly charge given an active count and plan allotment. */
-export function calculateLiveContractsCost(activeContracts: number, plan: PlanType): number {
-  const allotment = PLAN_CONFIGS[plan as Exclude<PlanType, 'free'>]?.includedContracts ?? 0;
-  if (allotment < 0) return 0; // enterprise / unlimited
-  const billable = Math.max(0, activeContracts - allotment);
-  return billable * LIVE_CONTRACTS_PRICING.pricePerContractPerMonth;
+export function calculateLiveContractsCost(_activeContracts: number, _plan: PlanType): number {
+  return 0; // Live-contract tracking is free; AI work is metered separately.
 }
 
 export function formatPrice(amount: number, options?: { showCents?: boolean }): string {

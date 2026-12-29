@@ -794,35 +794,9 @@ serve(async (req) => {
         }
 
         // Fetch invoice usage metrics
-        const now = new Date();
-        const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-
-        // Get plan limit
-        let invoiceAllowance = 5; // default free
-        const planTypeLimits: Record<string, number> = {
-          'free': 5, 'solo_pro': 25, 'starter': 100, 'growth': 300,
-          'professional': 500, 'pro': 500, 'enterprise': 10000
-        };
-
-        // Check profile for admin override
-        const { data: acctProfile } = await supabase
-          .from('profiles')
-          .select('plan_id, plan_type, invoice_limit, admin_override')
-          .eq('id', accountId)
-          .single();
-
-        if (acctProfile?.admin_override && acctProfile?.invoice_limit) {
-          invoiceAllowance = acctProfile.invoice_limit;
-        } else if (acctProfile?.plan_id) {
-          const { data: planData } = await supabase
-            .from('plans')
-            .select('invoice_limit')
-            .eq('id', acctProfile.plan_id)
-            .single();
-          if (planData?.invoice_limit) invoiceAllowance = planData.invoice_limit;
-        } else {
-          invoiceAllowance = planTypeLimits[planType] ?? 5;
-        }
+        // Invoice and live-contract tracking is free and unlimited. The digest
+        // records the count for context, never an invoice overage or lockout.
+        const invoiceAllowance = -1;
 
         // Count active invoices
         const { count: activeInvoiceCount } = await supabase
@@ -832,9 +806,9 @@ serve(async (req) => {
           .in('status', ['Open', 'InPaymentPlan', 'PartiallyPaid']);
 
         const invoicesUsed = activeInvoiceCount || 0;
-        const digestOverageInvoices = Math.max(0, invoicesUsed - invoiceAllowance);
-        const digestRemainingQuota = Math.max(0, invoiceAllowance - Math.min(invoicesUsed, invoiceAllowance));
-        const digestIsOverLimit = invoicesUsed > invoiceAllowance;
+        const digestOverageInvoices = 0;
+        const digestRemainingQuota = null;
+        const digestIsOverLimit = false;
 
         logStep('Subscription & usage metrics', {
           subscriptionStatus, planType, invoiceAllowance, invoicesUsed,

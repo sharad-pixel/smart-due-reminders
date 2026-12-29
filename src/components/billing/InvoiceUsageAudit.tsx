@@ -10,7 +10,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import CreditActivityStatement from "./CreditActivityStatement";
-import { invoiceActivityLabel, invoiceActorLabel, invoiceTermCategory, INVOICE_TERM_CREDITS } from "@/lib/invoiceUsageAudit";
+import { invoiceActivityLabel, invoiceActorLabel, invoiceTermCategory } from "@/lib/invoiceUsageAudit";
 
 const money = (value: number | null, currency: string) => {
   if (value === null) return "—";
@@ -81,7 +81,7 @@ export default function InvoiceUsageAudit({ refreshKey }: { refreshKey: boolean 
       <Tabs value={view} onValueChange={(value) => { setView(value); setPage(0); }}>
         <TabsList className="flex h-auto flex-wrap justify-start">
           <TabsTrigger value="credits">Credit activity</TabsTrigger>
-          <TabsTrigger value="counted">Term credits</TabsTrigger>
+          <TabsTrigger value="counted">Tracked invoices</TabsTrigger>
           <TabsTrigger value="settlements">Settlements</TabsTrigger>
           <TabsTrigger value="activity">All activity</TabsTrigger>
           <TabsTrigger value="undated">Undated settlements</TabsTrigger>
@@ -100,7 +100,7 @@ export default function InvoiceUsageAudit({ refreshKey }: { refreshKey: boolean 
             </Button>
           ))}
           {query.data?.summary && <span className="text-muted-foreground">
-            {((query.data.summary.open + query.data.summary.settled) * INVOICE_TERM_CREDITS).toLocaleString()} credits this term · {INVOICE_TERM_CREDITS} per invoice
+            {(query.data.summary.open + query.data.summary.settled).toLocaleString()} invoices tracked · Free
           </span>}
         </div>
       )}
@@ -114,8 +114,8 @@ export default function InvoiceUsageAudit({ refreshKey }: { refreshKey: boolean 
             <Table>
               <TableHeader><TableRow>
                 <TableHead>Invoice</TableHead><TableHead>{view === "counted" ? "First counted" : "Activity"}</TableHead>
-                <TableHead>{view === "counted" ? "Counted for" : "Details"}</TableHead>
-                {view === "counted" && <><TableHead>Status this term</TableHead><TableHead>Credits</TableHead></>}
+                <TableHead>{view === "counted" ? "Tracking" : "Details"}</TableHead>
+                {view === "counted" && <><TableHead>Status this term</TableHead><TableHead>Tracking cost</TableHead></>}
                 {view !== "counted" && <><TableHead>By</TableHead><TableHead>Date (UTC)</TableHead></>}
               </TableRow></TableHeader>
               <TableBody>
@@ -125,7 +125,7 @@ export default function InvoiceUsageAudit({ refreshKey }: { refreshKey: boolean 
                   <TableCell>{entry.entry_reason === "opening_snapshot" ? "Opening snapshot" : "Added during term"}</TableCell>
                   <TableCell><Badge variant={entry.category === "settled" ? "secondary" : "outline"}>{entry.category === "settled" ? "Settled" : "Open"}</Badge>
                     {entry.status && <span className="ml-2 text-xs text-muted-foreground">{entry.status}</span>}</TableCell>
-                  <TableCell>{INVOICE_TERM_CREDITS}</TableCell>
+                  <TableCell>Free</TableCell>
                 </TableRow>)}
                 {query.data.activity.map((event) => <TableRow key={event.id}>
                   <TableCell className="align-top"><Link className="text-primary underline" to={`/invoices/${event.invoice_id}`}>{event.invoice_number ?? event.invoice_id.slice(0, 8)}</Link></TableCell>

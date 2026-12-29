@@ -17,6 +17,7 @@ describe("free signup", () => {
     const answer = nicolasPricingAnswer();
     expect(answer).toContain("free");
     expect(answer).toContain(FREE_SIGNUP.prepaidPerCredit);
+    expect(answer).toContain("optional");
     expect(answer).not.toMatch(/trial|subscriptions start/i);
   });
 });

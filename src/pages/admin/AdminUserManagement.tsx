@@ -1463,10 +1463,8 @@ Delaware, USA`;
                     </p>
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs text-muted-foreground">Invoice Limit</Label>
-                    <p className="text-sm">
-                      {selectedUser.plans?.invoice_limit || 15} invoices/mo
-                    </p>
+                    <Label className="text-xs text-muted-foreground">Invoice Tracking</Label>
+                    <p className="text-sm">Unlimited · Free</p>
                   </div>
                   <div className="space-y-1">
                     <Label className="text-xs text-muted-foreground">Stripe Customer ID</Label>

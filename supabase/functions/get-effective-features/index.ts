@@ -69,56 +69,56 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Trial configuration: 7 days, 5 invoices
-    const TRIAL_INVOICE_LIMIT = 5;
+    // Invoice tracking is free on every plan.
+    const UNLIMITED_INVOICES = -1;
     
     // Default plan features - all paid plans can have team users
     const planFeatures: Record<string, any> = {
       free: {
-        can_use_invoice_line_items: false,
-        invoice_limit: TRIAL_INVOICE_LIMIT, // 5 invoices for free/trial
+        can_use_invoice_line_items: true,
+        invoice_limit: UNLIMITED_INVOICES,
         can_have_team_users: false,
         can_manage_roles: false,
         max_invited_users: 0,
       },
       solo_pro: {
         can_use_invoice_line_items: true,
-        invoice_limit: 25,
+        invoice_limit: UNLIMITED_INVOICES,
         can_have_team_users: true,
         can_manage_roles: true,
         max_invited_users: 1,
       },
       starter: {
         can_use_invoice_line_items: true,
-        invoice_limit: 100,
+        invoice_limit: UNLIMITED_INVOICES,
         can_have_team_users: true,
         can_manage_roles: true,
         max_invited_users: 10,
       },
       growth: {
         can_use_invoice_line_items: true,
-        invoice_limit: 300,
+        invoice_limit: UNLIMITED_INVOICES,
         can_have_team_users: true,
         can_manage_roles: true,
         max_invited_users: 25,
       },
       pro: {
         can_use_invoice_line_items: true,
-        invoice_limit: 500,
+        invoice_limit: UNLIMITED_INVOICES,
         can_have_team_users: true,
         can_manage_roles: true,
         max_invited_users: 50,
       },
       professional: {
         can_use_invoice_line_items: true,
-        invoice_limit: 500,
+        invoice_limit: UNLIMITED_INVOICES,
         can_have_team_users: true,
         can_manage_roles: true,
         max_invited_users: 50,
       },
       enterprise: {
         can_use_invoice_line_items: true,
-        invoice_limit: 10000,
+        invoice_limit: UNLIMITED_INVOICES,
         can_have_team_users: true,
         can_manage_roles: true,
         max_invited_users: 100,

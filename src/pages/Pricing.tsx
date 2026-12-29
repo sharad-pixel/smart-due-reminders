@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { PLAN_CONFIGS, SEAT_PRICING, ANNUAL_DISCOUNT_RATE, CREDIT_PRICING, LIVE_CONTRACTS_PRICING, INVOICE_PRICING, SMART_INGESTION_PRICING, CREDITS_PER_INVOICE, costPerCredit, savingsVsBase, formatPrice } from "@/lib/subscriptionConfig";
+import { PLAN_CONFIGS, SEAT_PRICING, ANNUAL_DISCOUNT_RATE, CREDIT_PRICING, SMART_INGESTION_PRICING, costPerCredit, savingsVsBase, formatPrice } from "@/lib/subscriptionConfig";
 import { CostComparisonSection } from "@/components/marketing/CostComparisonSection";
 import SEOHead from "@/components/seo/SEOHead";
 import { PAGE_SEO, generateFAQSchema } from "@/lib/seoConfig";
@@ -21,11 +21,8 @@ import SmallBusinessSetup from "@/components/marketing/services/SmallBusinessSet
 import { FREE_SIGNUP, SHOW_MONTHLY_PLANS } from "@/lib/freeSignup";
 
 /**
- * Pricing page — Credit Economy v2
- * Platform Access Fee + Included Credits + Metered Add-Ons (Twilio-style)
- * 1 invoice processed/month = 2 credits. Overage: $0.80 pre-paid / $1.00 on-demand.
- * Live Contracts metered at $5/contract/mo (includes alerts + standard risk).
- * Annual billing = 20% discount.
+ * Pricing: free workspace, free invoice/contract tracking, optional monthly
+ * AI-credit bundles, and pre-purchased credits for third-party AI work.
  */
 
 const planMeta = (key: 'launch' | 'starter' | 'growth' | 'professional') => {
@@ -36,21 +33,21 @@ const planMeta = (key: 'launch' | 'starter' | 'growth' | 'professional') => {
     annualPrice: c.annualPrice,
     equivalentMonthly: c.equivalentMonthly,
     period: "/month",
-    invoiceLimit: `${c.creditAllotment.toLocaleString()} credits/month (about ${c.invoiceLimit.toLocaleString()} invoices)`,
+    invoiceLimit: `${c.creditAllotment.toLocaleString()} AI credits/month`,
     costPerCredit: costPerCredit(c),
     savingsPct: savingsVsBase(c),
-    contractLimit: `Live Contracts: ${LIVE_CONTRACTS_PRICING.creditsPerContract} credits each per month`,
+    contractLimit: `Invoice & live-contract tracking: Free`,
     seatLimit: `${c.includedSeats} team seat${c.includedSeats === 1 ? '' : 's'} included`,
-    cta: "Choose Plan",
+    cta: "Choose Bundle",
     planType: key,
   };
 };
 
 const plans = [
-  { ...planMeta('launch'), description: "Low-floor entry for independents — keep your costs flexible.", popular: false },
-  { ...planMeta('starter'), description: "Small AR teams with predictable contract monitoring.", popular: false },
-  { ...planMeta('growth'), description: "Scaling SaaS / mid-market with risk-aware workflows.", popular: true },
-  { ...planMeta('professional'), description: "High-volume operations with bundled contract intelligence.", popular: false },
+  { ...planMeta('launch'), description: "50 monthly AI credits for independent operators.", popular: false },
+  { ...planMeta('starter'), description: "150 monthly AI credits for small AR teams.", popular: false },
+  { ...planMeta('growth'), description: "500 monthly AI credits for scaling teams.", popular: true },
+  { ...planMeta('professional'), description: "1,500 monthly AI credits for high-volume operations.", popular: false },
   {
     name: "Enterprise / Custom",
     monthlyPrice: 0,
@@ -199,7 +196,7 @@ const Pricing = () => {
   const pricingFaqs = [
     { question: 'Is signing up free?', answer: FREE_SIGNUP.line },
     { question: 'Why do AI features use credits?', answer: FREE_SIGNUP.creditsLine },
-    { question: 'Do I need a monthly plan?', answer: 'No. You create a free account and pre-purchase credits only when you want to use AI features.' },
+    { question: 'Do I need a monthly plan?', answer: 'No. Monthly plans are optional AI-credit bundles. You can stay free and pre-purchase credits only when you want AI to do work.' },
   ];
 
   return (
@@ -276,142 +273,37 @@ const Pricing = () => {
       {/* Cost Comparison: Human Collectors vs AI Agents */}
       <CostComparisonSection onCTAClick={() => navigate("/signup")} />
 
-      {/* Per-Invoice ROI & AI vs Human Comparison */}
+      {/* Free tracking and AI-only credits */}
       <section className="py-16 px-4 bg-background">
         <div className="container mx-auto max-w-5xl">
           <div className="text-center mb-10">
-            <h2 className="text-3xl md:text-4xl font-bold mb-3">
-              <span className="text-primary">{formatPrice(INVOICE_PRICING.perInvoice, { showCents: true })}</span> to Protect a <span className="text-primary">$4,000</span> Invoice
-            </h2>
+            <h2 className="text-3xl md:text-4xl font-bold mb-3">Free tracking. Credits only for AI work.</h2>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              The average B2B invoice is $4,000. Recouply.ai puts 6 AI agents on it for {formatPrice(INVOICE_PRICING.perInvoice, { showCents: true })} — that's <span className="font-semibold text-foreground">0.05%</span> of the invoice value.
+              Record, sync and monitor invoices and live contracts without spending credits. Credits are used only when you choose AI extraction, assessments, reports or other AI work.
             </p>
           </div>
-
-          {/* The Math */}
-          <div className="grid md:grid-cols-3 gap-6 mb-12">
-            <Card className="border border-primary/40 border-t-2 border-t-primary relative overflow-hidden shadow-sm">
-              <div className="absolute top-0 left-0 right-0 h-1 bg-primary" />
+          <div className="grid md:grid-cols-3 gap-6">
+            <Card className="border border-primary/40 border-t-2 border-t-primary">
               <CardContent className="pt-8 text-center">
-                <p className="text-sm font-semibold text-primary uppercase tracking-wide mb-3">Recouply.ai Cost</p>
-                <div className="text-5xl font-bold font-mono tabular-nums text-primary mb-2">{formatPrice(INVOICE_PRICING.perInvoice, { showCents: true })}</div>
-                <p className="text-muted-foreground text-sm mb-4">per invoice / month</p>
-                <div className="bg-primary/5 rounded-lg p-3 text-sm">
-                  <p className="font-medium text-foreground">6 AI agents, 24/7, zero oversight needed</p>
-                  <p className="text-muted-foreground text-xs mt-1">Consistent follow-ups on every invoice, every time</p>
-                </div>
+                <p className="text-sm font-semibold text-primary uppercase tracking-wide mb-3">Invoice & Contract Tracking</p>
+                <div className="text-5xl font-bold text-primary mb-2">$0</div>
+                <p className="text-muted-foreground text-sm">Unlimited tracking on every account</p>
               </CardContent>
             </Card>
-
-            <Card className="border border-border shadow-sm">
+            <Card className="border border-border">
               <CardContent className="pt-8 text-center">
-                <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Avg. Invoice Value</p>
-                <div className="text-5xl font-bold font-mono tabular-nums text-foreground mb-2">$4,000</div>
-                <p className="text-muted-foreground text-sm mb-4">typical B2B invoice at risk</p>
-                <div className="bg-muted/50 rounded-lg p-3 text-sm">
-                  <p className="font-medium text-foreground">One missed invoice = real revenue loss</p>
-                  <p className="text-muted-foreground text-xs mt-1">Manual teams let invoices age silently into write-offs</p>
-                </div>
+                <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Pre-purchased AI Credits</p>
+                <div className="text-5xl font-bold text-primary mb-2">{formatPrice(CREDIT_PRICING.prepaidPerCredit, { showCents: true })}</div>
+                <p className="text-muted-foreground text-sm">Per credit for AI features with third-party costs</p>
               </CardContent>
             </Card>
-
-            <Card className="border-2 border-accent/50">
+            <Card className="border border-border">
               <CardContent className="pt-8 text-center">
-                <p className="text-sm font-semibold text-accent uppercase tracking-wide mb-3">ROI Per Invoice</p>
-                <div className="text-6xl font-bold text-accent mb-2">2,000x</div>
-                <p className="text-muted-foreground text-sm mb-4">value protected per dollar spent</p>
-                <div className="bg-accent/5 rounded-lg p-3 text-sm">
-                  <p className="font-medium text-foreground">Recovering 1 invoice pays for years of Recouply</p>
-                  <p className="text-muted-foreground text-xs mt-1">$4,000 recovered ÷ $1.99 = 2,010x return</p>
-                </div>
+                <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Monthly Credit Bundles</p>
+                <div className="text-4xl font-bold text-foreground mb-2">Optional</div>
+                <p className="text-muted-foreground text-sm">From {formatPrice(PLAN_CONFIGS.launch.monthlyPrice)}/month for {PLAN_CONFIGS.launch.creditAllotment} monthly AI credits</p>
               </CardContent>
             </Card>
-          </div>
-
-          {/* AI Agents vs Human Collectors */}
-          <div className="mb-10">
-            <h3 className="text-2xl font-bold text-center mb-6">
-              Why AI Agents Outperform Manual Collections
-            </h3>
-            <div className="grid md:grid-cols-2 gap-6">
-              {/* AI Agents */}
-              <Card className="border-2 border-primary/30">
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                      <Zap className="h-5 w-5 text-primary" />
-                    </div>
-                    <h4 className="text-lg font-bold">AI Agents — No Oversight Required</h4>
-                  </div>
-                  <ul className="space-y-3 text-sm">
-                    <li className="flex items-start gap-2">
-                      <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
-                      <span><strong>Consistent every time</strong> — same professional tone on invoice #1 and invoice #500</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
-                      <span><strong>Zero follow-up gaps</strong> — never forgets a reminder, never takes PTO</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
-                      <span><strong>Risk-aware escalation</strong> — automatically adjusts tone based on aging and payment behavior</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
-                      <span><strong>Operates 24/7/365</strong> — catches issues before they escalate, weekends and holidays included</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
-                      <span><strong>Full audit trail</strong> — every action logged, every communication tracked automatically</span>
-                    </li>
-                  </ul>
-                </CardContent>
-              </Card>
-
-              {/* Human Collectors */}
-              <Card className="border-2 border-muted">
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
-                      <span className="text-xl">👤</span>
-                    </div>
-                    <h4 className="text-lg font-bold">Manual Teams — Requires Constant Oversight</h4>
-                  </div>
-                  <ul className="space-y-3 text-sm text-muted-foreground">
-                    <li className="flex items-start gap-2">
-                      <span className="text-destructive mt-0.5 flex-shrink-0">✗</span>
-                      <span><strong className="text-foreground">Inconsistent follow-ups</strong> — tone, timing, and quality vary by person and mood</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <span className="text-destructive mt-0.5 flex-shrink-0">✗</span>
-                      <span><strong className="text-foreground">Invoices fall through cracks</strong> — PTO, sick days, turnover creates coverage gaps</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <span className="text-destructive mt-0.5 flex-shrink-0">✗</span>
-                      <span><strong className="text-foreground">Reactive, not proactive</strong> — issues discovered after they've already escalated</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <span className="text-destructive mt-0.5 flex-shrink-0">✗</span>
-                      <span><strong className="text-foreground">Requires management overhead</strong> — training, QA reviews, performance tracking</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <span className="text-destructive mt-0.5 flex-shrink-0">✗</span>
-                      <span><strong className="text-foreground">Limited documentation</strong> — conversations go unrecorded, context gets lost between handoffs</span>
-                    </li>
-                  </ul>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-
-          {/* Bottom Callout */}
-          <div className="text-center bg-card border rounded-xl p-6 max-w-3xl mx-auto">
-            <p className="text-foreground font-medium mb-2">
-              💡 At <span className="text-primary font-bold">{formatPrice(INVOICE_PRICING.perInvoice, { showCents: true })}/invoice</span>, you're not paying for software — you're paying for certainty that every dollar owed is being actively pursued.
-            </p>
-            <p className="text-sm text-muted-foreground">
-              No manager required. No inconsistency. No invoices slipping through cracks. Just reliable, always-on collection intelligence protecting your cash flow.
-            </p>
           </div>
         </div>
       </section>
@@ -420,8 +312,8 @@ const Pricing = () => {
       <section className="py-20 px-4 bg-muted/30">
         <div className="container mx-auto max-w-5xl px-4 mb-12" data-testid="free-signup-pricing">
           <div className="text-center mb-10">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">Free account, pre-purchased AI credits</h2>
-            <p className="text-lg text-muted-foreground">No monthly plan to choose. Add credits when you want AI to do the work.</p>
+            <h2 className="text-3xl md:text-4xl font-bold mb-4">Free account, optional AI credit bundles</h2>
+            <p className="text-lg text-muted-foreground">Start free with no time limit. Pre-purchase credits as needed, or choose an optional monthly bundle for a lower per-credit rate.</p>
           </div>
           <div className="grid md:grid-cols-2 gap-6">
             <div className="bg-card rounded-xl border p-6 flex flex-col">
@@ -429,7 +321,7 @@ const Pricing = () => {
               <div className="mb-2"><span className="text-4xl font-bold">$0</span><span className="text-muted-foreground"> to sign up</span></div>
               <p className="text-sm text-muted-foreground mb-4">{FREE_SIGNUP.line}</p>
               <ul className="space-y-2 text-sm mb-6 flex-1">
-                {["Your workspace, accounts and invoices", "Stripe and QuickBooks connections", "Dashboards and payment tracking", "No card needed to sign up"].map((item) => (
+                {["Your workspace, accounts, invoices and live contracts", "Stripe and QuickBooks connections", "Dashboards and payment tracking", "No card needed to sign up"].map((item) => (
                   <li key={item} className="flex items-start gap-2"><Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />{item}</li>
                 ))}
               </ul>
@@ -443,6 +335,7 @@ const Pricing = () => {
                 <li className="flex items-start gap-2"><Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />AI report refresh: 1 credit each</li>
                 <li className="flex items-start gap-2"><Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />AI document scanning: {SMART_INGESTION_PRICING.creditsPerPage} credit per page</li>
                 <li className="flex items-start gap-2"><Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />AI customer profile and credit assessment: 1 credit</li>
+                <li className="flex items-start gap-2"><Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />AI contract extraction and assessments use credits only when run</li>
                 <li className="flex items-start gap-2"><Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />Buy any amount from 10 credits, in your Billing page</li>
               </ul>
               <Button variant="outline" onClick={() => navigate("/signup")}>Sign up, then add credits</Button>
@@ -452,10 +345,10 @@ const Pricing = () => {
         {SHOW_MONTHLY_PLANS && (
         <div className="container mx-auto text-center max-w-4xl mb-12">
           <h2 className="text-3xl md:text-4xl font-bold mb-4">
-            Choose Your Plan
+            Optional Monthly AI Credit Bundles
           </h2>
           <p className="text-lg text-muted-foreground mb-8">
-            Select the plan that matches your monthly credit needs. Larger plans cost less per credit.
+            Your account stays free whether or not you subscribe. Choose a bundle only for its monthly AI credits and lower per-credit rate.
           </p>
           
           {/* Billing Toggle */}
@@ -537,7 +430,7 @@ const Pricing = () => {
                 
                 <div className="border-t pt-4 mb-4">
                   <p className="text-xs font-semibold text-muted-foreground uppercase mb-3">
-                    {plan.planType === "enterprise" ? "Case Intelligence & Custom Integrations" : "Full Platform Access"}
+                    {plan.planType === "enterprise" ? "Case Intelligence & Custom Integrations" : "Optional AI Credit Bundle"}
                   </p>
                   <ul className="space-y-2 mb-4 flex-1">
                     {(plan.planType === "enterprise" ? enterpriseFeatures : platformFeatures.slice(0, 4)).map((feature, i) => (
@@ -551,7 +444,7 @@ const Pricing = () => {
 
                 {plan.planType !== "enterprise" && (
                   <div className="text-xs text-muted-foreground mb-4 bg-muted/50 p-2 rounded space-y-1">
-                    <p>Extra invoices: {CREDITS_PER_INVOICE} credits each · {formatPrice(CREDIT_PRICING.prepaidPerCredit, { showCents: true })}/credit prepaid or {formatPrice(CREDIT_PRICING.overagePerCredit, { showCents: true })}/credit on demand</p>
+                    <p>Invoice & live-contract tracking: free · Additional AI credits: {formatPrice(CREDIT_PRICING.prepaidPerCredit, { showCents: true })}/credit prepaid or {formatPrice(CREDIT_PRICING.overagePerCredit, { showCents: true })}/credit on demand</p>
                     <p>
                       +{formatPrice(isAnnual ? SEAT_PRICING.annualPrice : SEAT_PRICING.monthlyPrice)} per additional user/{isAnnual ? 'year' : 'month'}
                       {isAnnual && <span className="text-green-600 ml-1">({discountPercent}% off)</span>}
@@ -583,7 +476,7 @@ const Pricing = () => {
 
           <div className="mt-8 text-center space-y-2">
             <p className="text-sm text-muted-foreground bg-background/50 inline-block px-6 py-3 rounded-lg">
-              Each invoice uses 2 credits per monthly term: invoices open at the start of the term are charged then, and new invoices when they arrive. Extra invoices also use 2 credits each, from prepaid credits first.
+              Plans only add monthly AI credits. Invoice and live-contract tracking remains free, and no plan is required to keep your workspace.
             </p>
             <div className="mx-auto mt-4 max-w-2xl overflow-x-auto rounded-lg border bg-background/70 text-left">
               <table className="w-full text-sm">
@@ -666,16 +559,16 @@ const Pricing = () => {
                   </div>
                   <div>
                     <h3 className="text-lg font-bold">Live Contracts</h3>
-                    <p className="text-sm text-muted-foreground">Automation & AI risk assessments for every active contract</p>
+                    <p className="text-sm text-muted-foreground">Free contract tracking; AI analysis uses credits only when run</p>
                   </div>
-                  <Badge className="ml-auto bg-primary/10 text-primary border-primary/20 hover:bg-primary/15">Add-on</Badge>
+                  <Badge className="ml-auto bg-primary/10 text-primary border-primary/20 hover:bg-primary/15">Included</Badge>
                 </div>
                 <div className="flex items-baseline gap-2 mb-1">
-                  <span className="text-4xl font-bold text-primary">{LIVE_CONTRACTS_PRICING.creditsPerContract} credits</span>
-                  <span className="text-muted-foreground">per contract · per monthly term</span>
+                  <span className="text-4xl font-bold text-primary">Free</span>
+                  <span className="text-muted-foreground">contract tracking</span>
                 </div>
                 <div className="text-sm text-muted-foreground mb-3">
-                  Each active contract in the month uses 5 credits: prepaid credits ($0.80) first, then on-demand ($1.00)
+                  Track active contracts, renewal dates and lifecycle at no credit cost. AI contract extraction and assessments use credits only when you run them.
                 </div>
                 <ul className="space-y-2 text-sm text-muted-foreground mb-4">
                   <li className="flex items-center gap-2">
@@ -692,7 +585,7 @@ const Pricing = () => {
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="h-4 w-4 text-primary shrink-0" />
-                    Billed only on active contracts — usage recorded monthly on every account
+                    No monthly contract charge and no per-invoice charge
                   </li>
                 </ul>
                 <Button variant="outline" className="w-full gap-2" onClick={() => navigate("/signup")}>
@@ -947,7 +840,7 @@ const Pricing = () => {
             <div>
               <h3 className="font-semibold mb-2">Do I need a monthly plan?</h3>
               <p className="text-muted-foreground">
-                No. There is no monthly plan to choose and no trial that runs out.
+                No. Monthly plans are optional AI-credit bundles. Your free workspace has no time limit, and invoice and live-contract tracking is free.
               </p>
             </div>
             <div>

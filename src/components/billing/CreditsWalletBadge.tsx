@@ -66,7 +66,7 @@ export function CreditsWalletBadge() {
               ? "border-destructive/40 text-destructive"
               : "border-border text-foreground"
           }`}
-          aria-label="Platform credits and balance due"
+          aria-label="AI credits and balance due"
         >
           <Sparkles className={`h-3.5 w-3.5 ${hasDue ? "text-amber-600" : low ? "text-destructive" : "text-primary"}`} />
           <span className="tabular-nums">{balance.toFixed(0)} prepaid</span>
@@ -79,7 +79,7 @@ export function CreditsWalletBadge() {
       </TooltipTrigger>
       <TooltipContent side="bottom" className="max-w-xs">
         <div className="text-xs space-y-1.5">
-          <div className="font-medium">Recouply Platform Credits</div>
+          <div className="font-medium">Recouply AI Credits</div>
           <div><strong>{balance.toFixed(0)}</strong> prepaid credits available</div>
           {hasDue ? (
             <>
