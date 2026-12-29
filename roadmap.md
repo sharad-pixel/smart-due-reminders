@@ -103,11 +103,13 @@
 - [x] Removed the 31 approved December 22 duplicate test requests by verified IDs; verified zero remain in the burst and the original is preserved.
 - [x] Enforced one quote request per email per hour and ten total per minute with serialized insert checks; deployed saved-request-only, once-per-request notifications. Disposable SQL and 31-request burst tests, 163 domain tests, and intercepted browser rejection passed; no real submissions or test emails sent. Real email delivery was not retested.
 
-## Consumption-based monetization — approved test-only plan
+## Consumption-based monetization — production destination revision
 - [x] Read the transformation brief and assess current access, plans, metering, payment and financial-security dependencies through source and read-only queries.
 - [x] Deliver the proposed USD financial model, billable-service inventory, unit-economics sensitivity, phased roadmap and rollback/approval boundaries.
-- [x] Record approval of the unchanged phased test-only plan; production changes remain prohibited.
-- [ ] Verify and implement in the intended isolated test project only (blocked on owner confirmation/opening its project chat, runtime isolation, provider/email safeguards and test-cost approval; cross-project access here is read-only).
+- [x] Record the initial test-only approval and the owner’s subsequent request to implement in this production project instead.
+- [ ] Approve the revised default-off production rollout, then implement validated additive financial changes; do not seed/test destructive operations on live data.
 - [ ] Approve service/bundle/free-quota/deposit policies and legacy credit conversion after payment reconciliation (owner decisions and provider-cost evidence).
-- [ ] Production activation/customer conversion remains prohibited until isolated acceptance tests and separate explicit approval; engineering Stage 0 remains BLOCKED.
+- [ ] Activate new billing only after validation and explicit resolution of existing subscriptions; existing balance conversion stays on hold and engineering Stage 0 remains BLOCKED.
 - [x] Owner confirmed existing credits remain unchanged pending review and approval of a customer-by-customer conversion proposal.
+- [x] Read-only merchant verification found two active live $49 Solo Pro subscriptions for Katy Chanana with paid latest invoices; retain them pending owner decision.
+- [ ] Apply the owner-approved cancellation at paid-term end to both Katy Chanana subscriptions; no refunds or historical invoice changes. Verify Stripe confirms both future renewals are stopped.
