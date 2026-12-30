@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { useNavigate, Link } from "react-router-dom";
 import { RecouplyLogo } from "@/components/layout/RecouplyLogo";
+import { FREE_SIGNUP } from "@/lib/freeSignup";
 import {
   ChevronDown,
   Menu,
@@ -201,6 +202,16 @@ const EnterpriseNav = () => {
   };
 
   return (
+    <>
+      <Link
+        to="/pricing"
+        className="block bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+      >
+        <p className="container mx-auto px-4 sm:px-6 py-2 text-center text-xs sm:text-sm leading-snug">
+          <span className="font-semibold">{FREE_SIGNUP.banner}</span>{" "}
+          <span>{FREE_SIGNUP.bannerDetail}</span>
+        </p>
+      </Link>
     <header className="sticky top-0 z-50 border-b border-border/80 bg-card/90 backdrop-blur-xl supports-[backdrop-filter]:bg-card/80">
       <div className="container mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-6">
         <Link to="/" className="flex items-center shrink-0" aria-label="Recouply home">
@@ -345,6 +356,7 @@ const EnterpriseNav = () => {
         </div>
       )}
     </header>
+    </>
   );
 };
 

@@ -16,6 +16,8 @@ export const FREE_SIGNUP = {
   line: "Every Recouply.ai account is free to create and keep. No monthly plan is required and no card is needed to sign up.",
   creditsLine: `AI features run on outside AI services that charge for every use, so you pre-purchase credits for them at ${perCredit} per credit.`,
   plansLine: "Monthly plans are optional bundles of AI credits; invoice and live-contract tracking is free.",
+  banner: "Recouply.ai is free to use.",
+  bannerDetail: "We only charge for AI features, because those are costs we pay to outside AI providers.",
   short: "Free to sign up · No card required · Pre-purchase credits for AI features",
   prepaidPerCredit: perCredit,
 } as const;
