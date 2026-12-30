@@ -76,7 +76,7 @@ ALTER TABLE public.consumption_purchases ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.consumption_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.consumption_ledger ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.consumption_provider_costs ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Members read consumption services" ON public.consumption_services FOR SELECT TO authenticated USING(true);
+CREATE POLICY "Members read consumption services" ON public.consumption_services FOR SELECT TO authenticated USING(enabled OR (SELECT public.is_recouply_admin((SELECT auth.uid()))));
 CREATE POLICY "Members read consumption prices" ON public.consumption_price_versions FOR SELECT TO authenticated USING(approved OR (SELECT public.is_recouply_admin((SELECT auth.uid()))));
 CREATE POLICY "Members read consumption rollout" ON public.consumption_rollouts FOR SELECT TO authenticated USING(public.can_access_organization((SELECT auth.uid()),organization_id));
 CREATE POLICY "Members read consumption wallet" ON public.consumption_wallets FOR SELECT TO authenticated USING(public.can_access_organization((SELECT auth.uid()),organization_id));
